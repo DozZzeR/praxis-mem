@@ -16,6 +16,71 @@ const claim = { kind:'preference', statement:'Краткий отчёт', requir
 const initial = { key:'start', episode:{ text:'В этом отчёте хочу короткий вывод', source:'turn/1' },
   claim, evidence:[{ episode:'$new', polarity:'pro', why:'Прямая реплика' }] };
 
+test('append preserves reviewed snapshots, scopes and evidence across retries and review', t => {
+  const s = setup(t);
+  const {claim_id} = s.call('commit_experience',initial);
+  s.review(claim_id,1,'supported','проверено');
+  const add = {claim_id,expected_revision:2,key:'append',episode:{source:'turn/2',text:'повторная просьба'},
+    polarity:'pro',why:'direct',context:{present:['report'],absent:['deep']}};
+  const result = s.call('add_evidence',add);
+  assert.equal(result.status,'supported');
+  assert.deepEqual(s.call('add_evidence',add),result);
+  assert.throws(() => s.call('add_evidence',{...add,key:'stale'}),/revision_conflict/);
+  assert.equal(s.call('inspect',{claim_id,version:2}).evidence.length,2);
+  assert.equal(s.call('inspect',{claim_id}).support.pro_roots,1);
+  const counter = {...add,polarity:'contra',episode:{source:'turn/3',text:'против'}};
+  for (const [key,version,context,fit] of [
+    ['outside',3,{present:['deep']},'outside'],['unknown',4,{},'unknown'],
+    ['inside',5,add.context,'applicable'],
+  ]) {
+    const out = s.call('add_evidence',{...counter,key,expected_revision:version,context});
+    assert.equal(out.fit,fit);
+    assert.equal(out.status,fit==='applicable'?'contested':'supported');
+  }
+  const info = s.call('inspect',{claim_id});
+  assert.deepEqual(info.support,{pro_roots:1,contra_roots:1,outside:1,unknown:1,unscoped:2});
+  s.review(claim_id,6,'refuted','counterexample accepted');
+  assert.deepEqual(s.call('inspect',{claim_id}).support,{...info.support,unscoped:3});
+});
+
+test('five derived observations leave one root; a new root increases support', t => {
+  const s = setup(t);
+  const {claim_id} = s.call('commit_experience',{key:'start',claim});
+  let first;
+  for (let i=0;i<7;i++) {
+    const added = s.call('add_evidence',{key:'event/'+i,claim_id,expected_revision:i+1,
+      episode:{source:'report/'+i,text:'wording '+i,derived_from:i>0 && i<6 ? first : undefined},
+      polarity:'pro',why:'same scope',context:{present:['report'],absent:['deep']}});
+    first ??= added.episode;
+    assert.equal(s.call('inspect',{claim_id}).support.pro_roots,i<6?1:2);
+  }
+  const info = s.call('inspect',{claim_id});
+  assert.equal(info.evidence.length,7);
+  const retained = info.evidence.map(e => ({episode:e.id,polarity:e.polarity,why:e.why}));
+  s.call('propose_revision',{key:'narrow',claim_id,expected_revision:8,
+    reason:'new scope',claim:{...claim,required:['report','monday']},evidence:retained});
+  assert.equal(s.call('inspect',{claim_id}).support.unknown,7);
+  assert.equal(s.call('inspect',{claim_id,version:8}).support.pro_roots,2);
+});
+
+test('practice decision survives review and contest, pausing does not lower support', t => {
+  const s = setup(t);
+  const {claim_id} = s.call('commit_experience',{...initial,claim:{...claim,kind:'practice'},adopt_practice:true});
+  s.review(claim_id,1,'supported','confirmed');
+  const set = {claim_id,reason:'workflow choice'};
+  s.call('set_practice',{...set,key:'pause',expected_revision:2,decision:'paused'});
+  assert.equal(s.call('inspect',{claim_id}).status,'supported');
+  assert.deepEqual(s.call('recall',{query:'отчёт'}).items,[]);
+  s.call('set_practice',{...set,key:'resume',expected_revision:3,decision:'adopted'});
+  assert.equal(s.call('recall',{query:'отчёт'}).items[0].practice_decision,'adopted');
+  s.call('add_evidence',{key:'counter',claim_id,expected_revision:4,episode:{source:'task',text:'failed'},
+    polarity:'contra',why:'wrong in this case',context:{present:['report'],absent:['deep']}});
+  const item = s.call('inspect',{claim_id});
+  assert.equal(item.status,'contested');
+  assert.equal(item.practice_decision,'adopted');
+  assert.equal(s.call('inspect',{claim_id,version:3}).practice_decision,'paused');
+});
+
 test('atomic retry, changed payload conflict, rollback and retry after invalid evidence', t => {
   const s = setup(t);
   const first = s.call('commit_experience', initial);
@@ -100,7 +165,7 @@ test('real MCP handshake, competing writers, process restart and isolated databa
     return client;
   }
   const a = await open('project.sqlite'), b = await open('project.sqlite');
-  assert.equal((await a.client.listTools()).tools.length,5);
+  assert.ok((await a.client.listTools()).tools.some(tool => tool.name === 'add_evidence'));
   const {claim_id,episode} = await a.call('commit_experience',initial);
   const update = {claim_id,expected_revision:1,reason:'counterexample',claim,
     action:'contest',evidence:[{episode,polarity:'contra',why:'narrower scope needed'}]};

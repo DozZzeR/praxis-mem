@@ -1,0 +1,172 @@
+{
+  "model": "qwen2.5-coder:7b-instruct",
+  "steps": [
+    {
+      "key": "first",
+      "version": 2,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "copy-1",
+      "version": 3,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "copy-2",
+      "version": 4,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "copy-3",
+      "version": 5,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "copy-4",
+      "version": 6,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "copy-5",
+      "version": 7,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 1,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "second",
+      "version": 8,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 2,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "outside",
+      "version": 9,
+      "fit": "outside",
+      "support": {
+        "pro_roots": 2,
+        "contra_roots": 0,
+        "outside": 1,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "candidate"
+    },
+    {
+      "key": "inside",
+      "version": 10,
+      "fit": "applicable",
+      "support": {
+        "pro_roots": 2,
+        "contra_roots": 1,
+        "outside": 1,
+        "unknown": 0,
+        "unscoped": 0
+      },
+      "status": "contested"
+    }
+  ],
+  "decisions": [
+    {
+      "phase": "before",
+      "arm": "none",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 94
+    },
+    {
+      "phase": "before",
+      "arm": "flat",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 381
+    },
+    {
+      "phase": "before",
+      "arm": "trialmem",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 143
+    },
+    {
+      "phase": "after",
+      "arm": "none",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 94
+    },
+    {
+      "phase": "after",
+      "arm": "flat",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 423
+    },
+    {
+      "phase": "after",
+      "arm": "trialmem",
+      "action": "PROBE",
+      "reads": 1,
+      "valid": true,
+      "prompt_tokens": 94
+    }
+  ]
+}

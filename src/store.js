@@ -3,6 +3,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { schemas } from './schema.js';
+import { applicability, summarize } from './evidence.js';
 
 const ddl = `
   CREATE TABLE IF NOT EXISTS episode (
@@ -24,6 +25,15 @@ const ddl = `
     created TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(id,rev) REFERENCES version(id,rev)
   );
   CREATE TABLE IF NOT EXISTS request (key TEXT PRIMARY KEY, digest TEXT NOT NULL, response TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS practice_choice (
+    id TEXT, rev INTEGER, decision TEXT NOT NULL, PRIMARY KEY(id,rev),
+    FOREIGN KEY(id,rev) REFERENCES version(id,rev)
+  );
+  CREATE TABLE IF NOT EXISTS evidence_context (
+    id TEXT, rev INTEGER, episode TEXT, polarity TEXT, context TEXT NOT NULL, fit TEXT NOT NULL,
+    PRIMARY KEY(id,rev,episode,polarity),
+    FOREIGN KEY(id,rev,episode,polarity) REFERENCES evidence(id,rev,episode,polarity)
+  );
   CREATE VIRTUAL TABLE IF NOT EXISTS claim_search USING fts5(id UNINDEXED,rev UNINDEXED,words);
 `;
 
@@ -64,7 +74,9 @@ export class Store {
         if (prior.digest !== digest) throw Error('idempotency_conflict');
         return JSON.parse(prior.response);
       }
-      const result = tool === 'commit_experience' ? this.commit(args) : this.revise(args);
+      const writers = {commit_experience:this.commit, propose_revision:this.revise,
+        add_evidence:this.appendEvidence, set_practice:this.setPractice};
+      const result = writers[tool].call(this,args);
       this.db.prepare('INSERT INTO request VALUES(?,?,?)').run(args.key, digest, JSON.stringify(result));
       return result;
     }, Boolean(args.key));
@@ -92,12 +104,20 @@ export class Store {
       return id;
     });
   }
-  addVersion(id, rev, body, status, reason, links) {
+  addVersion(id, rev, body, status, reason, links, decision) {
     this.db.prepare('INSERT INTO version(id,rev,body,status,reason) VALUES(?,?,?,?,?)')
       .run(id, rev, JSON.stringify(body), status, reason);
+    if (body.kind === 'practice') {
+      const choice = decision ?? this.practiceChoice(id,rev-1);
+      this.db.prepare('INSERT INTO practice_choice VALUES(?,?,?)').run(id,rev,choice);
+    }
     this.db.prepare('INSERT INTO claim_search VALUES(?,?,?)').run(id,rev,[body.statement,...body.required].join(' '));
     const insert = this.db.prepare('INSERT INTO evidence VALUES(?,?,?,?,?)');
-    for (const e of links) insert.run(id, rev, e.episode, e.polarity, e.why);
+    for (const e of links) {
+      insert.run(id, rev, e.episode, e.polarity, e.why);
+      if (e.context) this.db.prepare('INSERT INTO evidence_context VALUES(?,?,?,?,?,?)')
+        .run(id,rev,e.episode,e.polarity,e.context,e.fit);
+    }
     return { claim_id: id, version: rev, status };
   }
   commit(args) {
@@ -111,7 +131,8 @@ export class Store {
         ...e, episode: e.episode === '$new' ? result.episode : e.episode,
       }));
       const status = args.adopt_practice ? 'adopted' : 'candidate';
-      Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links));
+      Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
+        args.adopt_practice ? 'adopted' : 'trial'));
     }
     if (args.application) {
       if (!result.episode) throw Error('application_requires_episode');
@@ -127,6 +148,40 @@ export class Store {
     if (head.rev !== expected) throw Error('revision_conflict');
     return head;
   }
+  links(id, rev) {
+    return this.db.prepare(`SELECT e.episode,e.polarity,e.why,p.root,c.context,c.fit FROM evidence e
+      JOIN episode p ON p.id=e.episode LEFT JOIN evidence_context c
+      ON c.id=e.id AND c.rev=e.rev AND c.episode=e.episode AND c.polarity=e.polarity
+      WHERE e.id=? AND e.rev=? ORDER BY e.rowid`).all(id,rev);
+  }
+  practiceChoice(id,rev) {
+    const saved = this.db.prepare('SELECT decision FROM practice_choice WHERE id=? AND rev=?').get(id,rev);
+    if (saved) return saved.decision;
+    // P0 databases recorded adoption only in the status column.
+    const previous = this.db.prepare(`SELECT status FROM version WHERE id=? AND rev<=?
+      AND (status='adopted' OR json_extract(body,'$.kind')!='practice') ORDER BY rev DESC LIMIT 1`).get(id,rev);
+    return previous?.status === 'adopted' ? 'adopted' : 'trial';
+  }
+  setPractice(args) {
+    const head = this.head(args.claim_id,args.expected_revision);
+    const body = JSON.parse(head.body);
+    if (body.kind !== 'practice') throw Error('expected_practice');
+    return {...this.addVersion(head.id,head.rev+1,body,head.status,args.reason,
+      this.links(head.id,head.rev),args.decision), practice_decision:args.decision};
+  }
+  appendEvidence(args) {
+    const head = this.head(args.claim_id,args.expected_revision);
+    if (['retired','refuted'].includes(head.status)) throw Error('inactive_claim');
+    const body = JSON.parse(head.body);
+    const episode = typeof args.episode === 'string' ? args.episode
+      : this.addEpisode(args.episode.text,args.episode.source,args.episode.derived_from);
+    const links = this.links(head.id,head.rev);
+    if (links.some(e => e.episode === episode && e.polarity === args.polarity)) throw Error('evidence_already_linked');
+    const fit = applicability(body,args.context);
+    links.push({episode, polarity:args.polarity, why:args.why, context:JSON.stringify(args.context), fit});
+    const status = fit === 'applicable' && args.polarity === 'contra' ? 'contested' : head.status;
+    return {...this.addVersion(head.id,head.rev+1,body,status,args.why,links),episode,fit};
+  }
   revise(args) {
     const head = this.head(args.claim_id, args.expected_revision);
     const status = { revise: 'candidate', contest: 'contested', retire: 'retired' }[args.action];
@@ -136,7 +191,13 @@ export class Store {
     if (args.action !== 'revise' && JSON.stringify(args.claim) !== head.body) {
       throw Error('status_change_requires_same_claim');
     }
-    return this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, args.evidence);
+    const previous = this.links(head.id,head.rev);
+    const links = args.evidence.map(e => {
+      const old = previous.find(p => p.episode === e.episode && p.polarity === e.polarity);
+      if (!old?.context) return e;
+      return {...e, context:old.context, fit:applicability(args.claim,JSON.parse(old.context))};
+    });
+    return this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links);
   }
   // Owner entry point, intentionally absent from MCP. Approval applies to the exact snapshot.
   review(id, expected, decision, reason) {
@@ -145,7 +206,7 @@ export class Store {
       const head = this.head(id, expected);
       if (head.status === 'retired') throw Error('retired_claim');
       const episode = this.addEpisode(reason, 'local owner review', null, 'owner_review');
-      const prior = this.db.prepare('SELECT episode,polarity,why FROM evidence WHERE id=? AND rev=?').all(id, expected);
+      const prior = this.links(id,expected);
       return this.addVersion(id, expected + 1, JSON.parse(head.body), decision, reason,
         [...prior, { episode, polarity: decision === 'supported' ? 'pro' : 'contra', why: reason }]);
     });
@@ -156,10 +217,14 @@ export class Store {
     const rev = revision ?? head.rev;
     const row = this.db.prepare('SELECT * FROM version WHERE id=? AND rev=?').get(id, rev);
     if (!row) throw Error('unknown_version');
-    const evidence = this.db.prepare(`SELECT e.polarity,e.why,p.* FROM evidence e JOIN episode p
-      ON p.id=e.episode WHERE e.id=? AND e.rev=? ORDER BY p.id,e.polarity`).all(id, rev);
+    const evidence = this.db.prepare(`SELECT e.polarity,e.why,p.*,c.context,c.fit FROM evidence e JOIN episode p
+      ON p.id=e.episode LEFT JOIN evidence_context c ON c.id=e.id AND c.rev=e.rev AND c.episode=e.episode
+      AND c.polarity=e.polarity WHERE e.id=? AND e.rev=? ORDER BY e.rowid`).all(id, rev)
+      .map(e => ({...e,context:JSON.parse(e.context)}));
+    const body = JSON.parse(row.body);
     return { claim_id: id, version: rev, current: rev === head.rev, status: row.status,
-      ...JSON.parse(row.body), evidence, recorded_roots: new Set(evidence.map(e => e.root)).size,
+      ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
+      evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
       history: this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id),
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
@@ -174,13 +239,15 @@ export class Store {
       AND v.status IN ('candidate','supported','adopted')`).iterate(match);
     for (const row of rows) {
       const body = JSON.parse(row.body);
-      if (body.required.some(t => absent.includes(t)) || body.excluded.some(t => present.includes(t))) continue;
+      const decision = body.kind === 'practice' ? this.practiceChoice(row.id,row.rev) : null;
+      if (decision === 'paused' || decision === 'retired') continue;
+      const fit = applicability(body,{present,absent});
+      if (fit === 'outside') continue;
       const words = new Set([body.statement, ...body.required].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
       const score = [...terms].filter(w => words.has(w)).length;
       if (!score) continue;
-      const unknown = body.required.some(t => !present.includes(t)) || body.excluded.some(t => !absent.includes(t));
       candidates.push({ claim_id: row.id, version: row.rev, status: row.status, ...body,
-        applicability: unknown ? 'unknown' : 'applicable', score });
+        applicability: fit, practice_decision:decision, score });
     }
     candidates.sort((a,b) => a.applicability.localeCompare(b.applicability) || b.score-a.score || a.claim_id.localeCompare(b.claim_id));
     const items = [];
@@ -188,7 +255,7 @@ export class Store {
       const basis = this.db.prepare(`SELECT e.polarity,p.origin,count(DISTINCT p.root) AS roots
         FROM evidence e JOIN episode p ON p.id=e.episode
         WHERE e.id=? AND e.rev=? GROUP BY e.polarity,p.origin ORDER BY e.polarity,p.origin`).all(c.claim_id,c.version);
-      const item = {...c,basis};
+      const item = {...c,basis,support:summarize(this.links(c.claim_id,c.version))};
       if (JSON.stringify([...items,item]).length <= budget_chars) items.push(item);
       if (items.length === limit) break;
     }

@@ -6,6 +6,8 @@ import { schemas } from './schema.js';
 import { Store } from './store.js';
 
 const descriptions = {
+  set_practice: 'Record a behavioral choice for a practice independently of its evidence. Paused and retired practices are omitted from recall.',
+  add_evidence: 'Append scoped evidence to the current claim snapshot. Supply an episode ID or a new agent observation, its context, polarity and reason. Earlier evidence is retained. An applicable counterexample contests the claim.',
   commit_experience: 'Atomically record an agent-reported episode, candidate claim or practice, or application. Reference the bundled episode as $new in evidence. Reuse key on retry.',
   propose_revision: 'Append an immutable revision based on new evidence. Supply the complete replacement claim and its evidence. Use expected_revision from inspect.',
   recall: 'Search by words. Supply known present and absent scopes. Unknown applicability is advisory. Budget is measured in JSON characters of items.',

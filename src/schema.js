@@ -12,12 +12,13 @@ const claim = z.object({
 }).strict().refine(c => !c.required.some(t => c.excluded.includes(t)), 'Conflicting scopes');
 const link = z.object({ episode: id, polarity: z.enum(['pro', 'contra']), why: short }).strict();
 const revision = z.number().int().positive();
+const observation = z.object({text:short,source:short,derived_from:id.optional()}).strict();
+const context = z.object({present:tags,absent:tags}).strict()
+  .refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context');
 export const schemas = {
   commit_experience: z.object({
     key: id,
-    episode: z.object({
-      text: short, source: short, derived_from: id.optional(),
-    }).strict().optional(),
+    episode: observation.optional(),
     claim: claim.optional(),
     adopt_practice: z.boolean().default(false),
     evidence: z.array(link).max(20).default([]),
@@ -28,6 +29,14 @@ export const schemas = {
   }).strict().refine(v => v.episode || v.claim || v.application, 'Empty commit')
     .refine(v => v.claim || !v.evidence.length, 'Evidence needs a claim')
     .refine(v => !v.adopt_practice || v.claim?.kind === 'practice', 'Only a practice can be adopted'),
+  add_evidence: z.object({
+    key:id, claim_id:id, expected_revision:revision,
+    episode:z.union([id,observation]), polarity:z.enum(['pro','contra']), why:short, context,
+  }).strict(),
+  set_practice: z.object({
+    key:id, claim_id:id, expected_revision:revision,
+    decision:z.enum(['trial','adopted','paused','retired']), reason:short,
+  }).strict(),
   propose_revision: z.object({
     key: id, claim_id: id, expected_revision: revision, reason: short,
     claim, evidence: z.array(link).min(1).max(20),
