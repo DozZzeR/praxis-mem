@@ -25,6 +25,10 @@ const ddl = `
     created TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(id,rev) REFERENCES version(id,rev)
   );
   CREATE TABLE IF NOT EXISTS request (key TEXT PRIMARY KEY, digest TEXT NOT NULL, response TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS practice_owner (
+    id TEXT PRIMARY KEY, agent TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS practice_owner_agent ON practice_owner(agent,id);
   CREATE TABLE IF NOT EXISTS practice_choice (
     id TEXT, rev INTEGER, decision TEXT NOT NULL, PRIMARY KEY(id,rev),
     FOREIGN KEY(id,rev) REFERENCES version(id,rev)
@@ -65,6 +69,7 @@ export class Store {
     return this.transaction(() => {
       if (tool === 'inspect') return this.inspect(args.claim_id, args.version);
       if (tool === 'recall') return this.recall(args);
+      if (tool === 'get_profile') return this.profile(args);
       if (tool === 'review_queue') return this.db.prepare(
         "SELECT id,rev,status,json_extract(body,'$.statement') statement FROM current_claim WHERE status IN ('candidate','contested') ORDER BY created,id LIMIT ?"
       ).all(args.limit);
@@ -133,6 +138,7 @@ export class Store {
       const status = args.adopt_practice ? 'adopted' : 'candidate';
       Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
         args.adopt_practice ? 'adopted' : 'trial'));
+      if (args.agent_id) this.bindOwner(result.claim_id,args.agent_id);
     }
     if (args.application) {
       if (!result.episode) throw Error('application_requires_episode');
@@ -166,8 +172,34 @@ export class Store {
     const head = this.head(args.claim_id,args.expected_revision);
     const body = JSON.parse(head.body);
     if (body.kind !== 'practice') throw Error('expected_practice');
+    if (args.agent_id) this.bindOwner(head.id,args.agent_id);
     return {...this.addVersion(head.id,head.rev+1,body,head.status,args.reason,
       this.links(head.id,head.rev),args.decision), practice_decision:args.decision};
+  }
+  bindOwner(id,agent) {
+    this.db.prepare('INSERT INTO practice_owner VALUES(?,?) ON CONFLICT(id) DO NOTHING').run(id,agent);
+    if (this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id).agent !== agent) {
+      throw Error('practice_owner_conflict');
+    }
+  }
+  profile({agent_id,present,absent,limit}) {
+    const rows = this.db.prepare(`SELECT v.* FROM practice_owner o JOIN current_claim v ON o.id=v.id
+      WHERE o.agent=? AND v.status IN ('candidate','supported','adopted')
+      AND json_extract(v.body,'$.kind')='practice' ORDER BY v.id`).all(agent_id);
+    const adopted = [], trials = [];
+    for (const row of rows) {
+      const body = JSON.parse(row.body);
+      if (applicability(body,{present,absent}) !== 'applicable') continue;
+      const decision = this.practiceChoice(row.id,row.rev);
+      const item = {claim_id:row.id,version:row.rev,statement:body.statement,
+        required:body.required,excluded:body.excluded,decision};
+      if (decision === 'adopted') adopted.push(item);
+      if (decision === 'trial') trials.push(item);
+    }
+    // Within each tier prefer the most specific applicable practice; ID breaks ties.
+    const specificity = item => new Set(item.required).size + new Set(item.excluded).size;
+    const byScope = (a,b) => specificity(b)-specificity(a);
+    return {agent_id,items:[...adopted.sort(byScope),...trials.sort(byScope).slice(0,1)].slice(0,limit)};
   }
   appendEvidence(args) {
     const head = this.head(args.claim_id,args.expected_revision);
@@ -222,21 +254,23 @@ export class Store {
       AND c.polarity=e.polarity WHERE e.id=? AND e.rev=? ORDER BY e.rowid`).all(id, rev)
       .map(e => ({...e,context:JSON.parse(e.context)}));
     const body = JSON.parse(row.body);
-    return { claim_id: id, version: rev, current: rev === head.rev, status: row.status,
+    const owner = body.kind === 'practice' ? this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id) : null;
+    return { claim_id: id, version: rev, current: rev === head.rev, status: row.status, agent_id:owner?.agent ?? null,
       ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
       evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
       history: this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id),
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
-  recall({query,present,absent,limit,budget_chars}) {
+  recall({agent_id,query,present,absent,limit,budget_chars}) {
     const terms = new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const candidates = [];
     if (!terms.size) return { items: [] };
     const match = [...terms].map(word => '"' + word + '"').join(' OR ');
     const rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
-      ON v.id=s.id AND v.rev=s.rev WHERE claim_search MATCH ?
-      AND v.status IN ('candidate','supported','adopted')`).iterate(match);
+      ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
+      AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
+      AND v.status IN ('candidate','supported','adopted')`).iterate(match,agent_id ?? null);
     for (const row of rows) {
       const body = JSON.parse(row.body);
       const decision = body.kind === 'practice' ? this.practiceChoice(row.id,row.rev) : null;

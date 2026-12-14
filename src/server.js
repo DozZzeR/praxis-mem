@@ -6,6 +6,7 @@ import { schemas } from './schema.js';
 import { Store } from './store.js';
 
 const descriptions = {
+  get_profile: 'At session start and on topic changes, replace the active profile with these applicable practices for the requested agent. At most one trial. The user request takes precedence.',
   set_practice: 'Record a behavioral choice for a practice independently of its evidence. Paused and retired practices are omitted from recall.',
   add_evidence: 'Append scoped evidence to the current claim snapshot. Supply an episode ID or a new agent observation, its context, polarity and reason. Earlier evidence is retained. An applicable counterexample contests the claim.',
   commit_experience: 'Atomically record an agent-reported episode, candidate claim or practice, or application. Reference the bundled episode as $new in evidence. Reuse key on retry.',

@@ -18,6 +18,7 @@ const context = z.object({present:tags,absent:tags}).strict()
 export const schemas = {
   commit_experience: z.object({
     key: id,
+    agent_id: id.optional(),
     episode: observation.optional(),
     claim: claim.optional(),
     adopt_practice: z.boolean().default(false),
@@ -27,6 +28,7 @@ export const schemas = {
       result: z.enum(['unknown', 'helpful', 'harmful']).default('unknown'),
     }).strict().optional(),
   }).strict().refine(v => v.episode || v.claim || v.application, 'Empty commit')
+    .refine(v => !v.agent_id || v.claim?.kind === 'practice', 'Owner requires a practice')
     .refine(v => v.claim || !v.evidence.length, 'Evidence needs a claim')
     .refine(v => !v.adopt_practice || v.claim?.kind === 'practice', 'Only a practice can be adopted'),
   add_evidence: z.object({
@@ -35,6 +37,7 @@ export const schemas = {
   }).strict(),
   set_practice: z.object({
     key:id, claim_id:id, expected_revision:revision,
+    agent_id:id.optional(),
     decision:z.enum(['trial','adopted','paused','retired']), reason:short,
   }).strict(),
   propose_revision: z.object({
@@ -43,9 +46,13 @@ export const schemas = {
     action: z.enum(['revise', 'contest', 'retire']).default('revise'),
   }).strict(),
   recall: z.object({
+    agent_id:id.optional(),
     query: short, present: tags, absent: tags,
     limit: z.number().int().min(1).max(20).default(5),
     budget_chars: z.number().int().min(128).max(12000).default(4000),
+  }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
+  get_profile: z.object({
+    agent_id:id,present:tags,absent:tags,limit:z.number().int().min(1).max(12).default(4),
   }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
   inspect: z.object({ claim_id: id, version: revision.optional() }).strict(),
   review_queue: z.object({ limit: z.number().int().min(1).max(100).default(20) }).strict(),
