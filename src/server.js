@@ -1,0 +1,32 @@
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod/v4';
+import { schemas } from './schema.js';
+import { Store } from './store.js';
+
+const descriptions = {
+  commit_experience: 'Atomically record an agent-reported episode, candidate claim or practice, or application. Reference the bundled episode as $new in evidence. Reuse key on retry.',
+  propose_revision: 'Append an immutable revision based on new evidence. Supply the complete replacement claim and its evidence. Use expected_revision from inspect.',
+  recall: 'Search by words. Supply known present and absent scopes. Unknown applicability is advisory. Budget is measured in JSON characters of items.',
+  inspect: 'Read an exact version, its evidence, recorded roots, applications and revision history.',
+  review_queue: 'List current candidate and contested claims for review.',
+};
+const store = new Store();
+const server = new Server({ name: 'trialmem', version: '0.1.0' }, { capabilities: { tools: {} } });
+server.setRequestHandler(ListToolsRequestSchema, () => ({
+  tools: Object.entries(schemas).map(([name,schema]) => ({
+    name, description: descriptions[name], inputSchema: z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }),
+  })),
+}));
+server.setRequestHandler(CallToolRequestSchema, ({ params }) => {
+  try {
+    if (!Object.hasOwn(schemas, params.name)) throw Error('unknown_tool');
+    const data = store.call(params.name, params.arguments ?? {});
+    return { content: [{ type: 'text', text: JSON.stringify(data) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: 'text', text: error.message }] };
+  }
+});
+server.onclose = () => store.close();
+await server.connect(new StdioServerTransport());

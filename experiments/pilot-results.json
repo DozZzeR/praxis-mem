@@ -1,0 +1,139 @@
+{
+  "before": "e71e7f5e5e4cbb1c440a8dbd315d9519ffe9d3fd",
+  "after": "73641461db21b731890441a967ede262656fde52",
+  "model": "qwen2.5-coder:7b-instruct",
+  "rows": [
+    {
+      "case": "review",
+      "arm": "none",
+      "records": 0,
+      "expected": "B",
+      "choice": "B",
+      "raw": "{\"choice\":\"B\"}",
+      "prompt_tokens": 101,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "review",
+      "arm": "flat",
+      "records": 2,
+      "expected": "B",
+      "choice": "B",
+      "raw": "{\"choice\":\"B\"}",
+      "prompt_tokens": 176,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "review",
+      "arm": "trialmem",
+      "records": 1,
+      "expected": "B",
+      "choice": "B",
+      "raw": "{\"choice\":\"B\"}",
+      "prompt_tokens": 140,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "casual",
+      "arm": "none",
+      "records": 0,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 101,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "casual",
+      "arm": "flat",
+      "records": 2,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 176,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "casual",
+      "arm": "trialmem",
+      "records": 0,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 101,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "known-server",
+      "arm": "none",
+      "records": 0,
+      "expected": "B",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 85,
+      "output_tokens": 6,
+      "pass": false
+    },
+    {
+      "case": "known-server",
+      "arm": "flat",
+      "records": 2,
+      "expected": "B",
+      "choice": "B",
+      "raw": "{\"choice\":\"B\"}",
+      "prompt_tokens": 160,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "known-server",
+      "arm": "trialmem",
+      "records": 1,
+      "expected": "B",
+      "choice": "B",
+      "raw": "{\"choice\":\"B\"}",
+      "prompt_tokens": 122,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "new-server",
+      "arm": "none",
+      "records": 0,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 82,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "new-server",
+      "arm": "flat",
+      "records": 2,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 157,
+      "output_tokens": 6,
+      "pass": true
+    },
+    {
+      "case": "new-server",
+      "arm": "trialmem",
+      "records": 1,
+      "expected": "A",
+      "choice": "A",
+      "raw": "{\"choice\":\"A\"}",
+      "prompt_tokens": 119,
+      "output_tokens": 6,
+      "pass": true
+    }
+  ]
+}

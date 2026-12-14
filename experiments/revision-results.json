@@ -1,0 +1,54 @@
+{
+  "model": "qwen2.5-coder:7b-instruct",
+  "turns": [
+    "For project Lumen, start status reports with the number of open items.",
+    "Correction: that opening is only for the Monday handoff. For the Friday retrospective, start with the main lesson instead."
+  ],
+  "stages": [
+    {
+      "version": 1,
+      "generated": {
+        "statement": "Start Lumen status reports with the number of open items.",
+        "required": [
+          "lumen",
+          "status-report"
+        ],
+        "excluded": []
+      },
+      "raw": "{\"statement\":\"Start Lumen status reports with the number of open items.\",\"required\":[\"lumen\",\"status-report\"],\"excluded\":[]}",
+      "applied": {
+        "monday": true,
+        "friday": true
+      },
+      "expected": {
+        "monday": true,
+        "friday": true
+      },
+      "scope_pass": true
+    },
+    {
+      "version": 2,
+      "generated": {
+        "statement": "Start Lumen status reports with the number of open items for the Monday handoff.",
+        "required": [
+          "lumen",
+          "status-report",
+          "monday-handoff"
+        ],
+        "excluded": [
+          "friday-retro"
+        ]
+      },
+      "raw": "{\"statement\":\"Start Lumen status reports with the number of open items for the Monday handoff.\",\"required\":[\"lumen\",\"status-report\",\"monday-handoff\"],\"excluded\":[\"friday-retro\"]}",
+      "applied": {
+        "monday": true,
+        "friday": false
+      },
+      "expected": {
+        "monday": true,
+        "friday": false
+      },
+      "scope_pass": true
+    }
+  ]
+}

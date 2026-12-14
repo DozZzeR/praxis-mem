@@ -1,0 +1,43 @@
+import { z } from 'zod/v4';
+
+const id = z.string().trim().min(1).max(128);
+const short = z.string().trim().min(1).max(800);
+const tag = z.string().regex(/^[\p{L}\p{N}_./-]{1,64}$/u);
+const tags = z.array(tag).max(20).default([]);
+const claim = z.object({
+  kind: z.enum(['fact', 'preference', 'heuristic', 'practice']),
+  statement: short,
+  required: tags,
+  excluded: tags,
+}).strict().refine(c => !c.required.some(t => c.excluded.includes(t)), 'Conflicting scopes');
+const link = z.object({ episode: id, polarity: z.enum(['pro', 'contra']), why: short }).strict();
+const revision = z.number().int().positive();
+export const schemas = {
+  commit_experience: z.object({
+    key: id,
+    episode: z.object({
+      text: short, source: short, derived_from: id.optional(),
+    }).strict().optional(),
+    claim: claim.optional(),
+    adopt_practice: z.boolean().default(false),
+    evidence: z.array(link).max(20).default([]),
+    application: z.object({
+      claim_id: id, version: revision, action: z.enum(['used', 'skipped']),
+      result: z.enum(['unknown', 'helpful', 'harmful']).default('unknown'),
+    }).strict().optional(),
+  }).strict().refine(v => v.episode || v.claim || v.application, 'Empty commit')
+    .refine(v => v.claim || !v.evidence.length, 'Evidence needs a claim')
+    .refine(v => !v.adopt_practice || v.claim?.kind === 'practice', 'Only a practice can be adopted'),
+  propose_revision: z.object({
+    key: id, claim_id: id, expected_revision: revision, reason: short,
+    claim, evidence: z.array(link).min(1).max(20),
+    action: z.enum(['revise', 'contest', 'retire']).default('revise'),
+  }).strict(),
+  recall: z.object({
+    query: short, present: tags, absent: tags,
+    limit: z.number().int().min(1).max(20).default(5),
+    budget_chars: z.number().int().min(128).max(12000).default(4000),
+  }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
+  inspect: z.object({ claim_id: id, version: revision.optional() }).strict(),
+  review_queue: z.object({ limit: z.number().int().min(1).max(100).default(20) }).strict(),
+};
