@@ -6,6 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { schemas } from './schema.js';
 import { applicability, summarize } from './evidence.js';
 import { TopicIndex } from './topics.js';
+import { IndexSync } from './sync.js';
 import { TOKEN_ESTIMATOR, deduplicateItems, estimateTokens, projectBatch, projectCompact } from './projection.js';
 
 const ddl = `
@@ -54,7 +55,11 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
-    this.topics = new TopicIndex(this.db);
+    this.topics = new TopicIndex(this.db, {
+      onScopeChanged: id => this.indexSync?.markScopeDirty(id),
+      onClaimTopicsChanged: id => this.indexSync?.markClaimDirty(id),
+    });
+    this.indexSync = new IndexSync(this);
     this.traceSink = options.traceSink ?? (process.env.TRIALMEM_TRACE_FILE
       ? event => {
         const file = process.env.TRIALMEM_TRACE_FILE;
@@ -145,6 +150,7 @@ export class Store {
         .run(id,rev,e.episode,e.polarity,e.context,e.fit);
     }
     this.topics.markClaimScopesDirty(id);
+    this.indexSync.markClaimDirty(id);
     return { claim_id: id, version: rev, status };
   }
   commit(args) {

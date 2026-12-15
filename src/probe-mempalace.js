@@ -33,7 +33,7 @@ export async function connectMemPalace(config) {
       command: config.command,
       args: config.args ?? [],
       env: { ...process.env, ...(config.env ?? {}) },
-      stderr: 'pipe',
+      stderr: config.stderr || 'ignore',
     });
   }
   const t0 = performance.now();
