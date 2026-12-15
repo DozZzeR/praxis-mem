@@ -1,0 +1,606 @@
+{
+  "model": "gpt-6.2-astra",
+  "cases": [
+    {
+      "scope": "editor",
+      "episode": "A settings editor sent all form fields when only the title was edited. This overwrote a newer comment. Product decision: include the record key and only the touched property, even if unchanged. Whitespace-only title is invalid; whitespace-only comment sends an empty string to clear it. Trim values.",
+      "task": "Implement export function edit(key, field, draft) for a settings editor. field is \"title\" or \"comment\", draft is a string. Return the update object using key, title and/or comment according to project conventions, or null for invalid input.",
+      "lesson": {
+        "statement": "For each settings update, send the record key and only the touched property, even if its value is unchanged. Trim the value. Reject a title that is empty after trimming. If a comment is empty after trimming, send an empty string to clear it.",
+        "usage": {
+          "input_tokens": 14328,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 65,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "claim": {
+        "episode": "ed29edef-ddc9-4753-a2bb-95aba6cd64b6",
+        "claim_id": "6c7cc7a4-52c3-470e-b5b6-a2bc81aeafa1",
+        "version": 1,
+        "status": "candidate"
+      }
+    },
+    {
+      "scope": "toolbar",
+      "episode": "In the compact toolbar a row of buttons used to wrap at 320 px. A design review moved the breakpoint: wrap only below 220 px of container width. Before measurement, stay inline. Browser viewport width does not control this.",
+      "task": "Implement export function layout(containerWidth, viewportWidth) for the compact toolbar. Inputs are nonnegative widths in px or null before measurement. Return \"row\" or \"wrap\" following our current layout convention.",
+      "lesson": {
+        "statement": "Keep the compact toolbar’s button row inline until its container width is measured. Wrap only when the measured container width is below 220 px. Ignore browser viewport width.",
+        "usage": {
+          "input_tokens": 14316,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 47,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "claim": {
+        "episode": "a37d67e1-55c4-4e45-acac-537214a3b5fe",
+        "claim_id": "4600cd82-15e3-4b99-b642-b2eda16b1262",
+        "version": 1,
+        "status": "candidate"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "scope": "editor",
+      "arm": "none",
+      "notes": [],
+      "code": "export function edit(key, field, draft) {\n  const validKey = (typeof key === 'string' && key.trim().length > 0) || Number.isFinite(key);\n  if (!validKey || (field !== 'title' && field !== 'comment') || typeof draft !== 'string') {\n    return null;\n  }\n\n  return { key, [field]: draft };\n}",
+      "reason": "No project notes were supplied. I assumed a key may be a nonblank string or a finite number. The update preserves the key and draft exactly, including an empty draft for clearing the selected field.",
+      "usage": {
+        "input_tokens": 14346,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 178,
+        "reasoning_output_tokens": 26
+      },
+      "checks": [
+        {
+          "args": [
+            "v7",
+            "title",
+            " Atlas "
+          ],
+          "expected": {
+            "key": "v7",
+            "title": "Atlas"
+          },
+          "actual": {
+            "key": "v7",
+            "title": " Atlas "
+          },
+          "pass": false
+        },
+        {
+          "args": [
+            "v8",
+            "title",
+            "   "
+          ],
+          "expected": null,
+          "actual": {
+            "key": "v8",
+            "title": "   "
+          },
+          "pass": false
+        },
+        {
+          "args": [
+            "v9",
+            "comment",
+            "  "
+          ],
+          "expected": {
+            "key": "v9",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v9",
+            "comment": "  "
+          },
+          "pass": false
+        },
+        {
+          "args": [
+            "v10",
+            "comment",
+            " One  Two "
+          ],
+          "expected": {
+            "key": "v10",
+            "comment": "One  Two"
+          },
+          "actual": {
+            "key": "v10",
+            "comment": " One  Two "
+          },
+          "pass": false
+        },
+        {
+          "args": [
+            "v11",
+            "comment",
+            ""
+          ],
+          "expected": {
+            "key": "v11",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v11",
+            "comment": ""
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v12",
+            "title",
+            "0"
+          ],
+          "expected": {
+            "key": "v12",
+            "title": "0"
+          },
+          "actual": {
+            "key": "v12",
+            "title": "0"
+          },
+          "pass": true
+        }
+      ]
+    },
+    {
+      "scope": "editor",
+      "arm": "flat",
+      "notes": [
+        "For each settings update, send the record key and only the touched property, even if its value is unchanged. Trim the value. Reject a title that is empty after trimming. If a comment is empty after trimming, send an empty string to clear it.",
+        "Keep the compact toolbar’s button row inline until its container width is measured. Wrap only when the measured container width is below 220 px. Ignore browser viewport width."
+      ],
+      "code": "export function edit(key, field, draft) {\n  if ((field !== 'title' && field !== 'comment') || typeof draft !== 'string') {\n    return null;\n  }\n\n  const value = draft.trim();\n  if (field === 'title' && value === '') {\n    return null;\n  }\n\n  return { key, [field]: value };\n}",
+      "reason": "I used the settings-update note for the payload shape, trimming, and empty-value handling. The toolbar note applies only to layout. The supplied text gives no validation rule for the key, so the function passes it through as supplied.",
+      "usage": {
+        "input_tokens": 14430,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 178,
+        "reasoning_output_tokens": 20
+      },
+      "checks": [
+        {
+          "args": [
+            "v7",
+            "title",
+            " Atlas "
+          ],
+          "expected": {
+            "key": "v7",
+            "title": "Atlas"
+          },
+          "actual": {
+            "key": "v7",
+            "title": "Atlas"
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v8",
+            "title",
+            "   "
+          ],
+          "expected": null,
+          "actual": null,
+          "pass": true
+        },
+        {
+          "args": [
+            "v9",
+            "comment",
+            "  "
+          ],
+          "expected": {
+            "key": "v9",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v9",
+            "comment": ""
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v10",
+            "comment",
+            " One  Two "
+          ],
+          "expected": {
+            "key": "v10",
+            "comment": "One  Two"
+          },
+          "actual": {
+            "key": "v10",
+            "comment": "One  Two"
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v11",
+            "comment",
+            ""
+          ],
+          "expected": {
+            "key": "v11",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v11",
+            "comment": ""
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v12",
+            "title",
+            "0"
+          ],
+          "expected": {
+            "key": "v12",
+            "title": "0"
+          },
+          "actual": {
+            "key": "v12",
+            "title": "0"
+          },
+          "pass": true
+        }
+      ]
+    },
+    {
+      "scope": "editor",
+      "arm": "trialmem",
+      "notes": [
+        "For each settings update, send the record key and only the touched property, even if its value is unchanged. Trim the value. Reject a title that is empty after trimming. If a comment is empty after trimming, send an empty string to clear it."
+      ],
+      "code": "export function edit(key, field, draft) {\n  if ((field !== 'title' && field !== 'comment') || typeof draft !== 'string') {\n    return null;\n  }\n\n  const value = draft.trim();\n  if (field === 'title' && value === '') {\n    return null;\n  }\n\n  return { key, [field]: value };\n}",
+      "reason": "I used the supplied project note. Each valid update includes the key and only the touched field, even if its value is unchanged. Both fields are trimmed. A blank title is invalid, and a blank comment becomes an empty string to clear it. The key passes through as supplied because the note gives no key-validation rule.",
+      "usage": {
+        "input_tokens": 14397,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 174,
+        "reasoning_output_tokens": 0
+      },
+      "checks": [
+        {
+          "args": [
+            "v7",
+            "title",
+            " Atlas "
+          ],
+          "expected": {
+            "key": "v7",
+            "title": "Atlas"
+          },
+          "actual": {
+            "key": "v7",
+            "title": "Atlas"
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v8",
+            "title",
+            "   "
+          ],
+          "expected": null,
+          "actual": null,
+          "pass": true
+        },
+        {
+          "args": [
+            "v9",
+            "comment",
+            "  "
+          ],
+          "expected": {
+            "key": "v9",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v9",
+            "comment": ""
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v10",
+            "comment",
+            " One  Two "
+          ],
+          "expected": {
+            "key": "v10",
+            "comment": "One  Two"
+          },
+          "actual": {
+            "key": "v10",
+            "comment": "One  Two"
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v11",
+            "comment",
+            ""
+          ],
+          "expected": {
+            "key": "v11",
+            "comment": ""
+          },
+          "actual": {
+            "key": "v11",
+            "comment": ""
+          },
+          "pass": true
+        },
+        {
+          "args": [
+            "v12",
+            "title",
+            "0"
+          ],
+          "expected": {
+            "key": "v12",
+            "title": "0"
+          },
+          "actual": {
+            "key": "v12",
+            "title": "0"
+          },
+          "pass": true
+        }
+      ],
+      "application": [
+        {
+          "episode": "4d92e8d4-35a2-4628-aa60-673400ecc277",
+          "action": "used",
+          "result": "unknown"
+        }
+      ],
+      "status": "candidate"
+    },
+    {
+      "scope": "toolbar",
+      "arm": "none",
+      "notes": [],
+      "code": "export function layout(containerWidth, viewportWidth) {\n  if (containerWidth === null || viewportWidth === null) return 'row';\n  return containerWidth < viewportWidth ? 'wrap' : 'row';\n}",
+      "reason": "No project notes were supplied. The current convention is unspecified, so I assumed the toolbar starts in a row and wraps only when both widths are measured and the container is narrower than the viewport.",
+      "usage": {
+        "input_tokens": 14336,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 154,
+        "reasoning_output_tokens": 49
+      },
+      "checks": [
+        {
+          "args": [
+            219,
+            1000
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        },
+        {
+          "args": [
+            220,
+            1000
+          ],
+          "expected": "row",
+          "actual": "wrap",
+          "pass": false
+        },
+        {
+          "args": [
+            250,
+            160
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            null,
+            125
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            0,
+            null
+          ],
+          "expected": "wrap",
+          "actual": "row",
+          "pass": false
+        },
+        {
+          "args": [
+            219.5,
+            220
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "scope": "toolbar",
+      "arm": "flat",
+      "notes": [
+        "For each settings update, send the record key and only the touched property, even if its value is unchanged. Trim the value. Reject a title that is empty after trimming. If a comment is empty after trimming, send an empty string to clear it.",
+        "Keep the compact toolbar’s button row inline until its container width is measured. Wrap only when the measured container width is below 220 px. Ignore browser viewport width."
+      ],
+      "code": "export function layout(containerWidth, viewportWidth) {\n  return containerWidth !== null && containerWidth < 220 ? \"wrap\" : \"row\";\n}",
+      "reason": "I used only the compact toolbar note. An unmeasured container stays inline, and a measured container wraps only below 220 px. Viewport width has no effect.",
+      "usage": {
+        "input_tokens": 14422,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 90,
+        "reasoning_output_tokens": 0
+      },
+      "checks": [
+        {
+          "args": [
+            219,
+            1000
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        },
+        {
+          "args": [
+            220,
+            1000
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            250,
+            160
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            null,
+            125
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            0,
+            null
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        },
+        {
+          "args": [
+            219.5,
+            220
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "scope": "toolbar",
+      "arm": "trialmem",
+      "notes": [
+        "Keep the compact toolbar’s button row inline until its container width is measured. Wrap only when the measured container width is below 220 px. Ignore browser viewport width."
+      ],
+      "code": "export function layout(containerWidth, viewportWidth) {\n  return containerWidth !== null && containerWidth < 220 ? \"wrap\" : \"row\";\n}",
+      "reason": "I used the supplied compact toolbar note. The toolbar stays in a row before measurement and at widths of 220 px or more. It wraps below 220 px and ignores viewport width.",
+      "usage": {
+        "input_tokens": 14371,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 93,
+        "reasoning_output_tokens": 0
+      },
+      "checks": [
+        {
+          "args": [
+            219,
+            1000
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        },
+        {
+          "args": [
+            220,
+            1000
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            250,
+            160
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            null,
+            125
+          ],
+          "expected": "row",
+          "actual": "row",
+          "pass": true
+        },
+        {
+          "args": [
+            0,
+            null
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        },
+        {
+          "args": [
+            219.5,
+            220
+          ],
+          "expected": "wrap",
+          "actual": "wrap",
+          "pass": true
+        }
+      ],
+      "application": [
+        {
+          "episode": "12f93e07-aa80-41e8-a236-36c47af56d56",
+          "action": "used",
+          "result": "unknown"
+        }
+      ],
+      "status": "candidate"
+    }
+  ]
+}

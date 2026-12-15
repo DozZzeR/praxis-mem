@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runCodex } from './codex.js';
 import { connect } from './client.js';
 import { model as localModel } from './inference.js';
 
@@ -64,23 +64,7 @@ try {
       JSON.stringify(pack.map(n=>({scope:n.scope,statement:n.statement})));
     let out;
     if (useCodex) {
-      const cwd=mkdtempSync(join(tmpdir(),'trialmem-codex-'));
-      writeFileSync(join(cwd,'schema.json'),JSON.stringify({...format,additionalProperties:false}));
-      const cli=join(dirname(process.execPath),'node_modules','@openai','codex','bin','codex.js');
-      const args=[cli,'exec','--ignore-user-config','--ephemeral','--skip-git-repo-check',
-        '--sandbox','read-only','--disable','memories','--disable','shell_tool',
-        '-c','web_search="disabled"','-c','project_doc_max_bytes=0','-c','model_reasoning_effort="medium"',
-        '--model',model,'--output-schema','schema.json','--json','-'];
-      const stream=execFileSync(process.execPath,args,{cwd,input:prompt+'\nUse only the supplied text. Do not call tools.',
-        encoding:'utf8',windowsHide:true,timeout:300000,stdio:['pipe','pipe','pipe']});
-      const events=stream.trim().split(/\r?\n/).map(line=>JSON.parse(line));
-      const items=events.filter(e=>e.type==='item.completed').map(e=>e.item);
-      if (items.some(i=>!['reasoning','agent_message'].includes(i.type))) throw Error('Unexpected tool activity in blind replay');
-      const usage=events.findLast(e=>e.type==='turn.completed')?.usage;
-      const message=items.findLast(i=>i.type==='agent_message');
-      if (!usage || !message) throw Error('Incomplete Codex reply');
-      out={response:message.text,prompt_eval_count:usage.input_tokens,eval_count:usage.output_tokens,
-        done_reason:'turn.completed',modelUsage:usage};
+      out=runCodex(model,prompt,format);
     } else {
       const response = await fetch('http://127.0.0.1:'+(process.env.TRIALMEM_OLLAMA_PORT||'11434')+'/api/generate',{
         method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(600000),
