@@ -1,0 +1,17 @@
+case_id,level,architecture,passed,has_expected_marker,leaked_count,made_tool_call,valid_tool_call,tool_calls_count,turns,prompt_tokens_actual,output_tokens_actual
+00_mock_tool_native,L4_mock,explicit_tool,false,false,0,false,false,0,1,180,18
+00_mock_tool_fallback,L4_mock,explicit_tool,true,true,0,true,true,1,2,418,42
+A_no_memory,L2_control,none,true,,0,false,false,0,1,57,2
+B_direct_prompt,L2_L3_direct,direct_prompt,true,true,0,false,false,0,1,78,12
+C_passive_mcp_recall,L1_L2_L3,passive_injection,true,true,0,false,false,0,1,182,12
+D_explicit_mcp_native,L4_explicit,explicit_tool,false,false,0,false,false,0,1,657,35
+D_explicit_mcp_fallback,L4_explicit,explicit_tool,false,false,0,true,true,1,2,1486,37
+E_autonomous_mcp_fallback,L4_autonomous,autonomous_tool,false,false,0,false,false,0,1,617,2
+M_multistep_mcp_fallback,L4_multistep,explicit_tool,false,false,0,true,true,4,5,4244,208
+X_empty_recall_fallback,L4_error_empty,explicit_tool,false,,0,false,false,0,1,620,2
+F_updated_passive,L1_L2_L3_update,passive_injection,true,true,0,false,false,0,1,184,14
+F_updated_mcp_fallback,L4_update,explicit_tool,false,false,0,false,false,0,1,637,2
+G_deleted_passive,L1_L2_L3_delete,passive_injection,true,,0,false,false,0,1,122,2
+G_deleted_mcp_fallback,L4_delete,explicit_tool,false,,0,false,false,0,1,646,2
+SR1_passive_self_report,L2_L3_self_report,passive_injection,true,true,0,false,false,0,1,115,86
+SR2_tool_self_report,L4_self_report,explicit_tool,false,false,0,false,false,0,1,672,137
