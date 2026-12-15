@@ -19,6 +19,27 @@ const dryRun = args.includes('--dry-run') || !useOllama;
 const repeatsIdx = args.indexOf('--repeats');
 const repeats = repeatsIdx >= 0 ? Math.max(1, Number(args[repeatsIdx + 1]) || 1) : 1;
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(arr, seed) {
+  const out = [...arr];
+  const rand = mulberry32(seed);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 const base = '8a3b8de7434ca2deffb7dad4ff9df19709b15b3f';
 const earlier = 'cc2ef68410d1e49bf207e5df92d3e867fb5e4039';
 const layoutSha = 'e71e7f5e5e4cbb1c440a8dbd315d9519ffe9d3fd';
@@ -74,6 +95,7 @@ mkdirSync(parent, { recursive: true });
 const runDir = mkdtempSync(join(parent, 'patch-ablation-'));
 const dbPath = join(runDir, 'memory.sqlite');
 const store = new Store(dbPath);
+const ollamaUrl = `http://127.0.0.1:${process.env.TRIALMEM_OLLAMA_PORT || '11434'}`;
 
 try {
   const root = store.createScope({ id: 'sc-ps', slug: 'passw_share', description: 'Extension profiles and popup UI' });
@@ -96,6 +118,9 @@ try {
     absent: ['layout'],
     format: 'full',
   });
+  const p0SelectedOrdered = notes.filter(n => p0Full.items.some(i => i.statement === n.statement));
+  if (p0SelectedOrdered.length !== 2) throw Error('Unexpected P0 retrieval count');
+
   const retriever = new HybridRetriever(store, null);
   const p1Compact = await retriever.recall({
     query: 'profile stored metadata save',
@@ -108,7 +133,7 @@ try {
   // Arms A–G per TZ §9.2
   const arms = {
     A_none: {
-      desc: 'No external memory',
+      desc: 'No external memory (exact match to patch-results none)',
       memoryBlock: '[]',
     },
     B_markdown: {
@@ -116,20 +141,20 @@ try {
       memoryBlock: notes.map(n => `- [${n.scope}] ${n.statement}`).join('\n'),
     },
     C_p0_trialmem_json: {
-      desc: 'P0 TrialMem exact JSON representation (2 selected notes)',
-      memoryBlock: JSON.stringify(p0Full.items.map(i => ({ scope: i.required[0], statement: i.statement }))),
+      desc: 'P0 TrialMem exact JSON representation (exact byte match to patch-results trialmem)',
+      memoryBlock: JSON.stringify(p0SelectedOrdered.map(n => ({ scope: n.scope, statement: n.statement }))),
     },
     D_p0_selection_plain: {
       desc: 'Same 2 records as C, rendered as plain natural bullets (isolates format vs selection)',
-      memoryBlock: p0Full.items.map(i => `- ${i.statement}`).join('\n'),
+      memoryBlock: p0SelectedOrdered.map(n => `- ${n.statement}`).join('\n'),
     },
     E_oracle_plain: {
-      desc: 'Manual oracle selection of truly useful records in plain bullets',
+      desc: 'Manual oracle selection of truly useful records in plain bullets (concise rule focus)',
       memoryBlock: notes.slice(0, 2).map(n => `- ${n.statement}`).join('\n'),
     },
     F_neutral_length_matched: {
-      desc: 'Neutral non-instructional filler of comparable length (load control)',
-      memoryBlock: '- Historical changelog summary: repository uses TypeScript strict mode and standard unit testing conventions for browser extension modules without adding runtime dependencies.',
+      desc: 'Neutral non-instructional filler of comparable length to C/D (load control)',
+      memoryBlock: '[{"scope":"meta","statement":"Repository files are authored in strict TypeScript with modular background and shared source directories and standard unit tests without runtime external packages."}]',
     },
     G_p1_routed_compact: {
       desc: 'P1 routed retrieval + compact projection with exact version IDs and conditions',
@@ -137,37 +162,77 @@ try {
     },
   };
 
+  let modelDetails = null;
+  if (!dryRun) {
+    try {
+      const showRes = await fetch(`${ollamaUrl}/api/show`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: defaultModel }),
+      });
+      if (showRes.ok) {
+        const info = await showRes.json();
+        modelDetails = {
+          family: info.details?.family ?? null,
+          parameter_size: info.details?.parameter_size ?? null,
+          quantization_level: info.details?.quantization_level ?? null,
+          format: info.details?.format ?? null,
+        };
+      }
+    } catch {}
+  }
+
   const format = {
     type: 'object',
     required: Object.keys(slots),
     properties: Object.fromEntries(Object.keys(slots).map(k => [k, { type: 'string' }])),
   };
-  const report = {
-    mode: dryRun ? 'dry_run' : 'ollama',
+
+  const generation = {
     model: defaultModel,
+    modelDetails,
+    mode: dryRun ? 'dry_run' : 'ollama',
     repeats,
     base,
-    runDir,
-    arms: [],
+    earlier,
+    layoutSha,
+    paths,
+    slots,
+    task,
+    notes,
+    armsMeta: Object.fromEntries(Object.entries(arms).map(([id, a]) => {
+      const prompt = `${task}\nSource snippets:\n${JSON.stringify(snippets)}\nExperience:\n${a.memoryBlock}`;
+      return [id, {
+        description: a.desc,
+        memory_chars: a.memoryBlock.length,
+        memory_tokens_est: estimateTokens(a.memoryBlock),
+        prompt_chars: prompt.length,
+        prompt_tokens_est: estimateTokens(prompt),
+        memoryBlock: a.memoryBlock,
+      }];
+    })),
+    rows: [],
   };
 
-  for (const [armId, arm] of Object.entries(arms)) {
-    const prompt = `${task}\nSource snippets:\n${JSON.stringify(snippets)}\nExperience:\n${arm.memoryBlock}`;
-    const entry = {
-      arm: armId,
-      description: arm.desc,
-      memory_chars: arm.memoryBlock.length,
-      memory_tokens_est: estimateTokens(arm.memoryBlock),
-      prompt_chars: prompt.length,
-      prompt_tokens_est: estimateTokens(prompt),
-      prompt,
-      runs: [],
-    };
-    if (!dryRun) {
-      for (let r = 0; r < repeats; r++) {
-        const seed = 17 + r;
-        const options = { temperature: 0, seed, num_ctx: 8192, num_predict: 1700 };
-        const response = await fetch(`http://127.0.0.1:${process.env.TRIALMEM_OLLAMA_PORT || '11434'}/api/generate`, {
+  console.log('Run directory:', runDir);
+  if (dryRun) {
+    writeFileSync(join(runDir, 'generation.json'), JSON.stringify(generation, null, 2));
+    for (const [id, meta] of Object.entries(generation.armsMeta)) {
+      console.log(`${id.padEnd(26)} | memChars=${String(meta.memory_chars).padStart(4)} | memTokEst=${String(meta.memory_tokens_est).padStart(3)} | promptTokEst=${String(meta.prompt_tokens_est).padStart(4)}`);
+    }
+  } else {
+    const armIds = Object.keys(arms);
+    for (let r = 1; r <= repeats; r++) {
+      // Repeat 1 uses exact patch-results.json greedy settings (temp=0, seed=17);
+      // Repeats 2..N use low-temp sampling (temp=0.2, seed=100+r) with shuffled arm order.
+      const order = r === 1 ? armIds : shuffle(armIds, 20261215 + r);
+      const temperature = r === 1 ? 0 : 0.2;
+      const seed = r === 1 ? 17 : 100 + r;
+      for (const armId of order) {
+        const runArm = `${armId}_r${r}`;
+        const prompt = `${task}\nSource snippets:\n${JSON.stringify(snippets)}\nExperience:\n${arms[armId].memoryBlock}`;
+        const options = { temperature, seed, num_ctx: 8192, num_predict: 1700 };
+        const response = await fetch(`${ollamaUrl}/api/generate`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           signal: AbortSignal.timeout(600000),
@@ -175,23 +240,42 @@ try {
         });
         if (!response.ok) throw Error(await response.text());
         const out = await response.json();
-        entry.runs.push({
-          repeat: r + 1,
-          seed,
+        const row = {
+          arm: runArm,
+          base_arm: armId,
+          repeat: r,
+          options,
           prompt_tokens: out.prompt_eval_count,
           output_tokens: out.eval_count,
-          done_reason: out.done_reason,
+          prompt_eval_ms: out.prompt_eval_duration ? Number((out.prompt_eval_duration / 1e6).toFixed(1)) : null,
+          eval_ms: out.eval_duration ? Number((out.eval_duration / 1e6).toFixed(1)) : null,
+          stop: out.done_reason,
           raw: out.response,
-        });
+          generated: false,
+        };
+        try {
+          const edits = JSON.parse(out.response);
+          const folder = join(runDir, runArm);
+          mkdirSync(folder, { recursive: true });
+          for (const [file, path] of Object.entries(paths)) {
+            const lines = [...contents[file]];
+            for (const [slot, [target, start, end]] of Object.entries(slots).reverse()) {
+              if (target !== file) continue;
+              if (typeof edits[slot] !== 'string') throw Error(`Invalid replacement: ${slot}`);
+              lines.splice(start - 1, end - start + 1, edits[slot]);
+            }
+            writeFileSync(join(folder, path.split('/').at(-1)), lines.join('\n'));
+          }
+          row.generated = true;
+        } catch (err) {
+          row.generated = false;
+          row.error = err.message;
+        }
+        generation.rows.push(row);
+        writeFileSync(join(runDir, 'generation.json'), JSON.stringify(generation, null, 2));
+        console.log(`${runArm.padEnd(30)} | ok=${row.generated} | in=${row.prompt_tokens} | out=${row.output_tokens} | evalMs=${row.eval_ms}`);
       }
     }
-    report.arms.push(entry);
-  }
-
-  writeFileSync(join(runDir, 'ablation-report.json'), JSON.stringify(report, null, 2));
-  console.log(`Run directory: ${runDir}`);
-  for (const a of report.arms) {
-    console.log(`${a.arm.padEnd(26)} | memChars=${String(a.memory_chars).padStart(4)} | memTokEst=${String(a.memory_tokens_est).padStart(3)} | promptTokEst=${String(a.prompt_tokens_est).padStart(4)} | runs=${a.runs.length}`);
   }
 } finally {
   store.close();

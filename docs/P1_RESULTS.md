@@ -53,22 +53,43 @@ All modes were evaluated on the exact same SQLite snapshot, identical indexed co
 | `R5_scoped_hybrid` (R3 + tree) | **1.000** | 0.269 | **0.939** | 1.00 | 0 | 188.6 | 151.97 | 333.90 |
 | `R6_oracle_scopes` (ceiling) | 1.000 | 0.434 | 0.959 | 1.00 | 0 | 140.9 | 100.95 | 124.20 |
 
-## 2. Compact Projection & Batch Deduplication Measurements
+## 2. Qwen2.5-Coder 7B Patch-Case Ablation (Arms A–G × 3 Repeats = 21 Runs)
+
+Model: `qwen2.5-coder:7b-instruct` (`qwen2`, `7.6B`, `Q4_K_M`, `gguf`) via local Ollama (`with-ollama.ps1`), scored against the exact historical TypeScript contract (`tsc`) and 6 Vitest tests on read-only `passw_share` (`base`: types=False 3/6, `gold`: types=True 6/6). Repeat 1 used `temperature=0, seed=17` (exact match to `experiments/patch-results.json`); repeats 2–3 used `temperature=0.2, seeds=102, 103` with shuffled arm order. Full raw outputs, prompts, and scores: [experiments/patch-ablation-results.json](../experiments/patch-ablation-results.json).
+
+| Arm | Description | Actual Prompt Tokens | Passed (r1 / r2 / r3) | Mean Passed | Full Success (6/6) | Output Variant Hash | Mean Eval ms |
+|---|---|---:|---|---:|---:|---|---:|
+| `A_none` | No external memory | 683 | 4 / 4 / 4 | 4.00 | 0/3 | `e13b536d` (3/3) | 30,897 |
+| `B_markdown` | Markdown bullets (all 3 notes) | 749 | 4 / 4 / **1** | 3.00 | 0/3 | `e13b536d` (2/3), `a971b74f` (1/3) | 30,619 |
+| `C_p0_trialmem_json` | P0 exact JSON (2 storage notes) | 740 | 1 / 1 / 1 | 1.00 | 0/3 | `a971b74f` (3/3) | 30,000 |
+| `D_p0_selection_plain` | Same 2 notes as C, plain bullets | 726 | 1 / 1 / 1 | 1.00 | 0/3 | `a971b74f` (3/3) | 30,216 |
+| `E_oracle_plain` | Manual oracle selection, plain bullets | 726 | 1 / 1 / 1 | 1.00 | 0/3 | `a971b74f` (3/3) | 29,506 |
+| `F_neutral_length_matched` | Neutral filler of comparable length | 714 | 4 / 4 / 4 | 4.00 | 0/3 | `e13b536d` (3/3) | 30,899 |
+| `G_p1_routed_compact` | P1 routed + compact (with UUID & `if:`) | 812 | 1 / 1 / 1 | 1.00 | 0/3 | `a971b74f` (3/3) | 30,256 |
+
+### Causal Diagnosis (Root Cause of the 4/6 → 1/6 Qwen Regression)
+
+Across **all 21 runs**, every patch compiled (`tsc` passed 21/21), **0/21 achieved full 6/6 success**, and outputs collapsed into **only two byte-identical patches**:
+- **`e13b536d` (647 output tokens, 4/6 tests):** preserves `.slice(0, 500)` and `undefined` default; fails only the 2 explicit-clearing tests.
+- **`a971b74f` (625 output tokens, 1/6 tests):** copies the `label` ternary verbatim (`options.description?.trim() ? options.description.trim() : target.description`), defaults missing description to `''` instead of `undefined`, and **drops `.slice(0, 500)`**.
+
+Controlled comparisons cleanly falsify three earlier hypotheses and isolate the true cause:
+1. **JSON format hypothesis (`C` vs `D` vs `G`) — FALSIFIED:** JSON (`C`, 740 tok), plain bullets (`D`, 726 tok), and P1 compact (`G`, 812 tok) produced **byte-identical** `a971b74f` (1/6) in 9/9 runs.
+2. **Context-load / length hypothesis (`A` vs `F`) — FALSIFIED:** Neutral filler (`F`, 714 tok) produced **byte-identical** `e13b536d` (4/6) in 3/3 runs, matching `A_none` (683 tok).
+3. **Retrieval selection / P1 routing hypothesis (`D` vs `E` vs `G`) — FALSIFIED:** Manual oracle selection (`E`) produced the exact same `a971b74f` (1/6) in 3/3 runs.
+4. **Confirmed root cause — Negative transfer from an underspecified heuristic note:** The storage note (*"Server profile updates preserve existing optional metadata when the caller omits it"*, derived from `label`) omits the boundary rule for explicit clearing (`''` vs `undefined`). Giving Qwen 7B focused attention on that note reliably triggered verbatim `label`-pattern copying (`a971b74f`, 12/12 across `C/D/E/G`). Even `B_markdown` fell into the **exact same `a971b74f` (1/6) basin on repeat 3** (`temp=0.2`); its 3rd irrelevant `layout` note had only diluted attention enough to keep `e13b536d` (4/6) on repeats 1–2.
+5. **Engineering takeaway:** Better retrieval or formatting cannot compensate for an underspecified lesson; focused retrieval can amplify negative transfer when a stored heuristic omits its exception/boundary condition.
+
+## 3. Compact Projection & Batch Deduplication Measurements
 
 1. **Single-query MCP response size (`test/projection.test.js`):** Compact plain-text bullets shrink raw TrialMem MCP `recall` JSON by **>50–70%** while preserving exact `[claim_id:v<rev>]`, `candidate`/`trial`/`advisory` uncertainty markers, and `(if: ...; not: ...)` applicability conditions.
 2. **8-case `drift` batch deduplication (`recall_batch` vs P0 per-case `recall`):**
    - P0 raw MCP JSON across 8 cases: `5,675 chars` (~`1,622` est tokens).
    - P1 `recall_batch` compact (4 unique claims): `1,187 chars` (~`340` est tokens) — **-79% vs raw P0 MCP JSON**.
    - **Honest gap vs stripped Markdown:** Bare harness-stripped statements repeated across 8 cases were `691 chars` (~`198` est tokens), because P1's `recall_batch` currently prints full 36-char UUIDs in both `Notes:` and `By case:`. Short local batch handles (`#1..#N`) in `By case:` are an immediate low-risk optimization for the next slice.
-3. **Qwen Patch-Case Ablation Dry-Run (`experiments/patch-ablation.js --dry-run` on read-only `passw_share`):**
-   - `A_none`: 2 chars (1 tok), prompt ~782 est tok
-   - `B_markdown` (3 notes): 343 chars (98 tok), prompt ~879 est tok
-   - `C_p0_trialmem_json` (harness-stripped 2 notes): 305 chars (88 tok), prompt ~868 est tok
-   - `D_p0_selection_plain` / `E_oracle_plain`: 239 chars (69 tok), prompt ~850 est tok
-   - `F_neutral_length_matched`: 175 chars (50 tok), prompt ~831 est tok
-   - `G_p1_routed_compact` (with full UUIDs + `candidate` + `(if: storage)`): 373 chars (107 tok), prompt ~888 est tok — **68 chars longer than harness-stripped JSON** solely due to 36-char UUIDs per bullet.
+3. **Real Ollama token count on `patch-ablation`:** `G_p1_routed_compact` used **812** actual Qwen prompt tokens vs **749** (`B_markdown`), **740** (`C_p0_trialmem_json`), and **726** (`D_p0_selection_plain`) — a **+86 token UUID/metadata overhead** on 2 short notes when compared against harness-stripped plain bullets.
 
-## 3. Key Findings — Including Negative Results
+## 4. Key Findings — Including Negative Results
 
 ### Positive Findings
 1. **Zero security leaks across all TrialMem modes (`0/40` at 50, 500, and 5,000 claims):** Refuted, contested, retired, paused, and wrong-DB claims were 100% blocked, whereas flat Markdown leaked `11 / 4 / 3` adversarial entries.
@@ -83,7 +104,7 @@ All modes were evaluated on the exact same SQLite snapshot, identical indexed co
 4. **UUID token tax in compact projection:** Full 36-char UUIDs add ~10–15 tokens per bullet, making 2-bullet `G_p1_routed_compact` (107 est tok) slightly larger than 3-bullet `B_markdown` (98 est tok) on tiny prompts. At larger memory scales or vs raw P0 JSON, compact still wins massively, but short stable claim codes (e.g. `C42` or local aliases) are worth considering in P2.
 5. **Per-item SQLite commit cost during bulk `indexSync.flush()`:** Flushing 5,000 outbox rows took `11.3 s` because each item committed its own WAL fsync transaction on Windows NTFS. Normal incremental writes (1–5 items) take `<15 ms`, but bulk rebuilds should batch SQLite mapping commits.
 
-## 4. Recommendations (What to Enable / Keep Opt-In)
+## 5. Recommendations (What to Enable / Keep Opt-In)
 
 | Component | Recommendation | Reason |
 |---|---|---|
@@ -93,13 +114,14 @@ All modes were evaluated on the exact same SQLite snapshot, identical indexed co
 | **`topicBoost` additive weight** | **Disable (`0`) or keep optional** | Ablation `R4` vs `R4b` showed zero measurable gain across 50/500/5,000. |
 | **MemPalace MCP semantic adapter** | **Keep strictly opt-in (do NOT fork)** | Live isolated palace not yet available; observed RU retrieval weakness and SSE stall risk; Lite already achieves 0.944 R@5 with zero external process. |
 
-## 5. Blocked Experiments & Reproducible Commands
+## 6. Experiment Status & Reproducible Commands
 
-| Experiment | Status | Real Reason / How to Unblock |
+| Experiment | Status | Real Outcome / How to Unblock |
 |---|---|---|
+| **Non-LLM Multi-Scale Retrieval Replay (50 / 500 / 5,000)** | **COMPLETED** | `R4_scoped_lite` 0.944 R@5 (+5.5 pp vs flat FTS, 0 leaks); `R5_scoped_hybrid` 1.000 (local provider); `MD_notebook` 0.778 (3–11 leaks). |
+| **Qwen2.5-Coder 7B Patch-Case Ablation (Arms A–G × 3 repeats)** | **COMPLETED** | All 21 runs scored via `tsc` + 6 Vitest tests ([patch-ablation-results.json](../experiments/patch-ablation-results.json)). Falsified JSON/length/selection hypotheses; isolated negative transfer from underspecified storage note (0/21 full passes). |
 | **Live MemPalace opt-in smoke test & live R2/R3/R5 embeddings** | **BLOCKED** | Configured MemPalace (`C:\Users\alexd\.gemini\config\mcp_config.json`) is the owner's remote shared personal palace (`https://mempalace.95-217-191-37.sslip.io/mcp`); no local `mempalace` Python install exists. Per ADR-01/P1.0, personal palace was NOT used. **Unblock:** Install local `mempalace` (or provide an isolated test SSE URL) and run `node src/probe-mempalace.js --command ...` or `--url ...`. |
-| **Qwen2.5-Coder 7B Patch-Case Ablation (Arms A–G, 3–5 repeats)** | **BLOCKED (harness ready & dry-run verified)** | Local Ollama (`127.0.0.1:11434`) is not running in this environment. Per TZ, agent did not start/stop user Ollama processes. **Unblock:** Run `./experiments/with-ollama.ps1 experiments/patch-ablation.js D:/Data/project/passw_share/repo --ollama --repeats 3`. |
-| **20–50 Task Cumulative Replay vs Updatable Markdown** | **DEFERRED (next phase per §9.3)** | Protocol prepared; requires multi-turn LLM budget after Qwen patch ablation confirms format vs retrieval causality. |
+| **20–50 Task Cumulative Replay vs Updatable Markdown** | **DEFERRED (next phase per §9.3)** | Protocol prepared; requires multi-turn LLM budget and well-scoped lessons (avoiding underspecified heuristics identified in §2). |
 
 ### Verification Commands
 
@@ -110,6 +132,8 @@ npm test
 # Multi-scale non-LLM retrieval replay (50 / 500 / 5000 claims)
 node experiments/retrieval-replay.js
 
-# Qwen patch ablation dry-run (read-only against passw_share)
-node experiments/patch-ablation.js D:/Data/project/passw_share/repo --dry-run
+# Qwen patch ablation (works on Windows PowerShell 5.1 and PowerShell 7)
+./experiments/with-ollama.ps1 experiments/patch-ablation.js D:/Data/project/passw_share/repo --ollama --repeats 3
+./experiments/score-patch.ps1 D:/Data/project/passw_share/repo <RUN_DIR> -Controls
+./experiments/score-patch.ps1 D:/Data/project/passw_share/repo <RUN_DIR>
 ```

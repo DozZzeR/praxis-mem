@@ -3,8 +3,9 @@ param(
     [Parameter(ValueFromRemainingArguments)][string[]]$ScriptArgs
 )
 $ErrorActionPreference = 'Stop'
+$noProxy = if ($PSVersionTable.PSVersion.Major -ge 7) { @{ NoProxy = $true } } else { @{} }
 $model = 'qwen2.5-coder:7b-instruct'
-$mutex = [Threading.Mutex]::new($false,'Local\TrialMem-Ollama-pilots')
+$mutex = [Threading.Mutex]::new($false,'Local\TrialMem-Ollama-pilots-v2')
 $owned = $null
 $locked = $false
 $oldPort = $env:TRIALMEM_OLLAMA_PORT
@@ -23,8 +24,8 @@ try {
     $ports += @($listeners | Where-Object { $_.OwningProcess -in $processes.ProcessId } | Select-Object -ExpandProperty LocalPort)
     $instances = foreach ($port in ($ports | Sort-Object -Unique)) {
         try {
-            $inventory = Invoke-RestMethod "http://127.0.0.1:$port/api/tags" -TimeoutSec 2 -NoProxy
-            $running = Invoke-RestMethod "http://127.0.0.1:$port/api/ps" -TimeoutSec 2 -NoProxy
+            $inventory = Invoke-RestMethod "http://127.0.0.1:$port/api/tags" -TimeoutSec 2 @noProxy
+            $running = Invoke-RestMethod "http://127.0.0.1:$port/api/ps" -TimeoutSec 2 @noProxy
             if ($inventory.PSObject.Properties.Name -contains 'models') {
                 [pscustomobject]@{port=$port; installed=($model -in @($inventory.models.name)); loaded=($model -in @($running.models.name))}
             }
@@ -47,7 +48,7 @@ try {
         $ready=$false
         foreach ($attempt in 1..30) {
             if ($owned.HasExited) { throw 'Started Ollama exited unexpectedly' }
-            try { $null=Invoke-RestMethod "http://127.0.0.1:$port/api/tags" -TimeoutSec 1 -NoProxy; $ready=$true; break } catch { Start-Sleep -Milliseconds 500 }
+            try { $null=Invoke-RestMethod "http://127.0.0.1:$port/api/tags" -TimeoutSec 1 @noProxy; $ready=$true; break } catch { Start-Sleep -Milliseconds 500 }
         }
         if (!$ready) { throw 'Ollama did not become ready' }
     }
@@ -57,7 +58,9 @@ try {
 } finally {
     if ($owned -and !$owned.HasExited) {
         try {
-            Invoke-RestMethod "http://127.0.0.1:$port/api/generate" -Method Post -ContentType 'application/json' -NoProxy -TimeoutSec 15 -Body (@{model=$model;keep_alive=0} | ConvertTo-Json) | Out-Null
+            try {
+                Invoke-RestMethod "http://127.0.0.1:$port/api/generate" -Method Post -ContentType 'application/json' @noProxy -TimeoutSec 15 -Body (@{model=$model;keep_alive=0} | ConvertTo-Json) | Out-Null
+            } catch {}
         } finally {
             if (!$owned.HasExited) {
                 Stop-Process -Id $owned.Id

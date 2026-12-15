@@ -5,6 +5,7 @@ param(
     [switch]$Controls
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Run = (Resolve-Path -LiteralPath $Run).Path
 $SourceRepo = (Resolve-Path -LiteralPath $SourceRepo).Path
 $base = '8a3b8de7434ca2deffb7dad4ff9df19709b15b3f'
@@ -49,8 +50,8 @@ const url = 'https://example.test/api';
 it('trims and caps long descriptions before and after restart',async()=>{
   const storage = memoryStorage();
   const store = createSettingsStore(storage);
-  const p = await store.setApiBaseUrl(url,{description:'  '+'é'.repeat(530)+'  '});
-  expect(p.description).toBe('é'.repeat(500));
+  const p = await store.setApiBaseUrl(url,{description:'  '+'\u00e9'.repeat(530)+'  '});
+  expect(p.description).toBe('\u00e9'.repeat(500));
   expect((await createSettingsStore(storage).load()).profiles[0]).toEqual(p);
 });
 it('clears whitespace without leaving an own property',async()=>{
@@ -78,7 +79,12 @@ it('updating one profile leaves the other description intact',async()=>{
   expect((await store.load()).profiles.find(p=>p.id===b.id)?.description).toBe('second');
 });
 '@
-$arms = if ($Controls) { @('base','gold') } else { @('none','flat','trialmem') }
+$arms = if ($Controls) {
+    @('base','gold')
+} else {
+    $genAll = Get-Content -Raw (Join-Path $Run generation.json) | ConvertFrom-Json
+    if ($genAll.rows) { @($genAll.rows | ForEach-Object { $_.arm }) } else { @('none','flat','trialmem') }
+}
 $scores = foreach ($arm in $arms) {
     $sha = if ($arm -eq 'gold') { $gold } else { $base }
     $snapshot = Join-Path $snapshotRoot "snapshot-$arm"
@@ -87,7 +93,8 @@ $scores = foreach ($arm in $arms) {
         git -C $SourceRepo archive --format=zip --output=$archive $sha
         if ($LASTEXITCODE) { throw 'git archive failed' }
     }
-    [IO.Compression.ZipFile]::ExtractToDirectory($archive,$snapshot,$true)
+    if (Test-Path $snapshot) { Remove-Item -LiteralPath $snapshot -Recurse -Force }
+    [IO.Compression.ZipFile]::ExtractToDirectory($archive,$snapshot)
     if (!$Controls) {
         $gen = Get-Content -Raw (Join-Path $Run generation.json) | ConvertFrom-Json
         if (!($gen.rows | Where-Object { $_.arm -eq $arm -and $_.generated })) {
@@ -117,7 +124,7 @@ export async function description(store: SettingsStore): Promise<string | undefi
         if (!(Test-Path vitest.json)) { throw "Runner failed: $snapshot/test.log" }
         $results = Get-Content -Raw vitest.json | ConvertFrom-Json
         $cases = @($results.testResults.assertionResults | ForEach-Object { [pscustomobject]@{name=$_.title;status=$_.status} })
-        [pscustomobject]@{arm=$arm;sha=$sha;types=$typesOk;typeDiagnostics=@(Get-Content types.log);
+        [pscustomobject]@{arm=$arm;sha=$sha;types=$typesOk;typeDiagnostics=@(Get-Content types.log | ForEach-Object { [string]$_ });
             passed=$results.numPassedTests;tests=$cases;success=($typesOk -and $runtimeOk -and $results.numPassedTests -eq 6)}
     } finally { Pop-Location }
 }
