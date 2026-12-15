@@ -39,7 +39,8 @@ const descriptions = {
 };
 const store = new Store();
 const semanticProvider = createOptionalProvider();
-const useRoutedRetrieval = Boolean(semanticProvider) || process.env.TRIALMEM_RETRIEVAL_MODE === 'routed';
+// Scoped Lite is provisional default (P1.6.3); set TRIALMEM_RETRIEVAL_MODE=p0 for legacy flat P0 recall.
+const useRoutedRetrieval = process.env.TRIALMEM_RETRIEVAL_MODE !== 'p0';
 const retriever = useRoutedRetrieval ? new HybridRetriever(store, semanticProvider) : null;
 const server = new Server({ name: 'trialmem', version: '0.1.0' }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, () => ({

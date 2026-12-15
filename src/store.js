@@ -43,6 +43,10 @@ const ddl = `
     FOREIGN KEY(id,rev,episode,polarity) REFERENCES evidence(id,rev,episode,polarity)
   );
   CREATE VIRTUAL TABLE IF NOT EXISTS claim_search USING fts5(id UNINDEXED,rev UNINDEXED,words);
+  CREATE TABLE IF NOT EXISTS claim_code (
+    code INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT UNIQUE NOT NULL
+  );
 `;
 
 export function defaultPath() {
@@ -55,6 +59,7 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
+    this._backfillClaimCodes();
     this.topics = new TopicIndex(this.db, {
       onScopeChanged: id => this.indexSync?.markScopeDirty(id),
       onClaimTopicsChanged: id => this.indexSync?.markClaimDirty(id),
@@ -69,12 +74,41 @@ export class Store {
       : null);
   }
   close() { this.db.close(); }
+  _backfillClaimCodes() {
+    const missing = this.db.prepare(`
+      SELECT DISTINCT v.id FROM version v
+      LEFT JOIN claim_code cc ON cc.claim_id = v.id
+      WHERE cc.claim_id IS NULL
+      ORDER BY v.id ASC
+    `).all();
+    const ins = this.db.prepare('INSERT OR IGNORE INTO claim_code(claim_id) VALUES(?)');
+    for (const row of missing) ins.run(row.id);
+  }
+  ensureClaimCode(claimId) {
+    const existing = this.db.prepare('SELECT code FROM claim_code WHERE claim_id=?').get(claimId);
+    if (existing) return `C${existing.code}`;
+    const info = this.db.prepare('INSERT INTO claim_code(claim_id) VALUES(?)').run(claimId);
+    return `C${info.lastInsertRowid}`;
+  }
+  shortRef(claimId) {
+    const row = this.db.prepare('SELECT code FROM claim_code WHERE claim_id=?').get(claimId);
+    return row ? `C${row.code}` : claimId;
+  }
+  resolveClaimId(ref) {
+    if (typeof ref === 'string' && /^C([1-9]\d*)$/.test(ref)) {
+      const code = Number(ref.slice(1));
+      const row = this.db.prepare('SELECT claim_id FROM claim_code WHERE code=?').get(code);
+      if (!row) throw Error('unknown_claim');
+      return row.claim_id;
+    }
+    return ref;
+  }
   // Admin scope operations (not exposed via MCP tools directly)
   createScope(opts) { return this.transaction(() => this.topics.createScope(opts)); }
   updateScope(scopeId, patch) { return this.transaction(() => this.topics.updateScope(scopeId, patch)); }
   renameScope(scopeId, slug, displayName) { return this.transaction(() => this.topics.renameScope(scopeId, slug, displayName)); }
   moveScope(scopeId, newParentId) { return this.transaction(() => this.topics.moveScope(scopeId, newParentId)); }
-  setClaimTopics(claimId, topicIds) { return this.transaction(() => this.topics.setClaimTopics(claimId, topicIds)); }
+  setClaimTopics(claimId, topicIds) { return this.transaction(() => this.topics.setClaimTopics(this.resolveClaimId(claimId), topicIds)); }
   transaction(fn, write = true) {
     this.db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN');
     try {
@@ -151,7 +185,8 @@ export class Store {
     }
     this.topics.markClaimScopesDirty(id);
     this.indexSync.markClaimDirty(id);
-    return { claim_id: id, version: rev, status };
+    const short_ref = this.ensureClaimCode(id);
+    return { claim_id: id, short_ref, version: rev, status };
   }
   commit(args) {
     const result = {};
@@ -172,13 +207,15 @@ export class Store {
     if (args.application) {
       if (!result.episode) throw Error('application_requires_episode');
       const a = args.application;
+      const targetId = this.resolveClaimId(a.claim_id);
       this.db.prepare('INSERT INTO application(id,rev,episode,action,result) VALUES(?,?,?,?,?)')
-        .run(a.claim_id, a.version, result.episode, a.action, a.result);
+        .run(targetId, a.version, result.episode, a.action, a.result);
     }
     return result;
   }
   head(id, expected) {
-    const head = this.db.prepare('SELECT * FROM current_claim WHERE id=?').get(id);
+    const resolved = this.resolveClaimId(id);
+    const head = this.db.prepare('SELECT * FROM current_claim WHERE id=?').get(resolved);
     if (!head) throw Error('unknown_claim');
     if (head.rev !== expected) throw Error('revision_conflict');
     return head;
@@ -269,12 +306,13 @@ export class Store {
       const head = this.head(id, expected);
       if (head.status === 'retired') throw Error('retired_claim');
       const episode = this.addEpisode(reason, 'local owner review', null, 'owner_review');
-      const prior = this.links(id,expected);
-      return this.addVersion(id, expected + 1, JSON.parse(head.body), decision, reason,
+      const prior = this.links(head.id, expected);
+      return this.addVersion(head.id, expected + 1, JSON.parse(head.body), decision, reason,
         [...prior, { episode, polarity: decision === 'supported' ? 'pro' : 'contra', why: reason }]);
     });
   }
-  inspect(id, revision) {
+  inspect(rawId, revision) {
+    const id = this.resolveClaimId(rawId);
     const head = this.db.prepare('SELECT * FROM current_claim WHERE id=?').get(id);
     if (!head) throw Error('unknown_claim');
     const rev = revision ?? head.rev;
@@ -286,7 +324,7 @@ export class Store {
       .map(e => ({...e,context:JSON.parse(e.context)}));
     const body = JSON.parse(row.body);
     const owner = body.kind === 'practice' ? this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id) : null;
-    return { claim_id: id, version: rev, current: rev === head.rev, status: row.status, agent_id:owner?.agent ?? null,
+    return { claim_id: id, short_ref: this.shortRef(id), version: rev, current: rev === head.rev, status: row.status, agent_id:owner?.agent ?? null,
       ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
       topics: this.topics.getClaimTopics(id),
       evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
@@ -333,6 +371,7 @@ export class Store {
       }
       candidates.push({
         claim_id: row.id,
+        short_ref: this.shortRef(row.id),
         version: row.rev,
         status: row.status,
         ...body,

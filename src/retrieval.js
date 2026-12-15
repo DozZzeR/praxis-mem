@@ -23,7 +23,7 @@ export class HybridRetriever {
       scopeTopK: config.scopeTopK ?? 4,
       channelTopK: config.channelTopK ?? 30,
       scopedClaimCap: config.scopedClaimCap ?? 25,
-      topicBoost: config.topicBoost ?? 0.006,
+      topicBoost: config.topicBoost ?? 0,
       useLexicalClaims: config.useLexicalClaims ?? true,
       useSemanticClaims: config.useSemanticClaims ?? true,
       useScopeRouting: config.useScopeRouting ?? true,
@@ -294,6 +294,7 @@ export class HybridRetriever {
       const finalScore = Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));
       surviving.push({
         claim_id: row.id,
+        short_ref: this.store.shortRef(row.id),
         version: row.rev,
         status: row.status,
         ...body,

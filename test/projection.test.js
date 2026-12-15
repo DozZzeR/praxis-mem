@@ -55,16 +55,17 @@ test('compact recall preserves conditions, status, advisory uncertainty, exact v
 
   assert.equal(full.items.length, 2);
   assert.equal(compact.included.length, 2);
-  // Supported claim at version 2 has exact version ref and required/excluded conditions
-  assert.ok(compact.text.includes(`[${c1.claim_id}:v2]`));
+  // Supported claim at version 2 uses short DB-scoped ref [C1:v2] and keeps required/excluded conditions
+  assert.ok(compact.text.includes(`[${c1.short_ref}:v2]`));
+  assert.ok(!compact.text.includes(c1.claim_id), 'Compact output should use short_ref instead of full 36-char UUID');
   assert.ok(compact.text.includes('(if: sqlite, wal; not: postgres)'));
   // Trial practice preserves trial marker
-  assert.ok(compact.text.includes(`[${c2.claim_id}:v1, trial]`));
+  assert.ok(compact.text.includes(`[${c2.short_ref}:v1, trial]`));
   assert.ok(compact.text.includes('(if: sqlite)'));
 
   // Compact is substantially smaller than full JSON
   const fullChars = JSON.stringify(full).length;
-  assert.ok(compact.response_chars < fullChars * 0.5, `Expected compact (${compact.response_chars}) < 50% of full (${fullChars})`);
+  assert.ok(compact.response_chars < fullChars * 0.4, `Expected compact (${compact.response_chars}) < 40% of full (${fullChars})`);
   assert.ok(compact.token_estimate <= 256);
 
   // Unknown applicability is explicitly marked advisory, never hidden
@@ -74,7 +75,14 @@ test('compact recall preserves conditions, status, advisory uncertainty, exact v
     absent: [],
     format: 'compact',
   });
-  assert.ok(advisory.text.includes(`[${c1.claim_id}:v2, advisory]`));
+  assert.ok(advisory.text.includes(`[${c1.short_ref}:v2, advisory]`));
+
+  // Short ref resolves unambiguously to exact claim & exact version via inspect
+  const byShort = s.call('inspect', { claim_id: c1.short_ref, version: 2 });
+  assert.equal(byShort.claim_id, c1.claim_id);
+  assert.equal(byShort.version, 2);
+  assert.throws(() => s.call('inspect', { claim_id: c1.short_ref, version: 99 }), /unknown_version/);
+  assert.throws(() => s.call('inspect', { claim_id: 'C999' }), /unknown_claim/);
 });
 
 test('compact recall enforces strict whole-response budget without truncating conditions, and empty recall returns empty text', t => {
@@ -142,8 +150,9 @@ test('recall_batch deduplicates repeated claims across multiple cases into one s
   assert.equal(batch.cases.length, 8);
   assert.equal(batch.text.split('v2 wraps toolbar strictly below 260 px.').length - 1, 1);
   assert.equal(batch.text.split('v2 clears blank comments with JSON null.').length - 1, 1);
-  assert.ok(batch.text.includes(`- c1: ${toolbar.claim_id}:v1`));
-  assert.ok(batch.text.includes(`- c8: ${comment.claim_id}:v1`));
+  assert.ok(batch.text.includes(`- c1: ${toolbar.short_ref}:v1`));
+  assert.ok(batch.text.includes(`- c8: ${comment.short_ref}:v1`));
+  assert.ok(!batch.text.includes(toolbar.claim_id), 'Batch compact output should not repeat full UUIDs');
   assert.ok(estimateTokens(batch.text) <= 512);
 });
 
@@ -188,7 +197,7 @@ test('MCP stdio compact recall emits single plain-text payload without JSON/stru
   });
 
   client = await connect(join(dir, 'compact.sqlite'));
-  const { claim_id } = await client.call('commit_experience', {
+  const { claim_id, short_ref } = await client.call('commit_experience', {
     key: 'm1',
     claim: { kind: 'fact', statement: 'Explicit clearing uses JSON null in v2.', required: ['api-v2'] },
     episode: { source: 'spec/v2', text: 'Use JSON null to clear fields' },
@@ -203,11 +212,32 @@ test('MCP stdio compact recall emits single plain-text payload without JSON/stru
   assert.equal(raw.structuredContent, undefined);
   assert.equal(raw.content.length, 1);
   const text = raw.content[0].text;
-  assert.ok(text.startsWith(`- [${claim_id}:v1, candidate]`));
+  assert.ok(text.startsWith(`- [${short_ref}:v1, candidate]`));
   assert.ok(!text.trim().startsWith('{'), 'Compact MCP output must be plain text, not JSON-wrapped');
 
-  // Inspect still works with exact claim_id & version from the compact output
-  const inspected = await client.call('inspect', { claim_id, version: 1 });
-  assert.equal(inspected.evidence.length, 1);
-  assert.equal(inspected.statement, 'Explicit clearing uses JSON null in v2.');
+  // Inspect works with BOTH short_ref and full claim_id for exact version
+  const inspectedShort = await client.call('inspect', { claim_id: short_ref, version: 1 });
+  assert.equal(inspectedShort.claim_id, claim_id);
+  assert.equal(inspectedShort.evidence.length, 1);
+  assert.equal(inspectedShort.statement, 'Explicit clearing uses JSON null in v2.');
+  const inspectedFull = await client.call('inspect', { claim_id, version: 1 });
+  assert.equal(inspectedFull.short_ref, short_ref);
+});
+
+test('short refs are strictly isolated per database and never collide across spaces or retired claims', t => {
+  const s1 = setup(t);
+  const s2 = setup(t);
+  const a = s1.call('commit_experience', { key: 'a', claim: { kind: 'fact', statement: 'DB1 secret alpha', required: [] } });
+  const b = s2.call('commit_experience', { key: 'b', claim: { kind: 'fact', statement: 'DB2 secret beta', required: [] } });
+  assert.equal(a.short_ref, 'C1');
+  assert.equal(b.short_ref, 'C1');
+  assert.equal(s1.call('inspect', { claim_id: 'C1' }).statement, 'DB1 secret alpha');
+  assert.equal(s2.call('inspect', { claim_id: 'C1' }).statement, 'DB2 secret beta');
+  assert.throws(() => s2.call('inspect', { claim_id: a.claim_id }), /unknown_claim/);
+
+  // Refuting C1 does NOT allow C1 to be reassigned to a newly created claim!
+  s1.review('C1', 1, 'refuted', 'no longer valid');
+  const c = s1.call('commit_experience', { key: 'c', claim: { kind: 'fact', statement: 'DB1 fresh claim', required: [] } });
+  assert.equal(c.short_ref, 'C2');
+  assert.equal(s1.call('inspect', { claim_id: 'C1' }).status, 'refuted');
 });

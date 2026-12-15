@@ -12,7 +12,8 @@ export function estimateTokens(text) {
 }
 
 export function formatCompactLine(item) {
-  const tags = [`${item.claim_id}:v${item.version}`];
+  const ref = item.short_ref || item.claim_id;
+  const tags = [`${ref}:v${item.version}`];
   if (item.kind === 'practice' && item.practice_decision === 'trial') {
     tags.push('trial');
   } else if (item.status === 'candidate') {
@@ -78,6 +79,7 @@ export function projectCompact(rawItems, {
     lines.push(line);
     included.push({
       claim_id: item.claim_id,
+      short_ref: item.short_ref ?? item.claim_id,
       version: item.version,
       status: item.status,
       kind: item.kind,
@@ -114,18 +116,19 @@ export function projectCompact(rawItems, {
 }
 
 export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000 } = {}) {
-  // Deduplicate all claims across batch cases by (claim_id, version)
+  // Deduplicate all claims across batch cases by (claim_id, version) using compact short refs
   const dict = new Map();
   const caseRefs = [];
   for (const entry of casesWithItems) {
     const refs = [];
     const seenInCase = new Set();
     for (const item of entry.items ?? []) {
-      const key = `${item.claim_id}:v${item.version}`;
-      if (!dict.has(key)) dict.set(key, item);
-      if (!seenInCase.has(key)) {
-        seenInCase.add(key);
-        refs.push(key);
+      const canonicalKey = `${item.claim_id}:v${item.version}`;
+      const displayRef = `${item.short_ref || item.claim_id}:v${item.version}`;
+      if (!dict.has(canonicalKey)) dict.set(canonicalKey, { item, displayRef });
+      if (!seenInCase.has(canonicalKey)) {
+        seenInCase.add(canonicalKey);
+        refs.push(canonicalKey);
       }
     }
     caseRefs.push({ case_id: entry.case_id, refs });
@@ -151,13 +154,13 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
 
   const render = (notes, keptKeys) => {
     const refLines = caseRefs.map(c => {
-      const active = c.refs.filter(k => keptKeys.has(k));
+      const active = c.refs.filter(k => keptKeys.has(k)).map(k => dict.get(k).displayRef);
       return `- ${c.case_id}: ${active.length ? active.join(', ') : 'none'}`;
     });
     return ['Notes:', ...notes, 'By case:', ...refLines].join('\n');
   };
 
-  for (const [key, item] of dict.entries()) {
+  for (const [key, { item }] of dict.entries()) {
     const line = formatCompactLine(item);
     const nextKeys = new Set([...includedKeys, key]);
     const nextNotes = [...noteLines, line];
@@ -175,11 +178,21 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
     text,
     unique_claims: dict.size,
     included: [...includedKeys].map(k => {
-      const it = dict.get(k);
-      return { claim_id: it.claim_id, version: it.version, status: it.status, applicability: it.applicability };
+      const { item, displayRef } = dict.get(k);
+      return {
+        claim_id: item.claim_id,
+        short_ref: item.short_ref ?? item.claim_id,
+        ref: displayRef,
+        version: item.version,
+        status: item.status,
+        applicability: item.applicability,
+      };
     }),
     omitted_for_budget: omitted,
-    cases: caseRefs.map(c => ({ case_id: c.case_id, refs: c.refs.filter(k => includedKeys.has(k)) })),
+    cases: caseRefs.map(c => ({
+      case_id: c.case_id,
+      refs: c.refs.filter(k => includedKeys.has(k)).map(k => dict.get(k).displayRef),
+    })),
     response_chars: text.length,
     token_estimate: estimateTokens(text),
     token_estimator: TOKEN_ESTIMATOR,

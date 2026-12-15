@@ -229,7 +229,7 @@ test('ADR-02 end-to-end: TrialMem MCP server internally queries MemPalace MCP wi
   // Seed DB via admin Store
   const admin = new Store(dbPath);
   const sc = admin.createScope({ id: 'sc-api', slug: 'api_v2', description: 'API v2 contracts' });
-  const { claim_id } = admin.call('commit_experience', {
+  const { short_ref } = admin.call('commit_experience', {
     key: 'v2-clear',
     claim: { kind: 'fact', statement: 'API v2 clears optional comment fields using JSON null.', required: ['api-v2'] },
     topic_ids: [sc.id],
@@ -258,11 +258,11 @@ test('ADR-02 end-to-end: TrialMem MCP server internally queries MemPalace MCP wi
   assert.ok(toolNames.includes('list_scopes'));
   assert.equal(toolNames.some(n => n.startsWith('mempalace_')), false);
 
-  // Recall works transparently in compact mode
+  // Recall works transparently in compact mode with short ref
   const raw = await client.callTool({
     name: 'recall',
     arguments: { query: 'API v2 clears optional comment JSON null', present: ['api-v2'], format: 'compact', token_budget: 128 },
   });
   assert.equal(raw.isError, undefined);
-  assert.ok(raw.content[0].text.includes(`[${claim_id}:v1, candidate]`));
+  assert.ok(raw.content[0].text.includes(`[${short_ref}:v1, candidate]`));
 });
