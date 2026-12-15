@@ -1,0 +1,115 @@
+# TrialMem P1 — Evaluation Results & Go/No-Go Analysis
+
+Date: 2026-12-15  
+Branch: `retrieval-v2`  
+Generator: `experiments/retrieval-replay.js` (`p1-retrieval-replay-v1`, `seed=20261215`, `limit=5`, `token_budget=256`)  
+Raw artifacts: [experiments/p1-retrieval-results.json](../experiments/p1-retrieval-results.json), [experiments/p1-retrieval-results.csv](../experiments/p1-retrieval-results.csv)
+
+## 1. Non-LLM Multi-Scale Retrieval Replay (Held-out Split, 20 Queries)
+
+All modes were evaluated on the exact same SQLite snapshot, identical indexed content, and identical 256-token budget (conservative heuristic). The query set is split into 20 dev and 20 held-out queries covering exact match, vocabulary mismatch, misclassified claims, RU/EN bilingual queries, v1/v2 version drift, unknown context, adversarial inactive/refuted/contested/retired/paused/wrong-DB distractors, and no-answer queries.
+
+> **Important caveat on semantic modes (`R2`, `R3`, `R5`, `R6`):** Live MemPalace semantic testing is **blocked** on this host (see §5). Semantic modes in this table use the deterministic local `InMemorySemanticProvider` (character 3-gram + token + controlled synonym cosine similarity), NOT live MemPalace embeddings. Treat `R2/R3/R5` numbers as local ablation evidence for the hybrid architecture, not a benchmark of MemPalace's hosted embedding model.
+
+### Scale = 50 claims (DB 260 KB, build 568 ms, semFlush 211 ms, RSS 113.3 MB)
+
+| Mode | Heldout R@5 | P@5 | nDCG@5 | NoAns Empty | Security Leaks | Avg Tokens | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `MD_notebook` (flat Markdown) | 0.889 | 0.281 | 0.827 | 1.00 | **11** | 98.8 | 0.08 | 0.18 |
+| `R0_p0_full` (P0 raw JSON) | 0.833 | 0.639 | 0.833 | 1.00 | 0 | 169.5 | 2.74 | 4.52 |
+| `R1_flat_fts` (BM25 + compact) | 0.889 | 0.334 | 0.868 | 1.00 | 0 | 137.5 | 1.93 | 4.77 |
+| `R2_flat_semantic` (sem only) | 0.833 | 0.412 | 0.813 | 1.00 | 0 | 94.2 | 3.66 | 6.11 |
+| `R3_flat_hybrid` (FTS + sem) | 0.889 | 0.324 | 0.868 | 1.00 | 0 | 144.8 | 5.34 | 7.15 |
+| `R4_scoped_lite` (FTS + tree) | **0.944** | 0.278 | 0.924 | 1.00 | 0 | 149.6 | 10.65 | 31.27 |
+| `R4b_scoped_lite_noboost` | 0.944 | 0.278 | 0.924 | 1.00 | 0 | 149.6 | 8.08 | 14.76 |
+| `R5_scoped_hybrid` (R3 + tree) | **1.000** | 0.326 | **0.980** | 1.00 | 0 | 157.0 | 12.89 | 36.33 |
+| `R6_oracle_scopes` (ceiling) | 1.000 | 0.491 | 1.000 | 1.00 | 0 | 110.7 | 9.37 | 18.02 |
+
+### Scale = 500 claims (DB 728 KB, build 3069 ms, semFlush 1282 ms, RSS 120.7 MB)
+
+| Mode | Heldout R@5 | P@5 | nDCG@5 | NoAns Empty | Security Leaks | Avg Tokens | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `MD_notebook` (flat Markdown) | 0.889 | 0.230 | 0.788 | 1.00 | **4** | 113.8 | 0.35 | 23.73 |
+| `R0_p0_full` (P0 raw JSON) | 0.778 | 0.528 | 0.778 | 1.00 | 0 | 187.1 | 24.51 | 46.80 |
+| `R1_flat_fts` (BM25 + compact) | 0.889 | 0.230 | 0.868 | 1.00 | 0 | 185.2 | 10.90 | 41.30 |
+| `R2_flat_semantic` (sem only) | 0.833 | 0.229 | 0.813 | 1.00 | 0 | 165.2 | 19.21 | 39.07 |
+| `R3_flat_hybrid` (FTS + sem) | 0.889 | 0.230 | 0.848 | 1.00 | 0 | 184.1 | 22.51 | 51.31 |
+| `R4_scoped_lite` (FTS + tree) | **0.944** | 0.213 | 0.896 | 1.00 | 0 | 187.1 | 22.43 | 35.92 |
+| `R4b_scoped_lite_noboost` | 0.944 | 0.213 | 0.896 | 1.00 | 0 | 187.1 | 13.67 | 22.20 |
+| `R5_scoped_hybrid` (R3 + tree) | **1.000** | 0.269 | **0.931** | 1.00 | 0 | 190.2 | 27.91 | 48.71 |
+| `R6_oracle_scopes` (ceiling) | 1.000 | 0.434 | 0.952 | 1.00 | 0 | 141.3 | 24.85 | 53.21 |
+
+### Scale = 5,000 claims (DB 4.72 MB, build 21.9 s, semFlush 11.3 s, RSS 283.4 MB)
+
+| Mode | Heldout R@5 | P@5 | nDCG@5 | NoAns Empty | Security Leaks | Avg Tokens | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `MD_notebook` (flat Markdown) | 0.778 | 0.207 | 0.716 | 1.00 | **3** | 111.9 | 6.18 | 8.55 |
+| `R0_p0_full` (P0 raw JSON) | 0.833 | 0.556 | 0.833 | 1.00 | 0 | 192.2 | 115.85 | 317.89 |
+| `R1_flat_fts` (BM25 + compact) | 0.889 | 0.230 | 0.868 | 1.00 | 0 | 184.8 | 15.02 | 39.03 |
+| `R2_flat_semantic` (sem only) | 0.722 | 0.196 | 0.702 | 1.00 | 0 | 172.3 | 72.02 | 112.18 |
+| `R3_flat_hybrid` (FTS + sem) | 0.889 | 0.230 | 0.848 | 1.00 | 0 | 182.6 | 104.24 | 146.43 |
+| `R4_scoped_lite` (FTS + tree) | **0.944** | 0.213 | 0.903 | 1.00 | 0 | 187.3 | 54.53 | 88.32 |
+| `R4b_scoped_lite_noboost` | 0.944 | 0.213 | 0.903 | 1.00 | 0 | 187.8 | 50.03 | 84.69 |
+| `R5_scoped_hybrid` (R3 + tree) | **1.000** | 0.269 | **0.939** | 1.00 | 0 | 188.6 | 151.97 | 333.90 |
+| `R6_oracle_scopes` (ceiling) | 1.000 | 0.434 | 0.959 | 1.00 | 0 | 140.9 | 100.95 | 124.20 |
+
+## 2. Compact Projection & Batch Deduplication Measurements
+
+1. **Single-query MCP response size (`test/projection.test.js`):** Compact plain-text bullets shrink raw TrialMem MCP `recall` JSON by **>50–70%** while preserving exact `[claim_id:v<rev>]`, `candidate`/`trial`/`advisory` uncertainty markers, and `(if: ...; not: ...)` applicability conditions.
+2. **8-case `drift` batch deduplication (`recall_batch` vs P0 per-case `recall`):**
+   - P0 raw MCP JSON across 8 cases: `5,675 chars` (~`1,622` est tokens).
+   - P1 `recall_batch` compact (4 unique claims): `1,187 chars` (~`340` est tokens) — **-79% vs raw P0 MCP JSON**.
+   - **Honest gap vs stripped Markdown:** Bare harness-stripped statements repeated across 8 cases were `691 chars` (~`198` est tokens), because P1's `recall_batch` currently prints full 36-char UUIDs in both `Notes:` and `By case:`. Short local batch handles (`#1..#N`) in `By case:` are an immediate low-risk optimization for the next slice.
+3. **Qwen Patch-Case Ablation Dry-Run (`experiments/patch-ablation.js --dry-run` on read-only `passw_share`):**
+   - `A_none`: 2 chars (1 tok), prompt ~782 est tok
+   - `B_markdown` (3 notes): 343 chars (98 tok), prompt ~879 est tok
+   - `C_p0_trialmem_json` (harness-stripped 2 notes): 305 chars (88 tok), prompt ~868 est tok
+   - `D_p0_selection_plain` / `E_oracle_plain`: 239 chars (69 tok), prompt ~850 est tok
+   - `F_neutral_length_matched`: 175 chars (50 tok), prompt ~831 est tok
+   - `G_p1_routed_compact` (with full UUIDs + `candidate` + `(if: storage)`): 373 chars (107 tok), prompt ~888 est tok — **68 chars longer than harness-stripped JSON** solely due to 36-char UUIDs per bullet.
+
+## 3. Key Findings — Including Negative Results
+
+### Positive Findings
+1. **Zero security leaks across all TrialMem modes (`0/40` at 50, 500, and 5,000 claims):** Refuted, contested, retired, paused, and wrong-DB claims were 100% blocked, whereas flat Markdown leaked `11 / 4 / 3` adversarial entries.
+2. **TopicScope routing delivers measurable recall lift in Lite mode without any ML dependency:** `R4_scoped_lite` beat `R1_flat_fts` by **+5.5 pp R@5** (`0.944` vs `0.889`) and **+3.5 pp nDCG@5** (`0.903` vs `0.868`) at scale 5,000, while keeping `p50 = 54.5 ms` and `1.00` no-answer empty rate.
+3. **Hybrid + Scopes (`R5_scoped_hybrid`) beat flat hybrid (`R3_flat_hybrid`) by +11.1 pp R@5 (`1.000` vs `0.889`) and +9.1 pp nDCG@5 (`0.939` vs `0.848`)** at scale 5,000, meeting the §9.4 engineering threshold (`+5 pp` recall at equal token budget) in local synthetic replay.
+4. **Scope-gather precision gate was essential:** Before gating `scope_gather`-only candidates to `applicability === 'applicable'`, broad branch gathering pulled unrelated `unknown`-applicability claims from other projects/DBs, hurting precision (`0.196`) and causing wrong-DB noise. Adding the gate eliminated that noise and improved `R4` nDCG from `0.862` to `0.903`.
+
+### Negative & Cautionary Findings
+1. **`topicBoost` showed ZERO measurable benefit (`R4` == `R4b` at every scale):** All gains came from scope candidate discovery (rescuing vocabulary mismatches via scope descriptions/aliases), NOT from adding a score bonus to matched-scope claims. **Action:** Default `topicBoost` can be kept minimal or set to `0` to simplify ranking.
+2. **Pure semantic search (`R2_flat_semantic`) degraded sharply with scale (`0.833 → 0.722` at 5,000 claims):** Worse than flat SQLite BM25 (`0.889`) and ~5x slower. Confirms ADR-07: semantic search must remain an additive hybrid signal, never a replacement for FTS5.
+3. **Real MemPalace Russian search weakness (observed during P1.0 read-only probe on `trialmem_handoff`):** An English query matched topically (`03-scopes` #1, `bm25_score: 2.451`), whereas a pure Russian query returned three markerless tail chunks (`_chunk_000001`, `bm25_score: 0.0`) and missed the cards containing the exact Russian terms. Additionally, `mempalace_get_drawer` exhibited a ~6-minute SSE stall.
+4. **UUID token tax in compact projection:** Full 36-char UUIDs add ~10–15 tokens per bullet, making 2-bullet `G_p1_routed_compact` (107 est tok) slightly larger than 3-bullet `B_markdown` (98 est tok) on tiny prompts. At larger memory scales or vs raw P0 JSON, compact still wins massively, but short stable claim codes (e.g. `C42` or local aliases) are worth considering in P2.
+5. **Per-item SQLite commit cost during bulk `indexSync.flush()`:** Flushing 5,000 outbox rows took `11.3 s` because each item committed its own WAL fsync transaction on Windows NTFS. Normal incremental writes (1–5 items) take `<15 ms`, but bulk rebuilds should batch SQLite mapping commits.
+
+## 4. Recommendations (What to Enable / Keep Opt-In)
+
+| Component | Recommendation | Reason |
+|---|---|---|
+| **TopicScope tree + FTS navigation (`list_scopes`, `search_scopes`, `describe_scope`)** | **Enable by default (Lite)** | +5.5 pp R@5 in Lite, zero external deps, clean additive migration. |
+| **Compact recall (`format: "compact"`) & `recall_batch`** | **Enable opt-in via parameter (preserve P0 `format: "full"` default)** | >50–79% token reduction vs raw P0 JSON; zero backward-compat breakage. |
+| **Scope-gather precision gate (`fit === 'applicable'` for scope-only hits)** | **Enable by default** | Eliminates wrong-project/wrong-DB advisory noise from broad branches. |
+| **`topicBoost` additive weight** | **Disable (`0`) or keep optional** | Ablation `R4` vs `R4b` showed zero measurable gain across 50/500/5,000. |
+| **MemPalace MCP semantic adapter** | **Keep strictly opt-in (do NOT fork)** | Live isolated palace not yet available; observed RU retrieval weakness and SSE stall risk; Lite already achieves 0.944 R@5 with zero external process. |
+
+## 5. Blocked Experiments & Reproducible Commands
+
+| Experiment | Status | Real Reason / How to Unblock |
+|---|---|---|
+| **Live MemPalace opt-in smoke test & live R2/R3/R5 embeddings** | **BLOCKED** | Configured MemPalace (`C:\Users\alexd\.gemini\config\mcp_config.json`) is the owner's remote shared personal palace (`https://mempalace.95-217-191-37.sslip.io/mcp`); no local `mempalace` Python install exists. Per ADR-01/P1.0, personal palace was NOT used. **Unblock:** Install local `mempalace` (or provide an isolated test SSE URL) and run `node src/probe-mempalace.js --command ...` or `--url ...`. |
+| **Qwen2.5-Coder 7B Patch-Case Ablation (Arms A–G, 3–5 repeats)** | **BLOCKED (harness ready & dry-run verified)** | Local Ollama (`127.0.0.1:11434`) is not running in this environment. Per TZ, agent did not start/stop user Ollama processes. **Unblock:** Run `./experiments/with-ollama.ps1 experiments/patch-ablation.js D:/Data/project/passw_share/repo --ollama --repeats 3`. |
+| **20–50 Task Cumulative Replay vs Updatable Markdown** | **DEFERRED (next phase per §9.3)** | Protocol prepared; requires multi-turn LLM budget after Qwen patch ablation confirms format vs retrieval causality. |
+
+### Verification Commands
+
+```powershell
+# All unit + integration + replay smoke tests (34 tests)
+npm test
+
+# Multi-scale non-LLM retrieval replay (50 / 500 / 5000 claims)
+node experiments/retrieval-replay.js
+
+# Qwen patch ablation dry-run (read-only against passw_share)
+node experiments/patch-ablation.js D:/Data/project/passw_share/repo --dry-run
+```

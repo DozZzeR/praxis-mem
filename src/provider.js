@@ -364,7 +364,7 @@ export class InMemorySemanticProvider {
     this.entries.set(remoteId, { kind, content, vec: this._vectorize(content) });
   }
 
-  async search(query, { kind = 'claim', limit = 20, minScore = 0.05 } = {}) {
+  async search(query, { kind = 'claim', limit = 20, minScore = 0.16 } = {}) {
     if (this.failMode === 'search') {
       return { degraded: true, error: 'injected_search_error', hits: [] };
     }

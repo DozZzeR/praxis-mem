@@ -1,0 +1,49 @@
+{
+  "_comment": "Example configuration for TrialMem P1. Default mode is Lite (no MemPalace required). Never put real tokens or personal palace URLs into Git.",
+  "lite_default": {
+    "description": "Zero external dependencies: SQLite + TopicScope tree + FTS5 + compact projection.",
+    "env": {
+      "TRIALMEM_DB": "D:/Data/project/TrialMem/repo/.trialmem/personal.sqlite",
+      "TRIALMEM_RETRIEVAL_MODE": "routed"
+    }
+  },
+  "semantic_opt_in_local_stdio": {
+    "description": "Opt-in isolated local MemPalace stdio subprocess (requires local mempalace install + dedicated palace directory).",
+    "env": {
+      "TRIALMEM_DB": "D:/Data/project/TrialMem/repo/.trialmem/personal.sqlite",
+      "TRIALMEM_MEMPALACE_CMD": "python",
+      "TRIALMEM_MEMPALACE_ARGS": "[\"-m\",\"mempalace.mcp_server\",\"--palace\",\"D:/Data/project/TrialMem/isolated_palace\"]",
+      "TRIALMEM_MEMPALACE_WING_PREFIX": "trialmem_idx",
+      "TRIALMEM_MEMPALACE_TIMEOUT_MS": "5000"
+    }
+  },
+  "semantic_opt_in_isolated_sse": {
+    "description": "Opt-in dedicated isolated SSE MemPalace instance (NEVER point at personal palace).",
+    "env": {
+      "TRIALMEM_DB": "D:/Data/project/TrialMem/repo/.trialmem/personal.sqlite",
+      "TRIALMEM_MEMPALACE_URL": "https://isolated-test-palace.example/mcp",
+      "TRIALMEM_MEMPALACE_TOKEN": "<SET_VIA_SECRET_ENV_DO_NOT_COMMIT>",
+      "TRIALMEM_MEMPALACE_WING_PREFIX": "trialmem_idx",
+      "TRIALMEM_MEMPALACE_TIMEOUT_MS": "5000"
+    }
+  },
+  "tracing_opt_in_synthetic_only": {
+    "description": "Disabled by default in production. Enable only on synthetic or explicitly approved replay runs.",
+    "env": {
+      "TRIALMEM_TRACE_FILE": "D:/Data/project/TrialMem/repo/.trialmem/replay.trace.jsonl"
+    }
+  },
+  "retrieval_defaults": {
+    "rrfK": 60,
+    "scopeTopK": 4,
+    "channelTopK": 30,
+    "scopedClaimCap": 25,
+    "topicBoost": 0.006,
+    "compact_token_budgets": {
+      "local_tight": 128,
+      "local_default": 256,
+      "standard": 512,
+      "expanded": 1024
+    }
+  }
+}

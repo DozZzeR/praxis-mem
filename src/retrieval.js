@@ -282,6 +282,13 @@ export class HybridRetriever {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
         continue;
       }
+      // Candidates discovered ONLY via broad scope gathering (no direct lexical/semantic hit)
+      // must have confirmed applicability so unrelated projects/versions in the same branch do not pollute context.
+      const hasDirectHit = meta.channels.some(c => c.channel !== 'scope_gather');
+      if (!hasDirectHit && fit !== 'applicable') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'scope_only_unknown_applicability' });
+        continue;
+      }
 
       const topicMatch = routedScopeExpanded.size > 0 && claimScopeIds.some(sid => routedScopeExpanded.has(sid));
       const finalScore = Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));

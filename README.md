@@ -24,6 +24,38 @@ TRIALMEM_DB = "D:/Data/project/TrialMem/repo/.trialmem/personal.sqlite"
 
 Для второго проекта задайте другой файл базы и отдельный экземпляр. При ручном запуске `npm start` процесс ожидает MCP-клиент на stdin. Без переменной окружения база создаётся в `.trialmem/memory.sqlite` относительно рабочего каталога.
 
+## P1 — Тематические скоупы, компактная выдача и опциональный семантический индекс
+
+По умолчанию TrialMem работает в режиме **Lite** (SQLite + дерево тем + FTS5, без внешних сервисов и Python-зависимостей). Подробное ТЗ: [docs/TRIALMEM_P1_SPEC.md](docs/TRIALMEM_P1_SPEC.md), аудит и probe: [docs/P1_BASELINE_AND_MCP_PROBE.md](docs/P1_BASELINE_AND_MCP_PROBE.md), архитектура: [docs/P1_RETRIEVAL_DESIGN.md](docs/P1_RETRIEVAL_DESIGN.md), результаты измерений: [docs/P1_RESULTS.md](docs/P1_RESULTS.md).
+
+### Разделение `TopicScope` и `ApplicabilityScope`
+
+- **TopicScope** (`topic_ids`, `topic_hints`, `list_scopes`, `search_scopes`, `describe_scope`) — **где искать** (дерево тем со стабильными ID, описаниями, RU/EN алиасами и связью many-to-many `claim_topics`).
+- **ApplicabilityScope** (`required`/`excluded` на клайме, `present`/`absent` в `recall`/`get_profile`) — **когда знание применимо**. Принадлежность к теме не делает знание истинным или применимым.
+
+### Новые MCP-инструменты и параметры
+
+- `list_scopes({ parent_id?, include_description?, limit?, cursor? })` — навигация по корням или детям без дампа клаймов.
+- `search_scopes({ query, limit? })` — поиск тем по пути, описанию, алиасам и актуальному саммари.
+- `describe_scope({ scope_id, include_children?, include_summary? })` — описание, алиасы, счётчики активных клаймов и статус саммари.
+- `recall({ query, present, absent, topic_ids?, topic_hints?, include_descendants?, format?, token_budget?, include_scope_hints?, limit?, budget_chars? })`:
+  - `format: "full"` (по умолчанию) сохраняет полную обратную совместимость с P0.
+  - `format: "compact"` возвращает компактный плоский текст вида `- [<claim_id>:v<rev>, candidate] <statement> (if: ...; not: ...)` без двойного JSON-представления, под жёстким лимитом `token_budget` и без обрезания условий.
+  - `topic_ids` — жёсткий фильтр по веткам; `topic_hints` — мягкая подсказка маршрутизации.
+- `recall_batch({ cases, format?, token_budget?, budget_chars? })` — пакетная выдача с дедупликацией повторяющихся `(claim_id, version)` в один общий словарь.
+
+### CLI администрирования тем и индекса
+
+```powershell
+npm run topics -- create --slug development --name "Development" --desc "Engineering knowledge"
+npm run topics -- create --parent SCOPE_ID --slug concurrency --alias "race condition" --alias "конкурентность"
+npm run topics -- bind CLAIM_ID SCOPE_ID_1 SCOPE_ID_2
+npm run topics -- list
+npm run index -- status
+```
+
+Для opt-in подключения изолированного MemPalace MCP (только отдельный тестовый/runtime palace, никогда не личный palace) см. [docs/P1_CONFIG_EXAMPLE.json](docs/P1_CONFIG_EXAMPLE.json) и probe `node src/probe-mempalace.js`.
+
 ## Цикл агента
 
 ### Характер при старте и смене темы
