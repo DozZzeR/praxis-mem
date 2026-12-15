@@ -10,6 +10,7 @@
     "start": "node src/server.js",
     "test": "node --test",
     "review": "node src/review.js",
+    "topics": "node src/topics-cli.js",
     "pilot": "node experiments/pilot.js"
   },
   "dependencies": {

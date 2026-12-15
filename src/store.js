@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { schemas } from './schema.js';
 import { applicability, summarize } from './evidence.js';
+import { TopicIndex } from './topics.js';
 
 const ddl = `
   CREATE TABLE IF NOT EXISTS episode (
@@ -51,8 +52,15 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
+    this.topics = new TopicIndex(this.db);
   }
   close() { this.db.close(); }
+  // Admin scope operations (not exposed via MCP tools directly)
+  createScope(opts) { return this.transaction(() => this.topics.createScope(opts)); }
+  updateScope(scopeId, patch) { return this.transaction(() => this.topics.updateScope(scopeId, patch)); }
+  renameScope(scopeId, slug, displayName) { return this.transaction(() => this.topics.renameScope(scopeId, slug, displayName)); }
+  moveScope(scopeId, newParentId) { return this.transaction(() => this.topics.moveScope(scopeId, newParentId)); }
+  setClaimTopics(claimId, topicIds) { return this.transaction(() => this.topics.setClaimTopics(claimId, topicIds)); }
   transaction(fn, write = true) {
     this.db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN');
     try {
@@ -70,6 +78,9 @@ export class Store {
       if (tool === 'inspect') return this.inspect(args.claim_id, args.version);
       if (tool === 'recall') return this.recall(args);
       if (tool === 'get_profile') return this.profile(args);
+      if (tool === 'list_scopes') return this.topics.listScopes(args);
+      if (tool === 'search_scopes') return this.topics.searchScopes(args);
+      if (tool === 'describe_scope') return this.topics.describeScope(args);
       if (tool === 'review_queue') return this.db.prepare(
         "SELECT id,rev,status,json_extract(body,'$.statement') statement FROM current_claim WHERE status IN ('candidate','contested') ORDER BY created,id LIMIT ?"
       ).all(args.limit);
@@ -123,6 +134,7 @@ export class Store {
       if (e.context) this.db.prepare('INSERT INTO evidence_context VALUES(?,?,?,?,?,?)')
         .run(id,rev,e.episode,e.polarity,e.context,e.fit);
     }
+    this.topics.markClaimScopesDirty(id);
     return { claim_id: id, version: rev, status };
   }
   commit(args) {
@@ -139,6 +151,7 @@ export class Store {
       Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
         args.adopt_practice ? 'adopted' : 'trial'));
       if (args.agent_id) this.bindOwner(result.claim_id,args.agent_id);
+      if (args.topic_ids?.length) result.topics = this.topics.setClaimTopics(result.claim_id, args.topic_ids);
     }
     if (args.application) {
       if (!result.episode) throw Error('application_requires_episode');
@@ -229,7 +242,9 @@ export class Store {
       if (!old?.context) return e;
       return {...e, context:old.context, fit:applicability(args.claim,JSON.parse(old.context))};
     });
-    return this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links);
+    const out = this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links);
+    if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
+    return out;
   }
   // Owner entry point, intentionally absent from MCP. Approval applies to the exact snapshot.
   review(id, expected, decision, reason) {
@@ -257,20 +272,26 @@ export class Store {
     const owner = body.kind === 'practice' ? this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id) : null;
     return { claim_id: id, version: rev, current: rev === head.rev, status: row.status, agent_id:owner?.agent ?? null,
       ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
+      topics: this.topics.getClaimTopics(id),
       evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
       history: this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id),
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
-  recall({agent_id,query,present,absent,limit,budget_chars}) {
+  recall({agent_id,query,present,absent,limit,budget_chars,topic_ids,include_descendants = true}) {
+    const scopeFilter = this.topics.resolveFilterScopeIds(topic_ids, include_descendants);
     const terms = new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const candidates = [];
     if (!terms.size) return { items: [] };
     const match = [...terms].map(word => '"' + word + '"').join(' OR ');
+    const scopeClause = scopeFilter
+      ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${scopeFilter.map(() => '?').join(',')}))`
+      : '';
+    const params = scopeFilter ? [match, agent_id ?? null, ...scopeFilter] : [match, agent_id ?? null];
     const rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
       ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
       AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-      AND v.status IN ('candidate','supported','adopted')`).iterate(match,agent_id ?? null);
+      AND v.status IN ('candidate','supported','adopted')${scopeClause}`).iterate(...params);
     for (const row of rows) {
       const body = JSON.parse(row.body);
       const decision = body.kind === 'practice' ? this.practiceChoice(row.id,row.rev) : null;

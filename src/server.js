@@ -11,9 +11,12 @@ const descriptions = {
   add_evidence: 'Append scoped evidence to the current claim snapshot. Supply an episode ID or a new agent observation, its context, polarity and reason. Earlier evidence is retained. An applicable counterexample contests the claim.',
   commit_experience: 'Atomically record an agent-reported episode, candidate claim or practice, or application. Reference the bundled episode as $new in evidence. Reuse key on retry.',
   propose_revision: 'Append an immutable revision based on new evidence. Supply the complete replacement claim and its evidence. Use expected_revision from inspect.',
-  recall: 'Search by words. Supply known present and absent scopes. Unknown applicability is advisory. Budget is measured in JSON characters of items.',
-  inspect: 'Read an exact version, its evidence, recorded roots, applications and revision history.',
+  recall: 'Search by words, optionally filtered by topic_ids. Supply known present and absent applicability scopes. Unknown applicability is advisory. Budget is measured in JSON characters of items.',
+  inspect: 'Read an exact version, its evidence, recorded roots, topics, applications and revision history.',
   review_queue: 'List current candidate and contested claims for review.',
+  list_scopes: 'List root topic scopes or direct children of parent_id with active claim counts and cursor pagination. Does not dump claims.',
+  search_scopes: 'Search topic scopes by path, display name, description, aliases and summary.',
+  describe_scope: 'Describe one topic scope, including its path, aliases, claim counts, optional summary and optional direct children.',
 };
 const store = new Store();
 const server = new Server({ name: 'trialmem', version: '0.1.0' }, { capabilities: { tools: {} } });

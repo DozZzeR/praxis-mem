@@ -23,6 +23,7 @@ export const schemas = {
     claim: claim.optional(),
     adopt_practice: z.boolean().default(false),
     evidence: z.array(link).max(20).default([]),
+    topic_ids: z.array(id).max(20).optional(),
     application: z.object({
       claim_id: id, version: revision, action: z.enum(['used', 'skipped']),
       result: z.enum(['unknown', 'helpful', 'harmful']).default('unknown'),
@@ -30,6 +31,7 @@ export const schemas = {
   }).strict().refine(v => v.episode || v.claim || v.application, 'Empty commit')
     .refine(v => !v.agent_id || v.claim?.kind === 'practice', 'Owner requires a practice')
     .refine(v => v.claim || !v.evidence.length, 'Evidence needs a claim')
+    .refine(v => !v.topic_ids?.length || Boolean(v.claim), 'Topics require a claim')
     .refine(v => !v.adopt_practice || v.claim?.kind === 'practice', 'Only a practice can be adopted'),
   add_evidence: z.object({
     key:id, claim_id:id, expected_revision:revision,
@@ -43,11 +45,14 @@ export const schemas = {
   propose_revision: z.object({
     key: id, claim_id: id, expected_revision: revision, reason: short,
     claim, evidence: z.array(link).min(1).max(20),
+    topic_ids: z.array(id).max(20).optional(),
     action: z.enum(['revise', 'contest', 'retire']).default('revise'),
   }).strict(),
   recall: z.object({
     agent_id:id.optional(),
     query: short, present: tags, absent: tags,
+    topic_ids: z.array(id).max(20).optional(),
+    include_descendants: z.boolean().default(true),
     limit: z.number().int().min(1).max(20).default(5),
     budget_chars: z.number().int().min(128).max(12000).default(4000),
   }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
@@ -56,4 +61,23 @@ export const schemas = {
   }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
   inspect: z.object({ claim_id: id, version: revision.optional() }).strict(),
   review_queue: z.object({ limit: z.number().int().min(1).max(100).default(20) }).strict(),
+  list_scopes: z.object({
+    parent_id: id.nullable().optional(),
+    include_description: z.boolean().default(false),
+    include_archived: z.boolean().default(false),
+    limit: z.number().int().min(1).max(100).default(20),
+    cursor: z.string().min(1).max(256).optional(),
+    agent_id: id.optional(),
+  }).strict(),
+  search_scopes: z.object({
+    query: short,
+    limit: z.number().int().min(1).max(50).default(10),
+    agent_id: id.optional(),
+  }).strict(),
+  describe_scope: z.object({
+    scope_id: id,
+    include_children: z.boolean().default(false),
+    include_summary: z.boolean().default(true),
+    agent_id: id.optional(),
+  }).strict(),
 };
