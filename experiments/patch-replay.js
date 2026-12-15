@@ -1,12 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { connect } from './client.js';
-import { model } from './inference.js';
+import { model as localModel } from './inference.js';
 
 const repo = process.argv[2];
 if (!repo) throw Error('Usage: node experiments/patch-replay.js SOURCE_REPO');
-const previousRun = process.argv[3];
+const useCodex = process.argv.includes('--codex');
+const previousRun = process.argv.slice(3).filter(a=>a!=='--codex')[0];
+const model = useCodex ? 'gpt-6.2-astra' : localModel;
 const previous = previousRun ? JSON.parse(readFileSync(join(previousRun,'generation.json'),'utf8')) : null;
 const base = '8a3b8de7434ca2deffb7dad4ff9df19709b15b3f';
 const earlier = 'cc2ef68410d1e49bf207e5df92d3e867fb5e4039';
@@ -30,7 +33,8 @@ const layoutSha='e71e7f5e5e4cbb1c440a8dbd315d9519ffe9d3fd';
 const layoutMessage=execFileSync('git',['-C',repo,'show','-s','--format=%B',layoutSha],{encoding:'utf8'});
 if (!layoutMessage.replace(/\s+/g,' ').includes(notes[2].quote)) throw Error('Missing layout excerpt');
 const task = 'Implement optional local server profile descriptions in TypeScript. Callers can supply description when creating or updating a profile. Trim spaces, keep up to 500 characters, an empty string clears it. Existing callers and profiles must keep working. Strict TypeScript. Return full replacements for each named snippet, retaining its syntactic role. Use only existing names or define helpers inside a replacement. No external dependencies. Surrounding code handles loading via sanitizeProfile and persists state via persist.';
-const options = {temperature:0,seed:17,num_ctx:8192,num_predict:1700};
+const options = useCodex ? {provider:'Codex CLI',effort:'medium',fresh_session:true}
+  : {temperature:0,seed:17,num_ctx:8192,num_predict:1700};
 const format = {type:'object',required:Object.keys(slots),properties:Object.fromEntries(Object.keys(slots).map(k=>[k,{type:'string'}]))};
 const parent = resolve('.trialmem');
 mkdirSync(parent,{recursive:true});
@@ -58,12 +62,34 @@ try {
     }
     const prompt = task+feedback+'\nSource snippets:\n'+JSON.stringify(sourceSnippets)+'\nExperience:\n'+
       JSON.stringify(pack.map(n=>({scope:n.scope,statement:n.statement})));
-    const response = await fetch('http://127.0.0.1:'+(process.env.TRIALMEM_OLLAMA_PORT||'11434')+'/api/generate',{
-      method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(600000),
-      body:JSON.stringify({model,options,prompt,format,stream:false})});
-    if (!response.ok) throw Error(await response.text());
-    const out = await response.json();
+    let out;
+    if (useCodex) {
+      const cwd=mkdtempSync(join(tmpdir(),'trialmem-codex-'));
+      writeFileSync(join(cwd,'schema.json'),JSON.stringify({...format,additionalProperties:false}));
+      const cli=join(dirname(process.execPath),'node_modules','@openai','codex','bin','codex.js');
+      const args=[cli,'exec','--ignore-user-config','--ephemeral','--skip-git-repo-check',
+        '--sandbox','read-only','--disable','memories','--disable','shell_tool',
+        '-c','web_search="disabled"','-c','project_doc_max_bytes=0','-c','model_reasoning_effort="medium"',
+        '--model',model,'--output-schema','schema.json','--json','-'];
+      const stream=execFileSync(process.execPath,args,{cwd,input:prompt+'\nUse only the supplied text. Do not call tools.',
+        encoding:'utf8',windowsHide:true,timeout:300000,stdio:['pipe','pipe','pipe']});
+      const events=stream.trim().split(/\r?\n/).map(line=>JSON.parse(line));
+      const items=events.filter(e=>e.type==='item.completed').map(e=>e.item);
+      if (items.some(i=>!['reasoning','agent_message'].includes(i.type))) throw Error('Unexpected tool activity in blind replay');
+      const usage=events.findLast(e=>e.type==='turn.completed')?.usage;
+      const message=items.findLast(i=>i.type==='agent_message');
+      if (!usage || !message) throw Error('Incomplete Codex reply');
+      out={response:message.text,prompt_eval_count:usage.input_tokens,eval_count:usage.output_tokens,
+        done_reason:'turn.completed',modelUsage:usage};
+    } else {
+      const response = await fetch('http://127.0.0.1:'+(process.env.TRIALMEM_OLLAMA_PORT||'11434')+'/api/generate',{
+        method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(600000),
+        body:JSON.stringify({model,options,prompt,format,stream:false})});
+      if (!response.ok) throw Error(await response.text());
+      out = await response.json();
+    }
     const row = {arm,prompt_tokens:out.prompt_eval_count,output_tokens:out.eval_count,stop:out.done_reason,raw:out.response};
+    if (out.modelUsage) row.modelUsage=out.modelUsage;
     if (feedback) row.feedback=feedback;
     try {
       const edits=JSON.parse(out.response);

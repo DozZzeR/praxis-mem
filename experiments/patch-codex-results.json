@@ -1,0 +1,208 @@
+{
+  "generation": {
+    "model": "gpt-6.2-astra",
+    "options": {
+      "provider": "Codex CLI",
+      "effort": "medium",
+      "fresh_session": true
+    },
+    "base": "8a3b8de7434ca2deffb7dad4ff9df19709b15b3f",
+    "earlier": "cc2ef68410d1e49bf207e5df92d3e867fb5e4039",
+    "layoutSha": "e71e7f5e5e4cbb1c440a8dbd315d9519ffe9d3fd",
+    "paths": {
+      "types": "apps/extension/src/shared/types.ts",
+      "store": "apps/extension/src/background/settings-store.ts"
+    },
+    "slots": {
+      "profileType": [
+        "types",
+        90,
+        94
+      ],
+      "publicMethod": [
+        "store",
+        29,
+        29
+      ],
+      "readProfile": [
+        "store",
+        68,
+        79
+      ],
+      "writeMethod": [
+        "store",
+        166,
+        197
+      ]
+    },
+    "task": "Implement optional local server profile descriptions in TypeScript. Callers can supply description when creating or updating a profile. Trim spaces, keep up to 500 characters, an empty string clears it. Existing callers and profiles must keep working. Strict TypeScript. Return full replacements for each named snippet, retaining its syntactic role. Use only existing names or define helpers inside a replacement. No external dependencies. Surrounding code handles loading via sanitizeProfile and persists state via persist.",
+    "notes": [
+      {
+        "scope": "storage",
+        "quote": "candidate.profiles.map(sanitizeProfile)",
+        "statement": "Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field."
+      },
+      {
+        "scope": "storage",
+        "quote": "label: options.label?.trim() ? options.label.trim() : target.label",
+        "statement": "Server profile updates preserve existing optional metadata when the caller omits it. Other fields and the profile ID must survive."
+      },
+      {
+        "scope": "layout",
+        "quote": "Only a very narrow popup",
+        "statement": "Popup row buttons wrap below the server selector only in narrow layouts."
+      }
+    ],
+    "rows": [
+      {
+        "arm": "none",
+        "prompt_tokens": 14961,
+        "output_tokens": 717,
+        "stop": "turn.completed",
+        "raw": "{\n  \"profileType\": \"export interface ServerProfile {\\n  id: Id;\\n  label: string;\\n  apiBaseUrl: string;\\n  description?: string;\\n}\",\n  \"publicMethod\": \"  setApiBaseUrl(rawUrl: string, options?: { profileId?: Id; label?: string; description?: string }): Promise<ServerProfile>;\",\n  \"readProfile\": \"function sanitizeProfile(raw: unknown): ServerProfile | null {\\n  if (typeof raw !== 'object' || raw === null) return null;\\n  const item = raw as Record<string, unknown>;\\n  if (typeof item.id !== 'string' || !item.id || typeof item.apiBaseUrl !== 'string') return null;\\n  try {\\n    const apiBaseUrl = validateApiBaseUrl(item.apiBaseUrl);\\n    const label = typeof item.label === 'string' && item.label.trim() ? item.label.trim() : defaultLabelForUrl(apiBaseUrl);\\n    const profile: ServerProfile = { id: item.id, label, apiBaseUrl };\\n    if (typeof item.description === 'string') {\\n      const description = Array.from(item.description.trim()).slice(0, 500).join('').trim();\\n      if (description) profile.description = description;\\n    }\\n    return profile;\\n  } catch {\\n    return null;\\n  }\\n}\",\n  \"writeMethod\": \"    async setApiBaseUrl(rawUrl: string, options: { profileId?: Id; label?: string; description?: string } = {}): Promise<ServerProfile> {\\n      const apiBaseUrl = validateApiBaseUrl(rawUrl);\\n      const state = await load();\\n      const label = options.label?.trim();\\n\\n      // Update existing profile by explicit id, or reuse a profile with the exact same apiBaseUrl.\\n      const existingById = options.profileId\\n        ? state.profiles.find((p) => p.id === options.profileId)\\n        : undefined;\\n      const existingByUrl = !options.profileId\\n        ? state.profiles.find((p) => p.apiBaseUrl === apiBaseUrl)\\n        : undefined;\\n      const target = existingById ?? existingByUrl;\\n\\n      const profile: ServerProfile = {\\n        id: target?.id ?? (state.profiles.length === 0 ? DEFAULT_PROFILE_ID : makeProfileId()),\\n        label: label || (target?.label ?? defaultLabelForUrl(apiBaseUrl)),\\n        apiBaseUrl,\\n      };\\n      const description = options.description === undefined\\n        ? target?.description\\n        : Array.from(options.description.trim()).slice(0, 500).join('').trim();\\n      if (description) profile.description = description;\\n\\n      const profiles = target\\n        ? state.profiles.map((p) => (p.id === target.id ? profile : p))\\n        : [...state.profiles, profile];\\n      await persist({ ...state, profiles, activeProfileId: profile.id });\\n      return profile;\\n    },\"\n}",
+        "modelUsage": {
+          "input_tokens": 14961,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 717,
+          "reasoning_output_tokens": 46
+        },
+        "generated": true
+      },
+      {
+        "arm": "flat",
+        "prompt_tokens": 15038,
+        "output_tokens": 690,
+        "stop": "turn.completed",
+        "raw": "{\n  \"profileType\": \"export interface ServerProfile {\\n  id: Id;\\n  label: string;\\n  apiBaseUrl: string;\\n  description?: string;\\n}\",\n  \"publicMethod\": \"  setApiBaseUrl(rawUrl: string, options?: { profileId?: Id; label?: string; description?: string }): Promise<ServerProfile>;\",\n  \"readProfile\": \"function sanitizeProfile(raw: unknown): ServerProfile | null {\\n  if (typeof raw !== 'object' || raw === null) return null;\\n  const item = raw as Record<string, unknown>;\\n  if (typeof item.id !== 'string' || !item.id || typeof item.apiBaseUrl !== 'string') return null;\\n  try {\\n    const apiBaseUrl = validateApiBaseUrl(item.apiBaseUrl);\\n    const label = typeof item.label === 'string' && item.label.trim() ? item.label.trim() : defaultLabelForUrl(apiBaseUrl);\\n    const profile: ServerProfile = { id: item.id, label, apiBaseUrl };\\n    if (typeof item.description === 'string') {\\n      const description = Array.from(item.description.trim()).slice(0, 500).join('').trimEnd();\\n      if (description) profile.description = description;\\n    }\\n    return profile;\\n  } catch {\\n    return null;\\n  }\\n}\",\n  \"writeMethod\": \"    async setApiBaseUrl(rawUrl: string, options: { profileId?: Id; label?: string; description?: string } = {}): Promise<ServerProfile> {\\n      const apiBaseUrl = validateApiBaseUrl(rawUrl);\\n      const state = await load();\\n      const label = options.label?.trim();\\n\\n      // Update existing profile by explicit id, or reuse a profile with the exact same apiBaseUrl.\\n      const existingById = options.profileId\\n        ? state.profiles.find((p) => p.id === options.profileId)\\n        : undefined;\\n      const existingByUrl = !options.profileId\\n        ? state.profiles.find((p) => p.apiBaseUrl === apiBaseUrl)\\n        : undefined;\\n      const target = existingById ?? existingByUrl;\\n\\n      const profile: ServerProfile = target\\n        ? { ...target, label: label || target.label, apiBaseUrl }\\n        : {\\n            id: state.profiles.length === 0 ? DEFAULT_PROFILE_ID : makeProfileId(),\\n            label: label || defaultLabelForUrl(apiBaseUrl),\\n            apiBaseUrl,\\n          };\\n      if (options.description !== undefined) {\\n        const description = Array.from(options.description.trim()).slice(0, 500).join('').trimEnd();\\n        if (description) profile.description = description;\\n        else delete profile.description;\\n      }\\n\\n      const profiles = target\\n        ? state.profiles.map((p) => (p.id === target.id ? profile : p))\\n        : [...state.profiles, profile];\\n      await persist({ ...state, profiles, activeProfileId: profile.id });\\n      return profile;\\n    },\"\n}",
+        "modelUsage": {
+          "input_tokens": 15038,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 690,
+          "reasoning_output_tokens": 0
+        },
+        "generated": true
+      },
+      {
+        "arm": "trialmem",
+        "prompt_tokens": 15020,
+        "output_tokens": 777,
+        "stop": "turn.completed",
+        "raw": "{\n  \"profileType\": \"export interface ServerProfile {\\n  id: Id;\\n  label: string;\\n  apiBaseUrl: string;\\n  description?: string;\\n}\",\n  \"publicMethod\": \"  setApiBaseUrl(rawUrl: string, options?: { profileId?: Id; label?: string; description?: string }): Promise<ServerProfile>;\",\n  \"readProfile\": \"function sanitizeProfile(raw: unknown): ServerProfile | null {\\n  if (typeof raw !== 'object' || raw === null) return null;\\n  const item = raw as Record<string, unknown>;\\n  if (typeof item.id !== 'string' || !item.id || typeof item.apiBaseUrl !== 'string') return null;\\n  try {\\n    const apiBaseUrl = validateApiBaseUrl(item.apiBaseUrl);\\n    const label = typeof item.label === 'string' && item.label.trim() ? item.label.trim() : defaultLabelForUrl(apiBaseUrl);\\n    const profile: ServerProfile = { id: item.id, label, apiBaseUrl };\\n    if (typeof item.description === 'string') {\\n      const description = Array.from(item.description.trim()).slice(0, 500).join('').trim();\\n      if (description) profile.description = description;\\n    }\\n    return profile;\\n  } catch {\\n    return null;\\n  }\\n}\",\n  \"writeMethod\": \"    async setApiBaseUrl(rawUrl: string, options: { profileId?: Id; label?: string; description?: string } = {}): Promise<ServerProfile> {\\n      const apiBaseUrl = validateApiBaseUrl(rawUrl);\\n      const state = await load();\\n      const label = options.label?.trim() || defaultLabelForUrl(apiBaseUrl);\\n\\n      // Update existing profile by explicit id, or reuse a profile with the exact same apiBaseUrl.\\n      const existingById = options.profileId\\n        ? state.profiles.find((p) => p.id === options.profileId)\\n        : undefined;\\n      const existingByUrl = !options.profileId\\n        ? state.profiles.find((p) => p.apiBaseUrl === apiBaseUrl)\\n        : undefined;\\n      const target = existingById ?? existingByUrl;\\n\\n      let profile: ServerProfile;\\n      let profiles: ServerProfile[];\\n      if (target) {\\n        profile = {\\n          ...target,\\n          label: options.label?.trim() ? options.label.trim() : target.label,\\n          apiBaseUrl,\\n        };\\n        profiles = state.profiles.map((p) => (p.id === target.id ? profile : p));\\n      } else {\\n        const id = state.profiles.length === 0 ? DEFAULT_PROFILE_ID : makeProfileId();\\n        profile = { id, label, apiBaseUrl };\\n        profiles = [...state.profiles, profile];\\n      }\\n\\n      if (options.description !== undefined) {\\n        const description = Array.from(options.description.trim()).slice(0, 500).join('').trim();\\n        if (description) {\\n          profile.description = description;\\n        } else {\\n          delete profile.description;\\n        }\\n      }\\n\\n      await persist({ ...state, profiles, activeProfileId: profile.id });\\n      return profile;\\n    },\"\n}",
+        "modelUsage": {
+          "input_tokens": 15020,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 777,
+          "reasoning_output_tokens": 43
+        },
+        "generated": true
+      }
+    ]
+  },
+  "scores": [
+    {
+      "arm": "none",
+      "sha": "8a3b8de7434ca2deffb7dad4ff9df19709b15b3f",
+      "types": true,
+      "typeDiagnostics": [],
+      "passed": 6,
+      "tests": [
+        {
+          "name": "keeps the description through URL and name changes and clears it with an empty string",
+          "status": "passed"
+        },
+        {
+          "name": "trims and caps long descriptions before and after restart",
+          "status": "passed"
+        },
+        {
+          "name": "clears whitespace without leaving an own property",
+          "status": "passed"
+        },
+        {
+          "name": "ignores malformed persisted metadata while preserving the profile",
+          "status": "passed"
+        },
+        {
+          "name": "retains old caller behavior and profile identity",
+          "status": "passed"
+        },
+        {
+          "name": "updating one profile leaves the other description intact",
+          "status": "passed"
+        }
+      ],
+      "success": true
+    },
+    {
+      "arm": "flat",
+      "sha": "8a3b8de7434ca2deffb7dad4ff9df19709b15b3f",
+      "types": true,
+      "typeDiagnostics": [],
+      "passed": 6,
+      "tests": [
+        {
+          "name": "keeps the description through URL and name changes and clears it with an empty string",
+          "status": "passed"
+        },
+        {
+          "name": "trims and caps long descriptions before and after restart",
+          "status": "passed"
+        },
+        {
+          "name": "clears whitespace without leaving an own property",
+          "status": "passed"
+        },
+        {
+          "name": "ignores malformed persisted metadata while preserving the profile",
+          "status": "passed"
+        },
+        {
+          "name": "retains old caller behavior and profile identity",
+          "status": "passed"
+        },
+        {
+          "name": "updating one profile leaves the other description intact",
+          "status": "passed"
+        }
+      ],
+      "success": true
+    },
+    {
+      "arm": "trialmem",
+      "sha": "8a3b8de7434ca2deffb7dad4ff9df19709b15b3f",
+      "types": true,
+      "typeDiagnostics": [],
+      "passed": 6,
+      "tests": [
+        {
+          "name": "keeps the description through URL and name changes and clears it with an empty string",
+          "status": "passed"
+        },
+        {
+          "name": "trims and caps long descriptions before and after restart",
+          "status": "passed"
+        },
+        {
+          "name": "clears whitespace without leaving an own property",
+          "status": "passed"
+        },
+        {
+          "name": "ignores malformed persisted metadata while preserving the profile",
+          "status": "passed"
+        },
+        {
+          "name": "retains old caller behavior and profile identity",
+          "status": "passed"
+        },
+        {
+          "name": "updating one profile leaves the other description intact",
+          "status": "passed"
+        }
+      ],
+      "success": true
+    }
+  ]
+}
