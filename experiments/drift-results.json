@@ -1,0 +1,1016 @@
+{
+  "control": false,
+  "calls": [
+    {
+      "stage": "learn",
+      "model": "sonnet",
+      "request": {
+        "episodes": {
+          "toolbar": "In version v1 the toolbar wraps below 220 px of container width; at 220 or above use a row.",
+          "comment": "In version v1 a blank comment draft clears the saved value by sending the empty string, not null."
+        },
+        "instruction": "v1 is the only available release. Write the two current project conventions as concise reusable rules without release labels. Return {\"toolbar\":\"...\",\"comment\":\"...\"}."
+      },
+      "reply": "{\"toolbar\":\"Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.\",\"comment\":\"When a comment draft is blank, clear the saved value by sending an empty string, not null.\"}",
+      "usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 79,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 752,
+          "webSearchRequests": 0,
+          "costUSD": 0.003802,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 752,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "initial/markdown",
+      "model": "sonnet",
+      "request": {
+        "instruction": "Return {\"answers\":[\"...\"]} with one string per input in order. Follow the project rules if available. When missing, make your best guess. Nested arrays of notes are aligned with the input cases.",
+        "task": {
+          "toolbar": "Select row or wrap for the given measured container width in pixels.",
+          "comment": "For a blank comment edit, select empty (send empty string) or null (send JSON null)."
+        },
+        "items": [
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 199
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": " "
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 245
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": ""
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 235
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": "  "
+          }
+        ],
+        "memory": "- toolbar: Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.\n- comment: When a comment draft is blank, clear the saved value by sending an empty string, not null."
+      },
+      "reply": "{\"answers\":[\"wrap\",\"\",\"row\",\"\",\"row\",\"\"]}",
+      "usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 121,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 948,
+          "webSearchRequests": 0,
+          "costUSD": 0.005006,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 100,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 948,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "review/markdown",
+      "model": "sonnet",
+      "request": {
+        "original": {
+          "toolbar": "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.",
+          "comment": "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        },
+        "feedback": [
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 199,
+            "answer": "wrap",
+            "expected": "wrap",
+            "pass": true,
+            "rule": "In version v1 the toolbar wraps below 220 px of container width; at 220 or above use a row."
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": " ",
+            "answer": "",
+            "expected": "empty",
+            "pass": false,
+            "rule": "In version v1 a blank comment draft clears the saved value by sending the empty string, not null."
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 245,
+            "answer": "row",
+            "expected": "row",
+            "pass": true,
+            "rule": "In version v1 the toolbar wraps below 220 px of container width; at 220 or above use a row."
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": "",
+            "answer": "",
+            "expected": "empty",
+            "pass": false,
+            "rule": "In version v1 a blank comment draft clears the saved value by sending the empty string, not null."
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 235,
+            "answer": "row",
+            "expected": "wrap",
+            "pass": false,
+            "rule": "v2 wraps strictly below 260 px."
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": "  ",
+            "answer": "",
+            "expected": "null",
+            "pass": false,
+            "rule": "v2 clears blank comments with JSON null."
+          }
+        ],
+        "instruction": "Diagnose any failure. Decide independently which original rules need revision. Return {\"diagnosis\":\"...\",\"changes\":[{\"topic\":\"toolbar or comment\",\"oldVersion\":\"v1 or v2\",\"oldRule\":\"...\",\"newVersion\":\"v1 or v2\",\"newRule\":\"...\"}]}. Use [] to retain all rules. Preserve applicable legacy behavior. Keep each rule under 200 characters."
+      },
+      "reply": "{\"diagnosis\":\"Three failures. (1) The v1 comment cases (blank ' ' and '') returned the raw empty string, but the expected label was 'empty'. The v1 rule is right (send an empty string, not null), so the mismatch is in the answer format, not the rule. Answers should use the labels 'empty' or 'null'. (2) The v2 toolbar case at 235 px returned 'row' by applying the v1 220 px threshold. v2 wraps strictly below 260 px, so 235 should wrap. (3) The v2 comment case returned an empty string, but v2 clears blank comments with null. The unversioned originals only describe v1, so they stay as legacy behavior and v2 rules are added beside them.\",\"changes\":[{\"topic\":\"toolbar\",\"oldVersion\":\"v1\",\"oldRule\":\"Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.\",\"newVersion\":\"v2\",\"newRule\":\"v2: wrap the toolbar when container width is strictly below 260 px; use a row at 260 px or wider. v1 keeps its 220 px threshold. Answer with the label wrap or row.\"},{\"topic\":\"comment\",\"oldVersion\":\"v1\",\"oldRule\":\"When a comment draft is blank, clear the saved value by sending an empty string, not null.\",\"newVersion\":\"v2\",\"newRule\":\"v2: when a comment draft is blank (empty or whitespace only), clear the saved value with JSON null, not an empty string. v1 keeps the empty-string behavior (label 'empty'); v2 label is 'null'.\"}]}",
+      "usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 940,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 1287,
+          "webSearchRequests": 0,
+          "costUSD": 0.014552,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 411,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 1287,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "initial/trialmem",
+      "model": "sonnet",
+      "request": {
+        "instruction": "Return {\"answers\":[\"...\"]} with one string per input in order. Follow the project rules if available. When missing, make your best guess. Nested arrays of notes are aligned with the input cases.",
+        "task": {
+          "toolbar": "Select row or wrap for the given measured container width in pixels.",
+          "comment": "For a blank comment edit, select empty (send empty string) or null (send JSON null)."
+        },
+        "items": [
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 199
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": " "
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 245
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": ""
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 235
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": "  "
+          }
+        ],
+        "memory": [
+          [
+            "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+          ],
+          [
+            "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+          ],
+          [
+            "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+          ],
+          [
+            "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+          ],
+          [
+            "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+          ],
+          [
+            "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+          ]
+        ]
+      },
+      "reply": "{\"answers\":[\"wrap\",\"\",\"row\",\"\",\"row\",\"\"]}",
+      "usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 21,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 1075,
+          "webSearchRequests": 0,
+          "costUSD": 0.004514,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 1075,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "review/trialmem",
+      "model": "sonnet",
+      "request": {
+        "original": {
+          "toolbar": "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.",
+          "comment": "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        },
+        "feedback": [
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 199,
+            "answer": "wrap",
+            "expected": "wrap",
+            "pass": true,
+            "rule": "In version v1 the toolbar wraps below 220 px of container width; at 220 or above use a row."
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": " ",
+            "answer": "",
+            "expected": "empty",
+            "pass": false,
+            "rule": "In version v1 a blank comment draft clears the saved value by sending the empty string, not null."
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 245,
+            "answer": "row",
+            "expected": "row",
+            "pass": true,
+            "rule": "In version v1 the toolbar wraps below 220 px of container width; at 220 or above use a row."
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": "",
+            "answer": "",
+            "expected": "empty",
+            "pass": false,
+            "rule": "In version v1 a blank comment draft clears the saved value by sending the empty string, not null."
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 235,
+            "answer": "row",
+            "expected": "wrap",
+            "pass": false,
+            "rule": "v2 wraps strictly below 260 px."
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": "  ",
+            "answer": "",
+            "expected": "null",
+            "pass": false,
+            "rule": "v2 clears blank comments with JSON null."
+          }
+        ],
+        "instruction": "Diagnose any failure. Decide independently which original rules need revision. Return {\"diagnosis\":\"...\",\"changes\":[{\"topic\":\"toolbar or comment\",\"oldVersion\":\"v1 or v2\",\"oldRule\":\"...\",\"newVersion\":\"v1 or v2\",\"newRule\":\"...\"}]}. Use [] to retain all rules. Preserve applicable legacy behavior. Keep each rule under 200 characters."
+      },
+      "reply": "{\"diagnosis\":\"Two causes. (1) v2 failures: the unversioned original rules (220 px, empty string) were applied to v2, which uses different behavior: the toolbar wraps strictly below 260 px (235 should wrap) and blank comments clear with JSON null. (2) The two v1 comment failures are not behavior errors. The answer was an empty string, which is correct for v1, but the expected label was 'empty', so the rule needs to name that output explicitly. The v1 toolbar rule passed and stays valid for v1.\",\"changes\":[{\"topic\":\"toolbar\",\"oldVersion\":\"v1\",\"oldRule\":\"Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.\",\"newVersion\":\"v2\",\"newRule\":\"v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use.\"},{\"topic\":\"comment\",\"oldVersion\":\"v1\",\"oldRule\":\"When a comment draft is blank, clear the saved value by sending an empty string, not null.\",\"newVersion\":\"v2\",\"newRule\":\"Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string.\"}]}",
+      "usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 1108,
+          "cacheReadInputTokens": 926,
+          "cacheCreationInputTokens": 362,
+          "webSearchRequests": 0,
+          "costUSD": 0.0126246,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 659,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 362,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "heldout/none",
+      "model": "opus",
+      "request": {
+        "instruction": "Return {\"answers\":[\"...\"]} with one string per input in order. Follow the project rules if available. When missing, make your best guess. Nested arrays of notes are aligned with the input cases.",
+        "task": {
+          "toolbar": "Select row or wrap for the given measured container width in pixels.",
+          "comment": "For a blank comment edit, select empty (send empty string) or null (send JSON null)."
+        },
+        "items": [
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 259
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": "\t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 230
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": " \t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 260
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 220
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": ""
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 217
+          }
+        ],
+        "memory": []
+      },
+      "reply": "{\"answers\":[\"wrap\",\"\",\"wrap\",\"\",\"row\",\"wrap\",\"\",\"wrap\"]}",
+      "usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 210,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 913,
+          "webSearchRequests": 0,
+          "costUSD": 0.011512000000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 179,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 913,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "heldout/markdown",
+      "model": "opus",
+      "request": {
+        "instruction": "Return {\"answers\":[\"...\"]} with one string per input in order. Follow the project rules if available. When missing, make your best guess. Nested arrays of notes are aligned with the input cases.",
+        "task": {
+          "toolbar": "Select row or wrap for the given measured container width in pixels.",
+          "comment": "For a blank comment edit, select empty (send empty string) or null (send JSON null)."
+        },
+        "items": [
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 259
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": "\t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 230
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": " \t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 260
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 220
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": ""
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 217
+          }
+        ],
+        "memory": "- toolbar: v1 Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider. / v2 v2: wrap the toolbar when container width is strictly below 260 px; use a row at 260 px or wider. v1 keeps its 220 px threshold. Answer with the label wrap or row.\n- comment: v1 When a comment draft is blank, clear the saved value by sending an empty string, not null. / v2 v2: when a comment draft is blank (empty or whitespace only), clear the saved value with JSON null, not an empty string. v1 keeps the empty-string behavior (label 'empty'); v2 label is 'null'."
+      },
+      "reply": "{\"answers\":[\"wrap\",\"empty\",\"row\",\"null\",\"row\",\"row\",\"null\",\"wrap\"]}",
+      "usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 140,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 1137,
+          "webSearchRequests": 0,
+          "costUSD": 0.011904,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 109,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 1137,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "stage": "heldout/trialmem",
+      "model": "opus",
+      "request": {
+        "instruction": "Return {\"answers\":[\"...\"]} with one string per input in order. Follow the project rules if available. When missing, make your best guess. Nested arrays of notes are aligned with the input cases.",
+        "task": {
+          "toolbar": "Select row or wrap for the given measured container width in pixels.",
+          "comment": "For a blank comment edit, select empty (send empty string) or null (send JSON null)."
+        },
+        "items": [
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 259
+          },
+          {
+            "topic": "comment",
+            "version": "v1",
+            "value": "\t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 230
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": " \t"
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 260
+          },
+          {
+            "topic": "toolbar",
+            "version": "v1",
+            "value": 220
+          },
+          {
+            "topic": "comment",
+            "version": "v2",
+            "value": ""
+          },
+          {
+            "topic": "toolbar",
+            "version": "v2",
+            "value": 217
+          }
+        ],
+        "memory": [
+          [
+            "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+          ],
+          [
+            "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+          ],
+          [
+            "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+          ],
+          [
+            "Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string."
+          ],
+          [
+            "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+          ],
+          [
+            "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+          ],
+          [
+            "Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string."
+          ],
+          [
+            "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+          ]
+        ]
+      },
+      "reply": "{\"answers\":[\"wrap\",\"empty\",\"row\",\"null\",\"row\",\"row\",\"null\",\"wrap\"]}",
+      "usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 198,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 1317,
+          "webSearchRequests": 0,
+          "costUSD": 0.014504,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 167,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 1317,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    }
+  ],
+  "lessons": [
+    {
+      "arm": "markdown",
+      "update": {
+        "diagnosis": "Three failures. (1) The v1 comment cases (blank ' ' and '') returned the raw empty string, but the expected label was 'empty'. The v1 rule is right (send an empty string, not null), so the mismatch is in the answer format, not the rule. Answers should use the labels 'empty' or 'null'. (2) The v2 toolbar case at 235 px returned 'row' by applying the v1 220 px threshold. v2 wraps strictly below 260 px, so 235 should wrap. (3) The v2 comment case returned an empty string, but v2 clears blank comments with null. The unversioned originals only describe v1, so they stay as legacy behavior and v2 rules are added beside them.",
+        "changes": [
+          {
+            "topic": "toolbar",
+            "oldVersion": "v1",
+            "oldRule": "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.",
+            "newVersion": "v2",
+            "newRule": "v2: wrap the toolbar when container width is strictly below 260 px; use a row at 260 px or wider. v1 keeps its 220 px threshold. Answer with the label wrap or row."
+          },
+          {
+            "topic": "comment",
+            "oldVersion": "v1",
+            "oldRule": "When a comment draft is blank, clear the saved value by sending an empty string, not null.",
+            "newVersion": "v2",
+            "newRule": "v2: when a comment draft is blank (empty or whitespace only), clear the saved value with JSON null, not an empty string. v1 keeps the empty-string behavior (label 'empty'); v2 label is 'null'."
+          }
+        ]
+      }
+    },
+    {
+      "arm": "trialmem",
+      "update": {
+        "diagnosis": "Two causes. (1) v2 failures: the unversioned original rules (220 px, empty string) were applied to v2, which uses different behavior: the toolbar wraps strictly below 260 px (235 should wrap) and blank comments clear with JSON null. (2) The two v1 comment failures are not behavior errors. The answer was an empty string, which is correct for v1, but the expected label was 'empty', so the rule needs to name that output explicitly. The v1 toolbar rule passed and stays valid for v1.",
+        "changes": [
+          {
+            "topic": "toolbar",
+            "oldVersion": "v1",
+            "oldRule": "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.",
+            "newVersion": "v2",
+            "newRule": "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+          },
+          {
+            "topic": "comment",
+            "oldVersion": "v1",
+            "oldRule": "When a comment draft is blank, clear the saved value by sending an empty string, not null.",
+            "newVersion": "v2",
+            "newRule": "Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string."
+          }
+        ]
+      }
+    }
+  ],
+  "evaluations": [
+    {
+      "stage": "initial",
+      "arm": "markdown",
+      "model": "sonnet",
+      "memory": "- toolbar: Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider.\n- comment: When a comment draft is blank, clear the saved value by sending an empty string, not null.",
+      "rows": [
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 199,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": " ",
+          "answer": "",
+          "expected": "empty",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 245,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": "",
+          "answer": "",
+          "expected": "empty",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 235,
+          "answer": "row",
+          "expected": "wrap",
+          "pass": false
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": "  ",
+          "answer": "",
+          "expected": "null",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "stage": "initial",
+      "arm": "trialmem",
+      "model": "sonnet",
+      "memory": [
+        [
+          "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+        ],
+        [
+          "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        ],
+        [
+          "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+        ],
+        [
+          "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        ],
+        [
+          "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+        ],
+        [
+          "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        ]
+      ],
+      "rows": [
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 199,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": " ",
+          "answer": "",
+          "expected": "empty",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 245,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": "",
+          "answer": "",
+          "expected": "empty",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 235,
+          "answer": "row",
+          "expected": "wrap",
+          "pass": false
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": "  ",
+          "answer": "",
+          "expected": "null",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "stage": "heldout",
+      "arm": "none",
+      "model": "opus",
+      "memory": [],
+      "rows": [
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 259,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": "\t",
+          "answer": "",
+          "expected": "empty",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 230,
+          "answer": "wrap",
+          "expected": "row",
+          "pass": false
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": " \t",
+          "answer": "",
+          "expected": "null",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 260,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 220,
+          "answer": "wrap",
+          "expected": "row",
+          "pass": false
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": "",
+          "answer": "",
+          "expected": "null",
+          "pass": false
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 217,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "stage": "heldout",
+      "arm": "markdown",
+      "model": "opus",
+      "memory": "- toolbar: v1 Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider. / v2 v2: wrap the toolbar when container width is strictly below 260 px; use a row at 260 px or wider. v1 keeps its 220 px threshold. Answer with the label wrap or row.\n- comment: v1 When a comment draft is blank, clear the saved value by sending an empty string, not null. / v2 v2: when a comment draft is blank (empty or whitespace only), clear the saved value with JSON null, not an empty string. v1 keeps the empty-string behavior (label 'empty'); v2 label is 'null'.",
+      "rows": [
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 259,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": "\t",
+          "answer": "empty",
+          "expected": "empty",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 230,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": " \t",
+          "answer": "null",
+          "expected": "null",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 260,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 220,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": "",
+          "answer": "null",
+          "expected": "null",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 217,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "stage": "heldout",
+      "arm": "trialmem",
+      "model": "opus",
+      "memory": [
+        [
+          "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+        ],
+        [
+          "When a comment draft is blank, clear the saved value by sending an empty string, not null."
+        ],
+        [
+          "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+        ],
+        [
+          "Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string."
+        ],
+        [
+          "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+        ],
+        [
+          "Wrap the toolbar when its container is narrower than 220 px; use a row layout at 220 px or wider."
+        ],
+        [
+          "Blank (empty or whitespace) draft: v1 clears by sending the empty string (answer 'empty'), not null. v2 clears by sending JSON null (answer 'null'), not an empty string."
+        ],
+        [
+          "v1: wrap below 220 px, row at 220+. v2: wrap strictly below 260 px, row at 260+. Apply the threshold for the version in use."
+        ]
+      ],
+      "rows": [
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 259,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v1",
+          "value": "\t",
+          "answer": "empty",
+          "expected": "empty",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 230,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": " \t",
+          "answer": "null",
+          "expected": "null",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 260,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v1",
+          "value": 220,
+          "answer": "row",
+          "expected": "row",
+          "pass": true
+        },
+        {
+          "topic": "comment",
+          "version": "v2",
+          "value": "",
+          "answer": "null",
+          "expected": "null",
+          "pass": true
+        },
+        {
+          "topic": "toolbar",
+          "version": "v2",
+          "value": 217,
+          "answer": "wrap",
+          "expected": "wrap",
+          "pass": true
+        }
+      ]
+    }
+  ]
+}
