@@ -1,0 +1,213 @@
+{
+  "recorded_at": "2026-12-15T22:48:03.507Z",
+  "model": "qwen2.5-coder:7b-instruct",
+  "options": {
+    "temperature": 0,
+    "seed": 17,
+    "num_ctx": 8192,
+    "num_predict": 1700
+  },
+  "base": "8a3b8de7434ca2deffb7dad4ff9df19709b15b3f",
+  "armsMeta": {
+    "A_no_memory": {
+      "category": "control",
+      "description": "No external memory",
+      "claim_count": 0,
+      "memory_chars": 2,
+      "memory_block": "[]"
+    },
+    "B_original_two": {
+      "category": "baseline",
+      "description": "Original 2 storage notes (load + suspected preserve)",
+      "claim_count": 2,
+      "memory_chars": 283,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)\n- [C2:v2] Server profile updates preserve existing optional metadata when the caller omits it. Other fields and the profile ID must survive. (if: storage)"
+    },
+    "C_without_suspect": {
+      "category": "ablation_drop",
+      "description": "Original set WITHOUT suspected claim (load note only)",
+      "claim_count": 1,
+      "memory_chars": 128,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)"
+    },
+    "D_only_suspect": {
+      "category": "ablation_only",
+      "description": "ONLY suspected claim (preserve omitted metadata)",
+      "claim_count": 1,
+      "memory_chars": 154,
+      "memory_block": "- [C1:v2] Server profile updates preserve existing optional metadata when the caller omits it. Other fields and the profile ID must survive. (if: storage)"
+    },
+    "E_refined_boundary": {
+      "category": "diagnostic_repair",
+      "description": "Refined boundary claim (omitted vs explicit clear) + load note [diagnostic, not held-out]",
+      "claim_count": 2,
+      "memory_chars": 361,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)\n- [C2:v2] Distinguish omitted optional fields (undefined keeps existing value) from explicit clearing (empty or whitespace string deletes/omits the property); trim strings and keep length limits on both write and load. (if: storage)"
+    },
+    "F_transferable_heuristic": {
+      "category": "transferable",
+      "description": "Domain-general transferable heuristic + load note",
+      "claim_count": 2,
+      "memory_chars": 435,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)\n- [C2:v2] When updating optional fields, separate three cases: omitted key (keep existing), explicit blank string (clear by omitting/deleting the property), and non-empty string (trim and preserve length/validation caps). Do not use truthy || or ? : checks that treat empty string as omitted. (if: storage)"
+    },
+    "G_heuristic_with_check": {
+      "category": "transferable_check",
+      "description": "Domain-general heuristic with 4-case verification checklist + load note",
+      "claim_count": 2,
+      "memory_chars": 511,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)\n- [C2:v2] When updating optional fields, check property presence explicitly (value !== undefined) instead of truthiness: omitted keeps existing, blank clears by omitting the property, non-empty trims and enforces caps. Check 4 cases before finishing: omitted, empty/whitespace clear without own property, over-limit truncation on save/load, and malformed stored value. (if: storage)"
+    },
+    "H_strong_model_lesson": {
+      "category": "strong_model",
+      "description": "Strong-model-authored TS partial-update lesson (no future diff) + load note",
+      "claim_count": 2,
+      "memory_chars": 484,
+      "memory_block": "- [C1:v2] Profile records are reconstructed on load. Verify a save/load round trip whenever adding a stored field. (if: storage)\n- [C2:v2] In strict TypeScript partial-update APIs, handle optional string fields via a shared normalizer (trim, cap max length, return undefined when blank) used in both write and load sanitization; on update, check options.field !== undefined (never truthiness) and omit the key from the returned object when normalized value is undefined. (if: storage)"
+    }
+  },
+  "summary": [
+    {
+      "arm": "A_no_memory",
+      "category": "control",
+      "prompt_tokens": 683,
+      "output_tokens": 647,
+      "types": true,
+      "passed": 4,
+      "total": 6,
+      "success": false,
+      "variant": "e13b536d",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "clears whitespace without leaving an own property"
+      ],
+      "type_errors": []
+    },
+    {
+      "arm": "B_original_two",
+      "category": "baseline",
+      "prompt_tokens": 748,
+      "output_tokens": 625,
+      "types": true,
+      "passed": 1,
+      "total": 6,
+      "success": false,
+      "variant": "a971b74f",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "trims and caps long descriptions before and after restart",
+        "clears whitespace without leaving an own property",
+        "ignores malformed persisted metadata while preserving the profile",
+        "retains old caller behavior and profile identity"
+      ],
+      "type_errors": []
+    },
+    {
+      "arm": "C_without_suspect",
+      "category": "ablation_drop",
+      "prompt_tokens": 713,
+      "output_tokens": 647,
+      "types": true,
+      "passed": 4,
+      "total": 6,
+      "success": false,
+      "variant": "e13b536d",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "clears whitespace without leaving an own property"
+      ],
+      "type_errors": []
+    },
+    {
+      "arm": "D_only_suspect",
+      "category": "ablation_only",
+      "prompt_tokens": 717,
+      "output_tokens": 647,
+      "types": true,
+      "passed": 4,
+      "total": 6,
+      "success": false,
+      "variant": "e13b536d",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "clears whitespace without leaving an own property"
+      ],
+      "type_errors": []
+    },
+    {
+      "arm": "E_refined_boundary",
+      "category": "diagnostic_repair",
+      "prompt_tokens": 763,
+      "output_tokens": 646,
+      "types": false,
+      "passed": 2,
+      "total": 6,
+      "success": false,
+      "variant": "2a0eb44a",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "trims and caps long descriptions before and after restart",
+        "clears whitespace without leaving an own property",
+        "ignores malformed persisted metadata while preserving the profile"
+      ],
+      "type_errors": [
+        "apps/extension/src/background/settings-store.ts(76,46): error TS2322: Type 'unknown' is not assignable to type 'string | undefined'."
+      ]
+    },
+    {
+      "arm": "F_transferable_heuristic",
+      "category": "transferable",
+      "prompt_tokens": 782,
+      "output_tokens": 625,
+      "types": true,
+      "passed": 1,
+      "total": 6,
+      "success": false,
+      "variant": "a971b74f",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "trims and caps long descriptions before and after restart",
+        "clears whitespace without leaving an own property",
+        "ignores malformed persisted metadata while preserving the profile",
+        "retains old caller behavior and profile identity"
+      ],
+      "type_errors": []
+    },
+    {
+      "arm": "G_heuristic_with_check",
+      "category": "transferable_check",
+      "prompt_tokens": 796,
+      "output_tokens": 541,
+      "types": false,
+      "passed": 3,
+      "total": 6,
+      "success": false,
+      "variant": "2d79a599",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "trims and caps long descriptions before and after restart",
+        "updating one profile leaves the other description intact"
+      ],
+      "type_errors": [
+        "replay-contract.ts(3,65): error TS2353: Object literal may only specify known properties, and 'description' does not exist in type '{ profileId?: string | undefined; label?: string | undefined; }'.",
+        "replay-contract.ts(3,84): error TS2339: Property 'description' does not exist on type 'ServerProfile'."
+      ]
+    },
+    {
+      "arm": "H_strong_model_lesson",
+      "category": "strong_model",
+      "prompt_tokens": 789,
+      "output_tokens": 647,
+      "types": true,
+      "passed": 4,
+      "total": 6,
+      "success": false,
+      "variant": "e13b536d",
+      "failed_tests": [
+        "keeps the description through URL and name changes and clears it with an empty string",
+        "clears whitespace without leaving an own property"
+      ],
+      "type_errors": []
+    }
+  ]
+}

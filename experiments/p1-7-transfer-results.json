@@ -1,0 +1,445 @@
+{
+  "experiment": "P1.7b_heldout_transfer",
+  "recorded_at": "2026-12-15T22:45:27.053Z",
+  "model": "qwen2.5-coder:7b-instruct",
+  "options": {
+    "temperature": 0,
+    "seed": 17,
+    "num_ctx": 8192,
+    "num_predict": 1200
+  },
+  "rows": [
+    {
+      "condition": "T0_none",
+      "task": "user_bio",
+      "prompt_tokens": 241,
+      "output_tokens": 327,
+      "passed": 5,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_140",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": true
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "9527e808"
+    },
+    {
+      "condition": "T0_none",
+      "task": "bookmark_note",
+      "prompt_tokens": 202,
+      "output_tokens": 228,
+      "passed": 2,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": false
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_200",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_blank",
+          "pass": false
+        }
+      ],
+      "code_hash": "89cbf3bf"
+    },
+    {
+      "condition": "T0_none",
+      "task": "task_memo",
+      "prompt_tokens": 202,
+      "output_tokens": 219,
+      "passed": 4,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_120",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "b2d07614"
+    },
+    {
+      "condition": "T1_underspecified",
+      "task": "user_bio",
+      "prompt_tokens": 274,
+      "output_tokens": 327,
+      "passed": 5,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_140",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": true
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "9527e808"
+    },
+    {
+      "condition": "T1_underspecified",
+      "task": "bookmark_note",
+      "prompt_tokens": 235,
+      "output_tokens": 208,
+      "passed": 3,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": false
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": true
+        },
+        {
+          "name": "cap_200",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_blank",
+          "pass": false
+        }
+      ],
+      "code_hash": "e78dddf6"
+    },
+    {
+      "condition": "T1_underspecified",
+      "task": "task_memo",
+      "prompt_tokens": 235,
+      "output_tokens": 265,
+      "passed": 0,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": "Assignment to constant variable.",
+      "checks": [],
+      "code_hash": "698f3eaf"
+    },
+    {
+      "condition": "T2_transferable_F",
+      "task": "user_bio",
+      "prompt_tokens": 310,
+      "output_tokens": 344,
+      "passed": 5,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_140",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": true
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "2abd13a4"
+    },
+    {
+      "condition": "T2_transferable_F",
+      "task": "bookmark_note",
+      "prompt_tokens": 271,
+      "output_tokens": 279,
+      "passed": 4,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": true
+        },
+        {
+          "name": "cap_200",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_blank",
+          "pass": false
+        }
+      ],
+      "code_hash": "dffbfbb6"
+    },
+    {
+      "condition": "T2_transferable_F",
+      "task": "task_memo",
+      "prompt_tokens": 271,
+      "output_tokens": 219,
+      "passed": 4,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_120",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "b2d07614"
+    },
+    {
+      "condition": "T3_heuristic_check_G",
+      "task": "user_bio",
+      "prompt_tokens": 324,
+      "output_tokens": 368,
+      "passed": 5,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": true
+        },
+        {
+          "name": "omit_preserves",
+          "pass": true
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_140",
+          "pass": true
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": true
+        },
+        {
+          "name": "sanitize_cap",
+          "pass": true
+        }
+      ],
+      "code_hash": "f063bc4d"
+    },
+    {
+      "condition": "T3_heuristic_check_G",
+      "task": "bookmark_note",
+      "prompt_tokens": 285,
+      "output_tokens": 202,
+      "passed": 0,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": null,
+      "checks": [
+        {
+          "name": "create_trim",
+          "pass": false
+        },
+        {
+          "name": "omit_preserves",
+          "pass": false
+        },
+        {
+          "name": "clear_no_own_prop",
+          "pass": false
+        },
+        {
+          "name": "cap_200",
+          "pass": false
+        },
+        {
+          "name": "sanitize_malformed",
+          "pass": false
+        },
+        {
+          "name": "sanitize_blank",
+          "pass": false
+        }
+      ],
+      "code_hash": "39bba0ce"
+    },
+    {
+      "condition": "T3_heuristic_check_G",
+      "task": "task_memo",
+      "prompt_tokens": 285,
+      "output_tokens": 271,
+      "passed": 0,
+      "total": 6,
+      "full_pass": false,
+      "eval_error": "raw.memo.trim is not a function",
+      "checks": [],
+      "code_hash": "28e7ff43"
+    }
+  ],
+  "summary": [
+    {
+      "condition": "T0_none",
+      "description": "No memory",
+      "tasks_solved": 0,
+      "tasks_total": 3,
+      "checks_passed": 11,
+      "checks_total": 18,
+      "total_prompt_tokens": 645
+    },
+    {
+      "condition": "T1_underspecified",
+      "description": "Underspecified heuristic (preserve omitted metadata only)",
+      "tasks_solved": 0,
+      "tasks_total": 3,
+      "checks_passed": 8,
+      "checks_total": 18,
+      "total_prompt_tokens": 744
+    },
+    {
+      "condition": "T2_transferable_F",
+      "description": "Transferable heuristic F (separate omitted / blank clear / non-empty; avoid truthiness)",
+      "tasks_solved": 0,
+      "tasks_total": 3,
+      "checks_passed": 13,
+      "checks_total": 18,
+      "total_prompt_tokens": 852
+    },
+    {
+      "condition": "T3_heuristic_check_G",
+      "description": "Transferable heuristic G with 4-case verification checklist",
+      "tasks_solved": 0,
+      "tasks_total": 3,
+      "checks_passed": 5,
+      "checks_total": 18,
+      "total_prompt_tokens": 894
+    }
+  ]
+}

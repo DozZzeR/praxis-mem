@@ -5,6 +5,8 @@ Branch: `retrieval-v2`
 Generator: `experiments/retrieval-replay.js` (`p1-retrieval-replay-v1`, `seed=20261215`, `limit=5`, `token_budget=256`)  
 Raw artifacts: [experiments/p1-retrieval-results.json](../experiments/p1-retrieval-results.json), [experiments/p1-retrieval-results.csv](../experiments/p1-retrieval-results.csv)
 
+> **Update (P1.6–P1.7 follow-up):** Harness audit, canary/MCP agency diagnostics, short-ref (`C1..Cn`) optimization, and causal intervention results that **revise the single-note Qwen hypothesis below** are documented in [P1_6_HARNESS_AUDIT.md](P1_6_HARNESS_AUDIT.md), [P1_6_MCP_AGENCY_RESULTS.md](P1_6_MCP_AGENCY_RESULTS.md), and [P1_7_EXPERIENCE_QUALITY_AND_ROADMAP.md](P1_7_EXPERIENCE_QUALITY_AND_ROADMAP.md).
+
 ## 1. Non-LLM Multi-Scale Retrieval Replay (Held-out Split, 20 Queries)
 
 All modes were evaluated on the exact same SQLite snapshot, identical indexed content, and identical 256-token budget (conservative heuristic). The query set is split into 20 dev and 20 held-out queries covering exact match, vocabulary mismatch, misclassified claims, RU/EN bilingual queries, v1/v2 version drift, unknown context, adversarial inactive/refuted/contested/retired/paused/wrong-DB distractors, and no-answer queries.
