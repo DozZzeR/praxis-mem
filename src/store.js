@@ -1,10 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { schemas } from './schema.js';
 import { applicability, summarize } from './evidence.js';
 import { TopicIndex } from './topics.js';
+import { TOKEN_ESTIMATOR, deduplicateItems, estimateTokens, projectBatch, projectCompact } from './projection.js';
 
 const ddl = `
   CREATE TABLE IF NOT EXISTS episode (
@@ -47,12 +49,19 @@ export function defaultPath() {
 }
 
 export class Store {
-  constructor(path = defaultPath()) {
+  constructor(path = defaultPath(), options = {}) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
     this.topics = new TopicIndex(this.db);
+    this.traceSink = options.traceSink ?? (process.env.TRIALMEM_TRACE_FILE
+      ? event => {
+        const file = process.env.TRIALMEM_TRACE_FILE;
+        mkdirSync(dirname(file), { recursive: true });
+        appendFileSync(file, JSON.stringify(event) + '\n', 'utf8');
+      }
+      : null);
   }
   close() { this.db.close(); }
   // Admin scope operations (not exposed via MCP tools directly)
@@ -77,6 +86,7 @@ export class Store {
     return this.transaction(() => {
       if (tool === 'inspect') return this.inspect(args.claim_id, args.version);
       if (tool === 'recall') return this.recall(args);
+      if (tool === 'recall_batch') return this.recallBatch(args);
       if (tool === 'get_profile') return this.profile(args);
       if (tool === 'list_scopes') return this.topics.listScopes(args);
       if (tool === 'search_scopes') return this.topics.searchScopes(args);
@@ -278,11 +288,15 @@ export class Store {
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
-  recall({agent_id,query,present,absent,limit,budget_chars,topic_ids,include_descendants = true}) {
+  _retrieveLiteCandidates({ agent_id, query, present, absent, topic_ids, include_descendants = true }) {
+    const t0 = performance.now();
     const scopeFilter = this.topics.resolveFilterScopeIds(topic_ids, include_descendants);
     const terms = new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const candidates = [];
-    if (!terms.size) return { items: [] };
+    const excluded = [];
+    if (!terms.size) {
+      return { candidates, excluded, timings: { fts: 0, filter: 0 } };
+    }
     const match = [...terms].map(word => '"' + word + '"').join(' OR ');
     const scopeClause = scopeFilter
       ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${scopeFilter.map(() => '?').join(',')}))`
@@ -291,29 +305,197 @@ export class Store {
     const rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
       ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
       AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-      AND v.status IN ('candidate','supported','adopted')${scopeClause}`).iterate(...params);
+      AND v.status IN ('candidate','supported','adopted')${scopeClause}`).all(...params);
+    const tFts = performance.now();
     for (const row of rows) {
       const body = JSON.parse(row.body);
-      const decision = body.kind === 'practice' ? this.practiceChoice(row.id,row.rev) : null;
-      if (decision === 'paused' || decision === 'retired') continue;
-      const fit = applicability(body,{present,absent});
-      if (fit === 'outside') continue;
+      const decision = body.kind === 'practice' ? this.practiceChoice(row.id, row.rev) : null;
+      if (decision === 'paused' || decision === 'retired') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'inactive_practice' });
+        continue;
+      }
+      const fit = applicability(body, { present, absent });
+      if (fit === 'outside') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
+        continue;
+      }
       const words = new Set([body.statement, ...body.required].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
       const score = [...terms].filter(w => words.has(w)).length;
-      if (!score) continue;
-      candidates.push({ claim_id: row.id, version: row.rev, status: row.status, ...body,
-        applicability: fit, practice_decision:decision, score });
+      if (!score) {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'no_term_overlap' });
+        continue;
+      }
+      candidates.push({
+        claim_id: row.id,
+        version: row.rev,
+        status: row.status,
+        ...body,
+        applicability: fit,
+        practice_decision: decision,
+        score,
+      });
     }
-    candidates.sort((a,b) => a.applicability.localeCompare(b.applicability) || b.score-a.score || a.claim_id.localeCompare(b.claim_id));
+    const deduped = deduplicateItems(candidates);
+    deduped.sort((a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id));
+    const tFilter = performance.now();
+    return {
+      candidates: deduped,
+      excluded,
+      timings: {
+        fts: Number((tFts - t0).toFixed(3)),
+        filter: Number((tFilter - tFts).toFixed(3)),
+      },
+    };
+  }
+  _enrichItem(c) {
+    const basis = this.db.prepare(`SELECT e.polarity,p.origin,count(DISTINCT p.root) AS roots
+      FROM evidence e JOIN episode p ON p.id=e.episode
+      WHERE e.id=? AND e.rev=? GROUP BY e.polarity,p.origin ORDER BY e.polarity,p.origin`).all(c.claim_id, c.version);
+    return { ...c, basis, support: summarize(this.links(c.claim_id, c.version)) };
+  }
+  _emitTrace(event) {
+    if (this.traceSink) this.traceSink(event);
+  }
+  recall({
+    agent_id,
+    query,
+    present,
+    absent,
+    limit,
+    budget_chars,
+    topic_ids,
+    include_descendants = true,
+    format = 'full',
+    token_budget,
+    include_scope_hints = false,
+  }) {
+    const tStart = performance.now();
+    const { candidates, excluded, timings } = this._retrieveLiteCandidates({
+      agent_id,
+      query,
+      present,
+      absent,
+      topic_ids,
+      include_descendants,
+    });
+    const tProjStart = performance.now();
+    if (format === 'compact') {
+      const scope_hints = include_scope_hints ? this.topics.searchScopes({ query, limit: 3, agent_id }).items : [];
+      const projected = projectCompact(candidates, { token_budget, budget_chars, limit, scope_hints });
+      const tEnd = performance.now();
+      this._emitTrace({
+        recall_id: randomUUID(),
+        timestamp: new Date().toISOString(),
+        mode: 'lite',
+        format: 'compact',
+        query,
+        present,
+        absent,
+        topic_ids: topic_ids ?? null,
+        candidate_count: candidates.length,
+        excluded,
+        selected: projected.included,
+        omitted_for_budget: projected.omitted_for_budget,
+        budget: { token_budget: token_budget ?? null, budget_chars },
+        response_chars: projected.response_chars,
+        token_estimate: projected.token_estimate,
+        token_estimator: TOKEN_ESTIMATOR,
+        usage: null,
+        timings_ms: {
+          ...timings,
+          project: Number((tEnd - tProjStart).toFixed(3)),
+          total: Number((tEnd - tStart).toFixed(3)),
+        },
+        serialized_response: projected.text,
+      });
+      return projected;
+    }
+
     const items = [];
+    let omittedForBudget = 0;
     for (const c of candidates) {
-      const basis = this.db.prepare(`SELECT e.polarity,p.origin,count(DISTINCT p.root) AS roots
-        FROM evidence e JOIN episode p ON p.id=e.episode
-        WHERE e.id=? AND e.rev=? GROUP BY e.polarity,p.origin ORDER BY e.polarity,p.origin`).all(c.claim_id,c.version);
-      const item = {...c,basis,support:summarize(this.links(c.claim_id,c.version))};
-      if (JSON.stringify([...items,item]).length <= budget_chars) items.push(item);
+      const item = this._enrichItem(c);
+      const serialized = JSON.stringify([...items, item]);
+      const fitsChars = serialized.length <= budget_chars;
+      const fitsTok = token_budget === undefined || estimateTokens(serialized) <= token_budget;
+      if (fitsChars && fitsTok) items.push(item);
+      else omittedForBudget++;
       if (items.length === limit) break;
     }
+    const tEnd = performance.now();
+    const serializedFull = JSON.stringify({ items });
+    this._emitTrace({
+      recall_id: randomUUID(),
+      timestamp: new Date().toISOString(),
+      mode: 'lite',
+      format: 'full',
+      query,
+      present,
+      absent,
+      topic_ids: topic_ids ?? null,
+      candidate_count: candidates.length,
+      excluded,
+      selected: items.map(i => ({ claim_id: i.claim_id, version: i.version, status: i.status, applicability: i.applicability })),
+      omitted_for_budget: omittedForBudget,
+      budget: { token_budget: token_budget ?? null, budget_chars },
+      response_chars: serializedFull.length,
+      token_estimate: estimateTokens(serializedFull),
+      token_estimator: TOKEN_ESTIMATOR,
+      usage: null,
+      timings_ms: {
+        ...timings,
+        project: Number((tEnd - tProjStart).toFixed(3)),
+        total: Number((tEnd - tStart).toFixed(3)),
+      },
+      serialized_response: serializedFull,
+    });
     return { items };
+  }
+  recallBatch({ agent_id, cases, format = 'compact', token_budget, budget_chars = 8000 }) {
+    const tStart = performance.now();
+    const perCase = cases.map(c => {
+      const { candidates } = this._retrieveLiteCandidates({
+        agent_id,
+        query: c.query,
+        present: c.present,
+        absent: c.absent,
+        topic_ids: c.topic_ids,
+        include_descendants: c.include_descendants,
+      });
+      return { case_id: c.case_id, items: candidates.slice(0, c.limit) };
+    });
+    if (format === 'compact') {
+      const result = projectBatch(perCase, { token_budget, budget_chars });
+      this._emitTrace({
+        recall_id: randomUUID(),
+        timestamp: new Date().toISOString(),
+        mode: 'lite_batch',
+        format: 'compact_batch',
+        case_count: cases.length,
+        unique_claims: result.unique_claims,
+        selected: result.included,
+        omitted_for_budget: result.omitted_for_budget,
+        budget: { token_budget: token_budget ?? null, budget_chars },
+        response_chars: result.response_chars,
+        token_estimate: result.token_estimate,
+        token_estimator: TOKEN_ESTIMATOR,
+        usage: null,
+        timings_ms: { total: Number((performance.now() - tStart).toFixed(3)) },
+        serialized_response: result.text,
+      });
+      return result;
+    }
+    const notes = {};
+    const mappedCases = [];
+    for (const entry of perCase) {
+      const refs = [];
+      for (const c of entry.items) {
+        const key = `${c.claim_id}:v${c.version}`;
+        if (!notes[key]) notes[key] = this._enrichItem(c);
+        if (!refs.includes(key)) refs.push(key);
+      }
+      mappedCases.push({ case_id: entry.case_id, refs });
+    }
+    return { format: 'full_batch', notes, cases: mappedCases };
   }
 }

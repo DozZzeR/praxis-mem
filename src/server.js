@@ -11,7 +11,8 @@ const descriptions = {
   add_evidence: 'Append scoped evidence to the current claim snapshot. Supply an episode ID or a new agent observation, its context, polarity and reason. Earlier evidence is retained. An applicable counterexample contests the claim.',
   commit_experience: 'Atomically record an agent-reported episode, candidate claim or practice, or application. Reference the bundled episode as $new in evidence. Reuse key on retry.',
   propose_revision: 'Append an immutable revision based on new evidence. Supply the complete replacement claim and its evidence. Use expected_revision from inspect.',
-  recall: 'Search by words, optionally filtered by topic_ids. Supply known present and absent applicability scopes. Unknown applicability is advisory. Budget is measured in JSON characters of items.',
+  recall: 'Search by words, optionally filtered by topic_ids. Supply known present and absent applicability scopes. Supports format="full" (JSON) or format="compact" (plain bullets under token_budget).',
+  recall_batch: 'Recall for multiple cases with deduplication across cases by (claim_id, version) under a shared budget.',
   inspect: 'Read an exact version, its evidence, recorded roots, topics, applications and revision history.',
   review_queue: 'List current candidate and contested claims for review.',
   list_scopes: 'List root topic scopes or direct children of parent_id with active claim counts and cursor pagination. Does not dump claims.',
@@ -29,6 +30,9 @@ server.setRequestHandler(CallToolRequestSchema, ({ params }) => {
   try {
     if (!Object.hasOwn(schemas, params.name)) throw Error('unknown_tool');
     const data = store.call(params.name, params.arguments ?? {});
+    if ((params.name === 'recall' || params.name === 'recall_batch') && (data.format === 'compact' || data.format === 'compact_batch')) {
+      return { content: [{ type: 'text', text: data.text }] };
+    }
     return { content: [{ type: 'text', text: JSON.stringify(data) }] };
   } catch (error) {
     return { isError: true, content: [{ type: 'text', text: error.message }] };
