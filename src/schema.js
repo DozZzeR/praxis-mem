@@ -52,6 +52,7 @@ export const schemas = {
     agent_id:id.optional(),
     query: short, present: tags, absent: tags,
     topic_ids: z.array(id).max(20).optional(),
+    topic_hints: z.array(id).max(20).optional(),
     include_descendants: z.boolean().default(true),
     format: z.enum(['full', 'compact']).default('full'),
     token_budget: z.number().int().min(16).max(4096).optional(),

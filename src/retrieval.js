@@ -1,0 +1,403 @@
+import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import { applicability } from './evidence.js';
+import { buildFtsQuery, extractTokens } from './topics.js';
+import { TOKEN_ESTIMATOR, estimateTokens, projectCompact } from './projection.js';
+
+const STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'when', 'what', 'how', 'are', 'was', 'were',
+  'not', 'but', 'can', 'use', 'using', 'into', 'about', 'only', 'also', 'some', 'more', 'than', 'then',
+  'как', 'для', 'что', 'это', 'при', 'или', 'если', 'без', 'под', 'над', 'про', 'все', 'его', 'она', 'они', 'еще',
+]);
+
+export function significantTokens(text) {
+  return extractTokens(text).filter(t => t.length >= 2 && !STOPWORDS.has(t));
+}
+
+export class HybridRetriever {
+  constructor(store, provider = null, config = {}) {
+    this.store = store;
+    this.provider = provider;
+    this.config = {
+      rrfK: config.rrfK ?? 60,
+      scopeTopK: config.scopeTopK ?? 4,
+      channelTopK: config.channelTopK ?? 30,
+      scopedClaimCap: config.scopedClaimCap ?? 25,
+      topicBoost: config.topicBoost ?? 0.006,
+      useLexicalClaims: config.useLexicalClaims ?? true,
+      useSemanticClaims: config.useSemanticClaims ?? true,
+      useScopeRouting: config.useScopeRouting ?? true,
+      useDirectGlobalFallback: config.useDirectGlobalFallback ?? true,
+      useBm25Lexical: config.useBm25Lexical ?? true,
+    };
+  }
+
+  _lexicalClaimSearch(query, { allowedScopeIds = null, limit = 30, agentId = null } = {}) {
+    const terms = significantTokens(query);
+    if (!terms.length) return [];
+    const match = buildFtsQuery(terms.join(' '), { prefix: false });
+    if (!match) return [];
+    const scopeClause = allowedScopeIds
+      ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${allowedScopeIds.map(() => '?').join(',')}))`
+      : '';
+    const params = allowedScopeIds ? [match, agentId ?? null, ...allowedScopeIds, limit] : [match, agentId ?? null, limit];
+    const rows = this.store.db.prepare(`
+      SELECT v.id, v.rev, bm25(claim_search) AS bm25_rank
+      FROM claim_search s
+      JOIN current_claim v ON v.id = s.id AND v.rev = s.rev
+      LEFT JOIN practice_owner o ON o.id = v.id
+      WHERE claim_search MATCH ?
+        AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+        AND v.status IN ('candidate','supported','adopted')${scopeClause}
+      ORDER BY bm25_rank ASC, v.id ASC
+      LIMIT ?
+    `).all(...params);
+    return rows.map((r, i) => ({
+      id: r.id,
+      revision: r.rev,
+      rank: i + 1,
+      score: Number((-r.bm25_rank).toFixed(4)),
+      channel: 'fts_claim',
+    }));
+  }
+
+  _gatherClaimsFromScopes(scopeIds, { allowedScopeIds = null, limit = 25, agentId = null } = {}) {
+    if (!scopeIds.length) return [];
+    let targetIds = this.store.topics.getDescendantIds(scopeIds);
+    if (allowedScopeIds) {
+      const allowedSet = new Set(allowedScopeIds);
+      targetIds = targetIds.filter(id => allowedSet.has(id));
+    }
+    if (!targetIds.length) return [];
+    const placeholders = targetIds.map(() => '?').join(',');
+    const rows = this.store.db.prepare(`
+      SELECT DISTINCT v.id, v.rev, v.status
+      FROM claim_topics ct
+      JOIN current_claim v ON v.id = ct.claim_id
+      LEFT JOIN practice_owner o ON o.id = v.id
+      WHERE ct.scope_id IN (${placeholders})
+        AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+        AND v.status IN ('candidate','supported','adopted')
+      ORDER BY CASE v.status WHEN 'supported' THEN 0 WHEN 'adopted' THEN 1 ELSE 2 END, v.id ASC
+      LIMIT ?
+    `).all(...targetIds, agentId ?? null, limit);
+    return rows.map((r, i) => ({
+      id: r.id,
+      revision: r.rev,
+      rank: i + 1,
+      channel: 'scope_gather',
+    }));
+  }
+
+  async searchScopes({ query, limit = 10, agent_id = null } = {}, overrides = {}) {
+    const cfg = { ...this.config, ...overrides };
+    const cleanTerms = significantTokens(query);
+    const ftsQuery = cleanTerms.join(' ');
+    const ftsRes = ftsQuery ? this.store.topics.searchScopes({ query: ftsQuery, limit, agent_id }).items : [];
+    const fused = new Map();
+    const addScore = (scopeId, channel, rank, score) => {
+      const entry = fused.get(scopeId) || { id: scopeId, rrf: 0, channels: [] };
+      entry.rrf += 1 / (cfg.rrfK + rank);
+      entry.channels.push({ channel, rank, score });
+      fused.set(scopeId, entry);
+    };
+    for (const item of ftsRes) addScore(item.id, 'fts_scope', item.rank, item.score);
+
+    let degraded = false;
+    let semanticError = null;
+    if (this.provider && cfg.useSemanticClaims) {
+      const sem = await this.provider.search(query, { kind: 'scope', limit });
+      if (sem.degraded) {
+        degraded = true;
+        semanticError = sem.error || 'provider_degraded';
+      } else {
+        const { valid } = this.store.indexSync.validateHits(sem.hits);
+        valid.forEach((h, idx) => addScore(h.id, 'semantic_scope', idx + 1, h.score));
+      }
+    }
+
+    const ranked = [...fused.values()].sort((a, b) => b.rrf - a.rrf || a.id.localeCompare(b.id)).slice(0, limit);
+    const items = ranked.map((r, idx) => {
+      const desc = this.store.topics.describeScope({ scope_id: r.id, include_children: false, include_summary: false, agent_id });
+      return {
+        id: desc.id,
+        path: desc.path,
+        display_name: desc.display_name,
+        description: desc.description,
+        aliases: desc.aliases,
+        claim_count: desc.claim_count,
+        rank: idx + 1,
+        score: Number(r.rrf.toFixed(6)),
+        provider: r.channels.map(c => c.channel).join('+'),
+      };
+    });
+    return { items, degraded, semantic_error: semanticError };
+  }
+
+  async recall(input, overrides = {}) {
+    const cfg = { ...this.config, ...overrides };
+    const {
+      agent_id = null,
+      query,
+      present = [],
+      absent = [],
+      topic_ids,
+      topic_hints,
+      include_descendants = true,
+      format = 'full',
+      token_budget,
+      include_scope_hints = false,
+      limit = 5,
+      budget_chars = 4000,
+    } = input;
+
+    const tStart = performance.now();
+    // 1. Validate explicit hard filter & soft hint scope IDs against SQLite
+    const allowedScopeIds = this.store.topics.resolveFilterScopeIds(topic_ids, include_descendants);
+    const allowedScopeSet = allowedScopeIds ? new Set(allowedScopeIds) : null;
+    const explicitHintScopeIds = topic_hints?.length
+      ? this.store.topics.resolveFilterScopeIds(topic_hints, include_descendants)
+      : [];
+
+    // 2. Scope discovery (lexical + optional semantic)
+    const tScopeStart = performance.now();
+    let discoveredScopes = [];
+    let degraded = false;
+    let semanticError = null;
+    if (cfg.useScopeRouting && !allowedScopeIds) {
+      const scopeSearch = await this.searchScopes({ query, limit: cfg.scopeTopK, agent_id }, cfg);
+      discoveredScopes = scopeSearch.items;
+      if (scopeSearch.degraded) {
+        degraded = true;
+        semanticError = scopeSearch.semantic_error;
+      }
+    }
+    const tScopeEnd = performance.now();
+
+    // 3. Direct lexical claim channel
+    const tLexStart = performance.now();
+    const lexicalHits = (cfg.useLexicalClaims && (cfg.useDirectGlobalFallback || allowedScopeIds))
+      ? this._lexicalClaimSearch(query, { allowedScopeIds, limit: cfg.channelTopK, agentId: agent_id })
+      : [];
+    const tLexEnd = performance.now();
+
+    // 4. Direct semantic claim channel (with mandatory SQLite stale & authority gating!)
+    const tSemStart = performance.now();
+    let semanticHits = [];
+    let staleRejected = [];
+    if (this.provider && cfg.useSemanticClaims && (cfg.useDirectGlobalFallback || allowedScopeIds)) {
+      const sem = await this.provider.search(query, { kind: 'claim', limit: cfg.channelTopK });
+      if (sem.degraded) {
+        degraded = true;
+        semanticError = sem.error || semanticError;
+      } else {
+        const validated = this.store.indexSync.validateHits(sem.hits);
+        staleRejected = validated.rejected;
+        semanticHits = validated.valid.map((h, i) => ({
+          id: h.id,
+          revision: h.revision,
+          rank: i + 1,
+          score: h.score,
+          channel: 'semantic_claim',
+        }));
+      }
+    }
+    const tSemEnd = performance.now();
+
+    // 5. Gather claim candidates from likely/hinted/explicit scopes
+    const tGatherStart = performance.now();
+    const routedScopeSeeds = [
+      ...(allowedScopeIds ? topic_ids : []),
+      ...explicitHintScopeIds,
+      ...discoveredScopes.map(s => s.id),
+    ];
+    const routedScopeExpanded = routedScopeSeeds.length
+      ? new Set(this.store.topics.getDescendantIds(routedScopeSeeds))
+      : new Set();
+
+    let scopedGathered = [];
+    if (cfg.useScopeRouting && routedScopeSeeds.length) {
+      // If caller passed explicit topic_ids without lexical/semantic hits, or auto scopes matched
+      scopedGathered = this._gatherClaimsFromScopes(routedScopeSeeds, {
+        allowedScopeIds,
+        limit: cfg.scopedClaimCap,
+        agentId: agent_id,
+      });
+    }
+    const tGatherEnd = performance.now();
+
+    // 6. Combine candidates by stable claim_id using RRF (transparent, scale-independent)
+    const candidateScores = new Map(); // claim_id -> { rrf, channels, topicMatched }
+    const addCandidate = (claimId, channel, rank, weight = 1.0) => {
+      const entry = candidateScores.get(claimId) || { rrf: 0, channels: [], topicMatched: false };
+      entry.rrf += weight * (1 / (cfg.rrfK + rank));
+      entry.channels.push({ channel, rank });
+      candidateScores.set(claimId, entry);
+    };
+
+    for (const h of lexicalHits) addCandidate(h.id, h.channel, h.rank, 1.0);
+    for (const h of semanticHits) addCandidate(h.id, h.channel, h.rank, 1.0);
+    for (const h of scopedGathered) addCandidate(h.id, h.channel, h.rank, 0.65);
+
+    // 7. Hard filter against SQLite authority (status, ownership, practice lifecycle, applicability, hard topic_ids)
+    const tFilterStart = performance.now();
+    const surviving = [];
+    const excluded = staleRejected.map(r => ({ claim_id: r.id, version: r.revision, reason: `semantic_${r.reason}` }));
+
+    const stmtClaim = this.store.db.prepare('SELECT * FROM current_claim WHERE id=?');
+    const stmtOwner = this.store.db.prepare('SELECT agent FROM practice_owner WHERE id=?');
+    const stmtTopics = this.store.db.prepare('SELECT scope_id FROM claim_topics WHERE claim_id=?');
+
+    for (const [claimId, meta] of candidateScores.entries()) {
+      const row = stmtClaim.get(claimId);
+      if (!row) {
+        excluded.push({ claim_id: claimId, version: null, reason: 'missing_in_sqlite' });
+        continue;
+      }
+      if (!['candidate', 'supported', 'adopted'].includes(row.status)) {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: `inactive_status:${row.status}` });
+        continue;
+      }
+      const body = JSON.parse(row.body);
+      if (body.kind === 'practice') {
+        const owner = stmtOwner.get(row.id);
+        if (owner && owner.agent !== (agent_id ?? null)) {
+          excluded.push({ claim_id: row.id, version: row.rev, reason: 'agent_owner_mismatch' });
+          continue;
+        }
+      }
+      const decision = body.kind === 'practice' ? this.store.practiceChoice(row.id, row.rev) : null;
+      if (decision === 'paused' || decision === 'retired') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'inactive_practice' });
+        continue;
+      }
+      const claimScopeIds = stmtTopics.all(row.id).map(r => r.scope_id);
+      // Enforce explicit topic_ids hard filter strictly (semantic channel cannot bypass!)
+      if (allowedScopeSet && !claimScopeIds.some(sid => allowedScopeSet.has(sid))) {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_explicit_topic_filter' });
+        continue;
+      }
+      const fit = applicability(body, { present, absent });
+      if (fit === 'outside') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
+        continue;
+      }
+
+      const topicMatch = routedScopeExpanded.size > 0 && claimScopeIds.some(sid => routedScopeExpanded.has(sid));
+      const finalScore = Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));
+      surviving.push({
+        claim_id: row.id,
+        version: row.rev,
+        status: row.status,
+        ...body,
+        applicability: fit,
+        practice_decision: decision,
+        score: finalScore,
+        channels: meta.channels.map(c => c.channel),
+      });
+    }
+
+    // Sort: applicable before unknown, then fused score desc, deterministic tie-break by claim_id
+    surviving.sort((a, b) =>
+      a.applicability.localeCompare(b.applicability) ||
+      b.score - a.score ||
+      a.claim_id.localeCompare(b.claim_id),
+    );
+    const tFilterEnd = performance.now();
+
+    // 8. Project under budget & emit trace
+    const tProjStart = performance.now();
+    const mode = this.provider ? (degraded ? 'hybrid_degraded_lite' : 'hybrid') : 'lite_routed';
+
+    if (format === 'compact') {
+      const scope_hints = include_scope_hints
+        ? (discoveredScopes.length ? discoveredScopes.slice(0, 3) : this.store.topics.searchScopes({ query, limit: 3, agent_id }).items)
+        : [];
+      const projected = projectCompact(surviving, { token_budget, budget_chars, limit, scope_hints });
+      const tEnd = performance.now();
+      this.store._emitTrace({
+        recall_id: randomUUID(),
+        timestamp: new Date().toISOString(),
+        mode,
+        degraded,
+        semantic_error: semanticError,
+        format: 'compact',
+        query,
+        present,
+        absent,
+        topic_ids: topic_ids ?? null,
+        topic_hints: topic_hints ?? null,
+        discovered_scopes: discoveredScopes.map(s => ({ id: s.id, path: s.path, score: s.score })),
+        candidate_count: surviving.length,
+        excluded,
+        selected: projected.included,
+        omitted_for_budget: projected.omitted_for_budget,
+        budget: { token_budget: token_budget ?? null, budget_chars },
+        response_chars: projected.response_chars,
+        token_estimate: projected.token_estimate,
+        token_estimator: TOKEN_ESTIMATOR,
+        usage: null,
+        timings_ms: {
+          scope_search: Number((tScopeEnd - tScopeStart).toFixed(3)),
+          fts_claim: Number((tLexEnd - tLexStart).toFixed(3)),
+          semantic_claim: Number((tSemEnd - tSemStart).toFixed(3)),
+          scope_gather: Number((tGatherEnd - tGatherStart).toFixed(3)),
+          filter_rank: Number((tFilterEnd - tFilterStart).toFixed(3)),
+          project: Number((tEnd - tProjStart).toFixed(3)),
+          total: Number((tEnd - tStart).toFixed(3)),
+        },
+        serialized_response: projected.text,
+      });
+      return { ...projected, degraded, mode };
+    }
+
+    const items = [];
+    let omittedForBudget = 0;
+    for (const c of surviving) {
+      const { channels, ...rest } = c;
+      const item = this.store._enrichItem(rest);
+      const serialized = JSON.stringify([...items, item]);
+      const fitsChars = serialized.length <= budget_chars;
+      const fitsTok = token_budget === undefined || estimateTokens(serialized) <= token_budget;
+      if (fitsChars && fitsTok) items.push(item);
+      else omittedForBudget++;
+      if (items.length === limit) break;
+    }
+    const tEnd = performance.now();
+    const serializedFull = JSON.stringify({ items });
+    this.store._emitTrace({
+      recall_id: randomUUID(),
+      timestamp: new Date().toISOString(),
+      mode,
+      degraded,
+      semantic_error: semanticError,
+      format: 'full',
+      query,
+      present,
+      absent,
+      topic_ids: topic_ids ?? null,
+      topic_hints: topic_hints ?? null,
+      discovered_scopes: discoveredScopes.map(s => ({ id: s.id, path: s.path, score: s.score })),
+      candidate_count: surviving.length,
+      excluded,
+      selected: items.map(i => ({ claim_id: i.claim_id, version: i.version, status: i.status, applicability: i.applicability })),
+      omitted_for_budget: omittedForBudget,
+      budget: { token_budget: token_budget ?? null, budget_chars },
+      response_chars: serializedFull.length,
+      token_estimate: estimateTokens(serializedFull),
+      token_estimator: TOKEN_ESTIMATOR,
+      usage: null,
+      timings_ms: {
+        scope_search: Number((tScopeEnd - tScopeStart).toFixed(3)),
+        fts_claim: Number((tLexEnd - tLexStart).toFixed(3)),
+        semantic_claim: Number((tSemEnd - tSemStart).toFixed(3)),
+        scope_gather: Number((tGatherEnd - tGatherStart).toFixed(3)),
+        filter_rank: Number((tFilterEnd - tFilterStart).toFixed(3)),
+        project: Number((tEnd - tProjStart).toFixed(3)),
+        total: Number((tEnd - tStart).toFixed(3)),
+      },
+      serialized_response: serializedFull,
+    });
+    return { items };
+  }
+}
