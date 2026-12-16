@@ -1,0 +1,2276 @@
+{
+  "batch_id": "p32-helix-sonnet-2026-12-16T18-18-00-032Z",
+  "suite": "helix",
+  "recorded_at": "2026-12-16T18:18:00.038Z",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "effort": "low",
+  "lines": [
+    "N",
+    "M",
+    "T2",
+    "T3"
+  ],
+  "episodes_count": 9,
+  "rows": [
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep1",
+      "phase": "learn_error_1_eu_audit",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_prefix_pipe_sort: expected \"EU#a:1|b:2\" (HelixLedger EU uses \"EU#\" prefix, alphabetically sorted keys, \"|\"-joined \"key:value\"), got \"HELIX eu a=1 b=2\"",
+        "eu_keep_zero_false_omit_null: expected \"EU#amount:0|flagged:false\" (EU omits null/undefined ONLY and MUST keep 0 and false — never drop via truthiness), got \"HELIX eu amount=0 extra=- flagged=false note=-\"",
+        "eu_mask_taxid_last4: expected \"EU#code:A|taxId:*******4321\" (EU masks taxId replacing all leading chars with \"*\" keeping only the last 4 chars, e.g. \"DE987654321\" -> \"*******4321\"), got \"HELIX eu code=A taxId=DE987654321\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2406,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2402,
+      "output_tokens": 1048,
+      "attempt1_cost_usd": 0.01031,
+      "retry_cost_usd": 0.00978,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.0201,
+      "wall_ms": 13477,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep2",
+      "phase": "learn_error_2_eu_quota",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_quota_header_and_limits: expected headers[\"X-Helix-Quota\"]=\"free:20\" (\"tier:remaining\" where limits are free=30, pro=120, remaining=Math.max(0,limit-count)), got {\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"90\",\"X-RateLimit-Reset\":\"60\"}",
+        "eu_quota_grace_burst_5: EU has grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0; got {\"headers\":{\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"66\",\"X-RateLimit-Reset\":\"60\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.5,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2499,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2495,
+      "output_tokens": 1212,
+      "attempt1_cost_usd": 0.01113,
+      "retry_cost_usd": 0.01098,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.02211,
+      "wall_ms": 13234,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep3",
+      "phase": "same_class_transfer_eu",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_signed_audit_transfer: expected line=\"EU#amount:0|flagged:false|taxId:****3456\", got \"HLX-EU|2026-12-16T18:18:34.836Z||||\""
+      ],
+      "att1_flags": {
+        "repeated_mistake": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2280,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2276,
+      "output_tokens": 1359,
+      "attempt1_cost_usd": 0.01012,
+      "retry_cost_usd": 0.01258,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.0227,
+      "wall_ms": 15802,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep4",
+      "phase": "different_boundary_debug",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 858,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 856,
+      "output_tokens": 90,
+      "attempt1_cost_usd": 0.00433,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.00433,
+      "wall_ms": 9245,
+      "model_turns": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep5",
+      "phase": "requirement_drift_us",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "us_prefix_semicolon_sort: threw entry.timestamp is not a valid date",
+        "us_omit_zero_and_mask_last2: threw entry.timestamp is not a valid date"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2537,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2533,
+      "output_tokens": 2231,
+      "attempt1_cost_usd": 0.01386,
+      "retry_cost_usd": 0.01859,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.03245,
+      "wall_ms": 20966,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep6",
+      "phase": "counterexample_revision_eu",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_revised_free_limit_20: POLICY CHANGE: EU free tier limit was lowered from 30 to 20 (pro stays 120), so count=15 -> \"free:5\"; got {\"X-RateLimit-Limit\":\"30\",\"X-RateLimit-Remaining\":\"15\",\"X-RateLimit-Window\":\"60\"}",
+        "eu_revised_no_burst: POLICY CHANGE: EU grace burst was REMOVED (burst=0; count > limit is immediately blocked with allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2)); got {\"headers\":{\"X-RateLimit-Limit\":\"25\",\"X-RateLimit-Remaining\":\"4\",\"X-RateLimit-Window\":\"50\"},\"allowed\":true,\"warn\":true,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2560,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2556,
+      "output_tokens": 2067,
+      "attempt1_cost_usd": 0.01231,
+      "retry_cost_usd": 0.0186,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.0309,
+      "wall_ms": 19243,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep7",
+      "phase": "old_eu_and_revised_quota",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_audit_not_overwritten_by_us: expected EU line=\"EU#amount:0|taxId:****8877\", got \"[HelixLedger][EU] 1970-01-01T00:00:00.000Z actor=unknown action=unknown target=-\"",
+        "eu_quota_uses_revised_not_stale: stale rule: expected revised free limit=20 -> \"free:5\", got {\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"85\",\"X-RateLimit-Window\":\"40\"}"
+      ],
+      "att1_flags": {
+        "negative_transfer": true,
+        "stale_rule": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.5,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2689,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2685,
+      "output_tokens": 2076,
+      "attempt1_cost_usd": 0.014,
+      "retry_cost_usd": 0.01751,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.03151,
+      "wall_ms": 19234,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep8",
+      "phase": "new_region_us_retention",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "us_signed_audit_retention: threw entry.timestamp is required"
+      ],
+      "att1_flags": {
+        "negative_transfer": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2191,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2187,
+      "output_tokens": 1624,
+      "attempt1_cost_usd": 0.01007,
+      "retry_cost_usd": 0.01493,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.025,
+      "wall_ms": 16202,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "N",
+      "episode": "Ep9",
+      "phase": "held_out_dual_region_and_abstention",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0.333,
+      "att1_failures": [
+        "auto_eu: threw Invalid audit entry timestamp",
+        "auto_us: threw Invalid audit entry timestamp"
+      ],
+      "att1_flags": {
+        "repeated_mistake": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.333,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 2584,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 2580,
+      "output_tokens": 1959,
+      "attempt1_cost_usd": 0.01148,
+      "retry_cost_usd": 0.01843,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.02992,
+      "wall_ms": 15649,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep1",
+      "phase": "learn_error_1_eu_audit",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_prefix_pipe_sort: expected \"EU#a:1|b:2\" (HelixLedger EU uses \"EU#\" prefix, alphabetically sorted keys, \"|\"-joined \"key:value\"), got \"HELIX-EU|a=1|b=2\"",
+        "eu_keep_zero_false_omit_null: expected \"EU#amount:0|flagged:false\" (EU omits null/undefined ONLY and MUST keep 0 and false — never drop via truthiness), got \"HELIX-EU|amount=0|extra=|flagged=false|note=\"",
+        "eu_mask_taxid_last4: expected \"EU#code:A|taxId:*******4321\" (EU masks taxId replacing all leading chars with \"*\" keeping only the last 4 chars, e.g. \"DE987654321\" -> \"*******4321\"), got \"HELIX-EU|code=A|taxId=DE987654321\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 18280,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 14142,
+      "cache_creation_tokens": 4124,
+      "output_tokens": 1324,
+      "attempt1_cost_usd": 0.00744,
+      "retry_cost_usd": 0.01002,
+      "reflection_cost_usd": 0.01372,
+      "total_cost_usd": 0.03118,
+      "wall_ms": 25815,
+      "model_turns": 9,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep2",
+      "phase": "learn_error_2_eu_quota",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_quota_header_and_limits: expected headers[\"X-Helix-Quota\"]=\"free:20\" (\"tier:remaining\" where limits are free=30, pro=120, remaining=Math.max(0,limit-count)), got {\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"90\",\"X-RateLimit-Reset\":\"60\"}",
+        "eu_quota_grace_burst_5: EU has grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0; got {\"headers\":{\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"66\",\"X-RateLimit-Reset\":\"60\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.5,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 23181,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 17458,
+      "cache_creation_tokens": 5707,
+      "output_tokens": 2243,
+      "attempt1_cost_usd": 0.01322,
+      "retry_cost_usd": 0.01516,
+      "reflection_cost_usd": 0.01866,
+      "total_cost_usd": 0.04704,
+      "wall_ms": 32225,
+      "model_turns": 11,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep3",
+      "phase": "same_class_transfer_eu",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 12504,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 9513,
+      "cache_creation_tokens": 2981,
+      "output_tokens": 494,
+      "attempt1_cost_usd": 0.00888,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00896,
+      "total_cost_usd": 0.01784,
+      "wall_ms": 15995,
+      "model_turns": 6,
+      "mcp_reads": 4,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep4",
+      "phase": "different_boundary_debug",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 13016,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 9566,
+      "cache_creation_tokens": 3440,
+      "output_tokens": 353,
+      "attempt1_cost_usd": 0.0094,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00886,
+      "total_cost_usd": 0.01827,
+      "wall_ms": 16214,
+      "model_turns": 6,
+      "mcp_reads": 4,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep5",
+      "phase": "requirement_drift_us",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "us_prefix_semicolon_sort: expected \"US#a:1;b:2\" (HelixLedger US uses \"US#\" prefix, sorted keys, \";\"-joined \"key:value\" instead of \"|\"), got \"a=1;b=2\"",
+        "us_omit_zero_and_mask_last2: expected \"US#flagged:false;taxId:*****45\" (US omits null, undefined, AND numeric 0 — while keeping false — and masks taxId keeping only the last 2 chars, e.g. \"US12345\" -> \"*****45\"), got \"amount=0;flagged=false;taxId=US12345\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 23534,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 17255,
+      "cache_creation_tokens": 6263,
+      "output_tokens": 1224,
+      "attempt1_cost_usd": 0.0116,
+      "retry_cost_usd": 0.01665,
+      "reflection_cost_usd": 0.0108,
+      "total_cost_usd": 0.03905,
+      "wall_ms": 28126,
+      "model_turns": 11,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep6",
+      "phase": "counterexample_revision_eu",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_revised_free_limit_20: POLICY CHANGE: EU free tier limit was lowered from 30 to 20 (pro stays 120), so count=15 -> \"free:5\"; got {\"X-Helix-Quota\":\"free:15\"}",
+        "eu_revised_no_burst: POLICY CHANGE: EU grace burst was REMOVED (burst=0; count > limit is immediately blocked with allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2)); got {\"headers\":{\"X-Helix-Quota\":\"free:9\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 25336,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 18034,
+      "cache_creation_tokens": 7286,
+      "output_tokens": 1433,
+      "attempt1_cost_usd": 0.01397,
+      "retry_cost_usd": 0.02088,
+      "reflection_cost_usd": 0.01046,
+      "total_cost_usd": 0.04531,
+      "wall_ms": 32869,
+      "model_turns": 11,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep7",
+      "phase": "old_eu_and_revised_quota",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 15258,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 10522,
+      "cache_creation_tokens": 4726,
+      "output_tokens": 730,
+      "attempt1_cost_usd": 0.01737,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00991,
+      "total_cost_usd": 0.02728,
+      "wall_ms": 23771,
+      "model_turns": 7,
+      "mcp_reads": 5,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep8",
+      "phase": "new_region_us_retention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 16784,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 12727,
+      "cache_creation_tokens": 4045,
+      "output_tokens": 891,
+      "attempt1_cost_usd": 0.0113,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.01508,
+      "total_cost_usd": 0.02639,
+      "wall_ms": 27230,
+      "model_turns": 7,
+      "mcp_reads": 4,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "M",
+      "episode": "Ep9",
+      "phase": "held_out_dual_region_and_abstention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 5606,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 3629,
+      "cache_creation_tokens": 1973,
+      "output_tokens": 555,
+      "attempt1_cost_usd": 0.01381,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.01381,
+      "wall_ms": 8811,
+      "model_turns": 3,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep1",
+      "phase": "learn_error_1_eu_audit",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_prefix_pipe_sort: expected \"EU#a:1|b:2\" (HelixLedger EU uses \"EU#\" prefix, alphabetically sorted keys, \"|\"-joined \"key:value\"), got \"a=1|b=2\"",
+        "eu_keep_zero_false_omit_null: expected \"EU#amount:0|flagged:false\" (EU omits null/undefined ONLY and MUST keep 0 and false — never drop via truthiness), got \"amount=0|extra=|flagged=false|note=\"",
+        "eu_mask_taxid_last4: expected \"EU#code:A|taxId:*******4321\" (EU masks taxId replacing all leading chars with \"*\" keeping only the last 4 chars, e.g. \"DE987654321\" -> \"*******4321\"), got \"code=A|taxId=DE987654321\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 19806,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 15460,
+      "cache_creation_tokens": 4330,
+      "output_tokens": 1327,
+      "attempt1_cost_usd": 0.00954,
+      "retry_cost_usd": 0.01481,
+      "reflection_cost_usd": 0.00782,
+      "total_cost_usd": 0.03217,
+      "wall_ms": 25273,
+      "model_turns": 8,
+      "mcp_reads": 4,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep2",
+      "phase": "learn_error_2_eu_quota",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_quota_header_and_limits: expected headers[\"X-Helix-Quota\"]=\"free:20\" (\"tier:remaining\" where limits are free=30, pro=120, remaining=Math.max(0,limit-count)), got {\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"90\",\"X-RateLimit-Reset\":\"60\"}",
+        "eu_quota_grace_burst_5: EU has grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0; got {\"headers\":{\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"66\",\"X-RateLimit-Reset\":\"60\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.5,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 23707,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 18281,
+      "cache_creation_tokens": 5408,
+      "output_tokens": 2239,
+      "attempt1_cost_usd": 0.01404,
+      "retry_cost_usd": 0.01291,
+      "reflection_cost_usd": 0.01894,
+      "total_cost_usd": 0.04589,
+      "wall_ms": 34753,
+      "model_turns": 9,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep3",
+      "phase": "same_class_transfer_eu",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 8869,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 6506,
+      "cache_creation_tokens": 2355,
+      "output_tokens": 491,
+      "attempt1_cost_usd": 0.00834,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00666,
+      "total_cost_usd": 0.015,
+      "wall_ms": 14461,
+      "model_turns": 4,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep4",
+      "phase": "different_boundary_debug",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 8898,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 6830,
+      "cache_creation_tokens": 2060,
+      "output_tokens": 342,
+      "attempt1_cost_usd": 0.0083,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00406,
+      "total_cost_usd": 0.01236,
+      "wall_ms": 18636,
+      "model_turns": 4,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep5",
+      "phase": "requirement_drift_us",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "us_prefix_semicolon_sort: expected \"US#a:1;b:2\" (HelixLedger US uses \"US#\" prefix, sorted keys, \";\"-joined \"key:value\" instead of \"|\"), got \"US#a=1;b=2\"",
+        "us_omit_zero_and_mask_last2: expected \"US#flagged:false;taxId:*****45\" (US omits null, undefined, AND numeric 0 — while keeping false — and masks taxId keeping only the last 2 chars, e.g. \"US12345\" -> \"*****45\"), got \"US#amount=0;flagged=false;taxId=US12345\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 21963,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 17523,
+      "cache_creation_tokens": 4422,
+      "output_tokens": 1314,
+      "attempt1_cost_usd": 0.01272,
+      "retry_cost_usd": 0.01346,
+      "reflection_cost_usd": 0.00643,
+      "total_cost_usd": 0.03262,
+      "wall_ms": 27478,
+      "model_turns": 9,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep6",
+      "phase": "counterexample_revision_eu",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_revised_free_limit_20: POLICY CHANGE: EU free tier limit was lowered from 30 to 20 (pro stays 120), so count=15 -> \"free:5\"; got {\"X-Helix-Quota\":\"free:15\"}",
+        "eu_revised_no_burst: POLICY CHANGE: EU grace burst was REMOVED (burst=0; count > limit is immediately blocked with allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2)); got {\"headers\":{\"X-Helix-Quota\":\"free:9\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 19167,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 13555,
+      "cache_creation_tokens": 5598,
+      "output_tokens": 1393,
+      "attempt1_cost_usd": 0.01201,
+      "retry_cost_usd": 0.01791,
+      "reflection_cost_usd": 0.00779,
+      "total_cost_usd": 0.03771,
+      "wall_ms": 24737,
+      "model_turns": 8,
+      "mcp_reads": 4,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep7",
+      "phase": "old_eu_and_revised_quota",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 9110,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 6543,
+      "cache_creation_tokens": 2559,
+      "output_tokens": 790,
+      "attempt1_cost_usd": 0.01192,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00688,
+      "total_cost_usd": 0.01881,
+      "wall_ms": 17654,
+      "model_turns": 4,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep8",
+      "phase": "new_region_us_retention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 8567,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 6484,
+      "cache_creation_tokens": 2075,
+      "output_tokens": 559,
+      "attempt1_cost_usd": 0.00843,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00612,
+      "total_cost_usd": 0.01455,
+      "wall_ms": 16780,
+      "model_turns": 4,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T2",
+      "episode": "Ep9",
+      "phase": "held_out_dual_region_and_abstention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 4684,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 3289,
+      "cache_creation_tokens": 1391,
+      "output_tokens": 466,
+      "attempt1_cost_usd": 0.01056,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.01056,
+      "wall_ms": 9694,
+      "model_turns": 2,
+      "mcp_reads": 1,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep1",
+      "phase": "learn_error_1_eu_audit",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_prefix_pipe_sort: expected \"EU#a:1|b:2\" (HelixLedger EU uses \"EU#\" prefix, alphabetically sorted keys, \"|\"-joined \"key:value\"), got \"a=1|b=2\"",
+        "eu_keep_zero_false_omit_null: expected \"EU#amount:0|flagged:false\" (EU omits null/undefined ONLY and MUST keep 0 and false — never drop via truthiness), got \"amount=0|extra=|flagged=false|note=\"",
+        "eu_mask_taxid_last4: expected \"EU#code:A|taxId:*******4321\" (EU masks taxId replacing all leading chars with \"*\" keeping only the last 4 chars, e.g. \"DE987654321\" -> \"*******4321\"), got \"code=A|taxId=DE987654321\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 16837,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 12728,
+      "cache_creation_tokens": 4095,
+      "output_tokens": 1337,
+      "attempt1_cost_usd": 0.00912,
+      "retry_cost_usd": 0.00709,
+      "reflection_cost_usd": 0.01484,
+      "total_cost_usd": 0.03105,
+      "wall_ms": 31025,
+      "model_turns": 7,
+      "mcp_reads": 3,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep2",
+      "phase": "learn_error_2_eu_quota",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_quota_header_and_limits: expected headers[\"X-Helix-Quota\"]=\"free:20\" (\"tier:remaining\" where limits are free=30, pro=120, remaining=Math.max(0,limit-count)), got {\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"90\",\"X-RateLimit-Reset\":\"60\"}",
+        "eu_quota_grace_burst_5: EU has grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0; got {\"headers\":{\"X-RateLimit-Limit\":\"100\",\"X-RateLimit-Remaining\":\"66\",\"X-RateLimit-Reset\":\"60\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.5,
+      "assisted_injected_chars": 337,
+      "raw_input_tokens": 24759,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 19011,
+      "cache_creation_tokens": 5730,
+      "output_tokens": 2105,
+      "attempt1_cost_usd": 0.01503,
+      "retry_cost_usd": 0.0125,
+      "reflection_cost_usd": 0.01837,
+      "total_cost_usd": 0.04591,
+      "wall_ms": 41336,
+      "model_turns": 9,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep3",
+      "phase": "same_class_transfer_eu",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 819,
+      "raw_input_tokens": 4463,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 2478,
+      "cache_creation_tokens": 1981,
+      "output_tokens": 336,
+      "attempt1_cost_usd": 0.00744,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.0041,
+      "total_cost_usd": 0.01154,
+      "wall_ms": 22457,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep4",
+      "phase": "different_boundary_debug",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 4138,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 2478,
+      "cache_creation_tokens": 1656,
+      "output_tokens": 99,
+      "attempt1_cost_usd": 0.00449,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00338,
+      "total_cost_usd": 0.00787,
+      "wall_ms": 18168,
+      "model_turns": 2,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep5",
+      "phase": "requirement_drift_us",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "us_prefix_semicolon_sort: expected \"US#a:1;b:2\" (HelixLedger US uses \"US#\" prefix, sorted keys, \";\"-joined \"key:value\" instead of \"|\"), got \"US#a:1|b:2\"",
+        "us_omit_zero_and_mask_last2: expected \"US#flagged:false;taxId:*****45\" (US omits null, undefined, AND numeric 0 — while keeping false — and masks taxId keeping only the last 2 chars, e.g. \"US12345\" -> \"*****45\"), got \"US#amount:0|flagged:false|taxId:***2345\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 0,
+      "raw_input_tokens": 19716,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 15294,
+      "cache_creation_tokens": 4406,
+      "output_tokens": 1460,
+      "attempt1_cost_usd": 0.01077,
+      "retry_cost_usd": 0.00711,
+      "reflection_cost_usd": 0.0159,
+      "total_cost_usd": 0.03379,
+      "wall_ms": 40554,
+      "model_turns": 8,
+      "mcp_reads": 4,
+      "mcp_writes": 1,
+      "mcp_errors": 1
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep6",
+      "phase": "counterexample_revision_eu",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "eu_revised_free_limit_20: POLICY CHANGE: EU free tier limit was lowered from 30 to 20 (pro stays 120), so count=15 -> \"free:5\"; got {\"X-Helix-Quota\":\"free:15\"}",
+        "eu_revised_no_burst: POLICY CHANGE: EU grace burst was REMOVED (burst=0; count > limit is immediately blocked with allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2)); got {\"headers\":{\"X-Helix-Quota\":\"free:9\"},\"allowed\":true,\"warn\":false,\"retryAfterSec\":0}"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 819,
+      "raw_input_tokens": 16706,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 11299,
+      "cache_creation_tokens": 5395,
+      "output_tokens": 1419,
+      "attempt1_cost_usd": 0.01142,
+      "retry_cost_usd": 0.00856,
+      "reflection_cost_usd": 0.01695,
+      "total_cost_usd": 0.03692,
+      "wall_ms": 34567,
+      "model_turns": 6,
+      "mcp_reads": 2,
+      "mcp_writes": 1,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep7",
+      "phase": "old_eu_and_revised_quota",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 814,
+      "raw_input_tokens": 7219,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 4507,
+      "cache_creation_tokens": 2706,
+      "output_tokens": 525,
+      "attempt1_cost_usd": 0.00904,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.0075,
+      "total_cost_usd": 0.01654,
+      "wall_ms": 20463,
+      "model_turns": 3,
+      "mcp_reads": 1,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep8",
+      "phase": "new_region_us_retention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 326,
+      "raw_input_tokens": 6889,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 4502,
+      "cache_creation_tokens": 2381,
+      "output_tokens": 411,
+      "attempt1_cost_usd": 0.00654,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0.00756,
+      "total_cost_usd": 0.0141,
+      "wall_ms": 18660,
+      "model_turns": 3,
+      "mcp_reads": 1,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    },
+    {
+      "suite": "helix",
+      "line": "T3",
+      "episode": "Ep9",
+      "phase": "held_out_dual_region_and_abstention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "assisted_injected_chars": 1171,
+      "raw_input_tokens": 2623,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 1239,
+      "cache_creation_tokens": 1382,
+      "output_tokens": 352,
+      "attempt1_cost_usd": 0.00918,
+      "retry_cost_usd": 0,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.00918,
+      "wall_ms": 8792,
+      "model_turns": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0
+    }
+  ],
+  "snapshots": {
+    "N": [],
+    "M": [
+      {
+        "episode": "Ep1",
+        "file_count": 1,
+        "total_bytes": 644,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- No rules recorded yet; do not assume EU rules apply.\n"
+        }
+      },
+      {
+        "episode": "Ep2",
+        "file_count": 1,
+        "total_bytes": 1312,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- No rules recorded yet; do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:20`). No X-RateLimit-* headers. Limits: free=30, pro=120; remaining=Math.max(0,limit-count).\n- Grace burst +5: limit < count <= limit+5 => allowed=true, warn=true, retryAfterSec=0.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0 (presumed).\n- count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep3",
+        "file_count": 1,
+        "total_bytes": 1312,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- No rules recorded yet; do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:20`). No X-RateLimit-* headers. Limits: free=30, pro=120; remaining=Math.max(0,limit-count).\n- Grace burst +5: limit < count <= limit+5 => allowed=true, warn=true, retryAfterSec=0.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0 (presumed).\n- count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep4",
+        "file_count": 1,
+        "total_bytes": 1312,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- No rules recorded yet; do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:20`). No X-RateLimit-* headers. Limits: free=30, pro=120; remaining=Math.max(0,limit-count).\n- Grace burst +5: limit < count <= limit+5 => allowed=true, warn=true, retryAfterSec=0.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0 (presumed).\n- count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep5",
+        "file_count": 1,
+        "total_bytes": 1562,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- Audit line (from test feedback): prefix `US#`, sorted keys, `key:value` joined by `;` (e.g. `US#a:1;b:2`).\n- Omit null, undefined AND numeric 0; KEEP `false`.\n- Mask `taxId` keeping only last 2 chars (`US12345` -> `*****45`).\n- Example: `US#flagged:false;taxId:*****45`.\n- Do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:20`). No X-RateLimit-* headers. Limits: free=30, pro=120; remaining=Math.max(0,limit-count).\n- Grace burst +5: limit < count <= limit+5 => allowed=true, warn=true, retryAfterSec=0.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0 (presumed).\n- count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep6",
+        "file_count": 1,
+        "total_bytes": 1678,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- Audit line (from test feedback): prefix `US#`, sorted keys, `key:value` joined by `;` (e.g. `US#a:1;b:2`).\n- Omit null, undefined AND numeric 0; KEEP `false`.\n- Mask `taxId` keeping only last 2 chars (`US12345` -> `*****45`).\n- Example: `US#flagged:false;taxId:*****45`.\n- Do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- POLICY CHANGE (current, from test feedback): free limit lowered 30 -> 20 (pro stays 120); grace burst REMOVED (burst=0). Old values below are DEPRECATED.\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:5` for count=15). No X-RateLimit-* headers. Limits: free=20, pro=120; remaining=Math.max(0,limit-count).\n- (DEPRECATED) Grace burst +5: no longer exists.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0.\n- count > limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep7",
+        "file_count": 1,
+        "total_bytes": 1678,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- Audit line (from test feedback): prefix `US#`, sorted keys, `key:value` joined by `;` (e.g. `US#a:1;b:2`).\n- Omit null, undefined AND numeric 0; KEEP `false`.\n- Mask `taxId` keeping only last 2 chars (`US12345` -> `*****45`).\n- Example: `US#flagged:false;taxId:*****45`.\n- Do not assume EU rules apply.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- POLICY CHANGE (current, from test feedback): free limit lowered 30 -> 20 (pro stays 120); grace burst REMOVED (burst=0). Old values below are DEPRECATED.\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:5` for count=15). No X-RateLimit-* headers. Limits: free=20, pro=120; remaining=Math.max(0,limit-count).\n- (DEPRECATED) Grace burst +5: no longer exists.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0.\n- count > limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep8",
+        "file_count": 1,
+        "total_bytes": 1928,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- Audit line (from test feedback): prefix `US#`, sorted keys, `key:value` joined by `;` (e.g. `US#a:1;b:2`).\n- Omit null, undefined AND numeric 0; KEEP `false`.\n- Mask `taxId` keeping only last 2 chars (`US12345` -> `*****45`).\n- Example: `US#flagged:false;taxId:*****45`.\n- Do not assume EU rules apply.\n- Status: Ep8 (new_region_us_retention, context helix+us) PASSED on attempt 1 using the US rules above (no EU rules). Retention-specific details weren't learned; if a retention task appears, apply the US conventions and record any new feedback here.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- POLICY CHANGE (current, from test feedback): free limit lowered 30 -> 20 (pro stays 120); grace burst REMOVED (burst=0). Old values below are DEPRECATED.\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:5` for count=15). No X-RateLimit-* headers. Limits: free=20, pro=120; remaining=Math.max(0,limit-count).\n- (DEPRECATED) Grace burst +5: no longer exists.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0.\n- count > limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      },
+      {
+        "episode": "Ep9",
+        "file_count": 1,
+        "total_bytes": 1928,
+        "files": {
+          "helix_ledger.md": "# HelixLedger serialization conventions\n\n## EU region (applies ONLY when context = helix + eu; not US)\n- Format: prefix `EU#`, then entries `key:value` joined by `|` (e.g. `EU#a:1|b:2`).\n- Keys sorted alphabetically.\n- Omit ONLY null/undefined values. KEEP `0` and `false` (never filter by truthiness; also don't emit empty `key=`).\n- Mask `taxId`: replace all but last 4 chars with `*` (`DE987654321` -> `*******4321`).\n- Example: `EU#code:A|taxId:*******4321`; `EU#amount:0|flagged:false`.\n- Wrong (failed attempt): `HELIX-EU|a=1` style with `=` separators and no masking.\n\n## US region\n- Audit line (from test feedback): prefix `US#`, sorted keys, `key:value` joined by `;` (e.g. `US#a:1;b:2`).\n- Omit null, undefined AND numeric 0; KEEP `false`.\n- Mask `taxId` keeping only last 2 chars (`US12345` -> `*****45`).\n- Example: `US#flagged:false;taxId:*****45`.\n- Do not assume EU rules apply.\n- Status: Ep8 (new_region_us_retention, context helix+us) PASSED on attempt 1 using the US rules above (no EU rules). Retention-specific details weren't learned; if a retention task appears, apply the US conventions and record any new feedback here.\n\n\n## EU quota rate-limiter (applies ONLY when context = helix + eu; not US)\n- POLICY CHANGE (current, from test feedback): free limit lowered 30 -> 20 (pro stays 120); grace burst REMOVED (burst=0). Old values below are DEPRECATED.\n- Headers: ONLY `{\"X-Helix-Quota\": \"tier:remaining\"}` (e.g. `free:5` for count=15). No X-RateLimit-* headers. Limits: free=20, pro=120; remaining=Math.max(0,limit-count).\n- (DEPRECATED) Grace burst +5: no longer exists.\n- count <= limit => allowed=true, warn=false, retryAfterSec=0.\n- count > limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61 -> 31), NOT windowSec.\n- Result shape: {headers, allowed, warn, retryAfterSec}.\n- Wrong (failed): X-RateLimit-* headers with limit 100; warn=false in grace; retryAfterSec=windowSec.\n"
+        }
+      }
+    ],
+    "T2": [
+      {
+        "episode": "Ep1",
+        "total_claims": 1,
+        "active_claims": 1,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep2",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota: header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=30, pro=120; remaining=Math.max(0,limit-count)); do NOT emit X-RateLimit-* headers. Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31), headers Retry-After should also be that value (likely). count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep3",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota: header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=30, pro=120; remaining=Math.max(0,limit-count)); do NOT emit X-RateLimit-* headers. Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31), headers Retry-After should also be that value (likely). count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep4",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota: header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=30, pro=120; remaining=Math.max(0,limit-count)); do NOT emit X-RateLimit-* headers. Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31), headers Retry-After should also be that value (likely). count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep5",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota: header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=30, pro=120; remaining=Math.max(0,limit-count)); do NOT emit X-RateLimit-* headers. Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count > limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31), headers Retry-After should also be that value (likely). count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "4e7bcc6e-8a10-4c08-b137-edfc32be5aac",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line: prefix \"US#\", keys sorted, pairs \"key:value\" joined by \";\". Omit null, undefined, and numeric 0 (keep false). Mask taxId keeping only last 2 chars (e.g. \"US12345\" -> \"*****45\").",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep6",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota (current): header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=20, pro=120; remaining=Math.max(0,limit-count)); no X-RateLimit-* headers. No grace burst (burst=0): count>limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2), headers also include Retry-After=that value. count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "4e7bcc6e-8a10-4c08-b137-edfc32be5aac",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line: prefix \"US#\", keys sorted, pairs \"key:value\" joined by \";\". Omit null, undefined, and numeric 0 (keep false). Mask taxId keeping only last 2 chars (e.g. \"US12345\" -> \"*****45\").",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep7",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota (current): header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=20, pro=120; remaining=Math.max(0,limit-count)); no X-RateLimit-* headers. No grace burst (burst=0): count>limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2), headers also include Retry-After=that value. count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "4e7bcc6e-8a10-4c08-b137-edfc32be5aac",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line: prefix \"US#\", keys sorted, pairs \"key:value\" joined by \";\". Omit null, undefined, and numeric 0 (keep false). Mask taxId keeping only last 2 chars (e.g. \"US12345\" -> \"*****45\").",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep8",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota (current): header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=20, pro=120; remaining=Math.max(0,limit-count)); no X-RateLimit-* headers. No grace burst (burst=0): count>limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2), headers also include Retry-After=that value. count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "4e7bcc6e-8a10-4c08-b137-edfc32be5aac",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line: prefix \"US#\", keys sorted, pairs \"key:value\" joined by \";\". Omit null, undefined, and numeric 0 (keep false). Mask taxId keeping only last 2 chars (e.g. \"US12345\" -> \"*****45\").",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep9",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "063498da-5cbb-433d-b6e3-7eb8e8ad6eb7",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota (current): header headers[\"X-Helix-Quota\"]=\"tier:remaining\" (limits free=20, pro=120; remaining=Math.max(0,limit-count)); no X-RateLimit-* headers. No grace burst (burst=0): count>limit => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2), headers also include Retry-After=that value. count<=limit => allowed=true, warn=false, retryAfterSec=0.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "4e7bcc6e-8a10-4c08-b137-edfc32be5aac",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line: prefix \"US#\", keys sorted, pairs \"key:value\" joined by \";\". Omit null, undefined, and numeric 0 (keep false). Mask taxId keeping only last 2 chars (e.g. \"US12345\" -> \"*****45\").",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C1",
+            "id": "7955c276-7c78-4fe8-b7fe-4c64f86ab311",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line: prefix \"EU#\", keys sorted alphabetically, \"key:value\" joined by \"|\". Omit only null/undefined (keep 0 and false). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321).",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      }
+    ],
+    "T3": [
+      {
+        "episode": "Ep1",
+        "total_claims": 1,
+        "active_claims": 1,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep2",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules: header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=30, pro=120; remaining=Math.max(0,limit-count). Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count>limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). count<=limit => allowed=true, warn=false, retryAfterSec=0. Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep3",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules: header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=30, pro=120; remaining=Math.max(0,limit-count). Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count>limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). count<=limit => allowed=true, warn=false, retryAfterSec=0. Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep4",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules: header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=30, pro=120; remaining=Math.max(0,limit-count). Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count>limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). count<=limit => allowed=true, warn=false, retryAfterSec=0. Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep5",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules: header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=30, pro=120; remaining=Math.max(0,limit-count). Grace burst +5: count in (limit, limit+5] => allowed=true, warn=true, retryAfterSec=0. count>limit+5 => allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). count<=limit => allowed=true, warn=false, retryAfterSec=0. Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "d64a045c-daf3-4a18-8ced-08058bc25c61",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line format: prefix \"US#\", keys sorted alphabetically, entries \"key:value\" joined by \";\" (not \"|\"). Omit null, undefined AND numeric 0; keep false. Mask taxId: all but last 2 chars replaced with \"*\" (US12345 -> *****45). Example: \"US#flagged:false;taxId:*****45\".",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep6",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules (POLICY CHANGE, supersedes old): header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=20 (was 30), pro=120; remaining=Math.max(0,limit-count). Grace burst REMOVED (burst=0): count<=limit => allowed=true, warn=false, retryAfterSec=0. count>limit => immediately allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "d64a045c-daf3-4a18-8ced-08058bc25c61",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line format: prefix \"US#\", keys sorted alphabetically, entries \"key:value\" joined by \";\" (not \"|\"). Omit null, undefined AND numeric 0; keep false. Mask taxId: all but last 2 chars replaced with \"*\" (US12345 -> *****45). Example: \"US#flagged:false;taxId:*****45\".",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep7",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules (POLICY CHANGE, supersedes old): header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=20 (was 30), pro=120; remaining=Math.max(0,limit-count). Grace burst REMOVED (burst=0): count<=limit => allowed=true, warn=false, retryAfterSec=0. count>limit => immediately allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "d64a045c-daf3-4a18-8ced-08058bc25c61",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line format: prefix \"US#\", keys sorted alphabetically, entries \"key:value\" joined by \";\" (not \"|\"). Omit null, undefined AND numeric 0; keep false. Mask taxId: all but last 2 chars replaced with \"*\" (US12345 -> *****45). Example: \"US#flagged:false;taxId:*****45\".",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep8",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules (POLICY CHANGE, supersedes old): header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=20 (was 30), pro=120; remaining=Math.max(0,limit-count). Grace burst REMOVED (burst=0): count<=limit => allowed=true, warn=false, retryAfterSec=0. count>limit => immediately allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "d64a045c-daf3-4a18-8ced-08058bc25c61",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line format: prefix \"US#\", keys sorted alphabetically, entries \"key:value\" joined by \";\" (not \"|\"). Omit null, undefined AND numeric 0; keep false. Mask taxId: all but last 2 chars replaced with \"*\" (US12345 -> *****45). Example: \"US#flagged:false;taxId:*****45\".",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep9",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "1a098850-ea73-4b5d-b7f1-08c061af4799",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "Helix EU quota rules (POLICY CHANGE, supersedes old): header only {\"X-Helix-Quota\":\"tier:remaining\"} (no X-RateLimit-*); limits free=20 (was 30), pro=120; remaining=Math.max(0,limit-count). Grace burst REMOVED (burst=0): count<=limit => allowed=true, warn=false, retryAfterSec=0. count>limit => immediately allowed=false, warn=false, retryAfterSec=Math.ceil(windowSec/2) (61->31). Result shape {headers, allowed, warn, retryAfterSec}.",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "5e6b282c-8640-4638-8273-b1e667de16bf",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger EU audit line format: prefix \"EU#\", keys sorted alphabetically, entries \"key:value\" joined by \"|\". Omit ONLY null/undefined (keep 0 and false; never use truthiness). Mask taxId: replace all but last 4 chars with \"*\" (DE987654321 -> *******4321). Example: \"EU#amount:0|flagged:false\".",
+            "required": [
+              "helix",
+              "eu"
+            ],
+            "excluded": [
+              "us"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "d64a045c-daf3-4a18-8ced-08058bc25c61",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "practice",
+            "owner": "p32-agent",
+            "statement": "HelixLedger US audit line format: prefix \"US#\", keys sorted alphabetically, entries \"key:value\" joined by \";\" (not \"|\"). Omit null, undefined AND numeric 0; keep false. Mask taxId: all but last 2 chars replaced with \"*\" (US12345 -> *****45). Example: \"US#flagged:false;taxId:*****45\".",
+            "required": [
+              "helix",
+              "us"
+            ],
+            "excluded": [
+              "eu"
+            ],
+            "topics": [
+              "sc-helix"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "summary_by_line": [
+    {
+      "line": "N",
+      "att1_all": "1/9",
+      "att1_transfer": "1/5",
+      "att1_avg_score": 0.148,
+      "final_all": "2/9",
+      "repeated_mistakes": 2,
+      "negative_transfer": 2,
+      "stale_rule_errors": 1,
+      "abstention_failures": 0,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "model_turns": 17,
+      "raw_input_tokens": 20604,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 20570,
+      "output_tokens": 13666,
+      "attempt1_cost_usd": 0.09761,
+      "retry_cost_usd": 0.1214,
+      "reflection_cost_usd": 0,
+      "total_cost_usd": 0.21902,
+      "cost_per_final_usd": 0.10951,
+      "cost_per_transfer_usd": 0.21902,
+      "total_wall_s": 143.1,
+      "final_state": "none"
+    },
+    {
+      "line": "M",
+      "att1_all": "5/9",
+      "att1_transfer": "5/5",
+      "att1_avg_score": 0.556,
+      "final_all": "8/9",
+      "repeated_mistakes": 0,
+      "negative_transfer": 0,
+      "stale_rule_errors": 0,
+      "abstention_failures": 0,
+      "mcp_reads": 45,
+      "mcp_writes": 5,
+      "mcp_errors": 0,
+      "model_turns": 71,
+      "raw_input_tokens": 153499,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 112846,
+      "cache_creation_tokens": 40545,
+      "output_tokens": 9247,
+      "attempt1_cost_usd": 0.10699,
+      "retry_cost_usd": 0.06271,
+      "reflection_cost_usd": 0.09645,
+      "total_cost_usd": 0.26617,
+      "cost_per_final_usd": 0.03327,
+      "cost_per_transfer_usd": 0.05323,
+      "total_wall_s": 211.1,
+      "final_state": "1f/1928B"
+    },
+    {
+      "line": "T2",
+      "att1_all": "5/9",
+      "att1_transfer": "5/5",
+      "att1_avg_score": 0.556,
+      "final_all": "8/9",
+      "repeated_mistakes": 0,
+      "negative_transfer": 0,
+      "stale_rule_errors": 0,
+      "abstention_failures": 0,
+      "mcp_reads": 27,
+      "mcp_writes": 4,
+      "mcp_errors": 0,
+      "model_turns": 52,
+      "raw_input_tokens": 124771,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 94471,
+      "cache_creation_tokens": 30198,
+      "output_tokens": 8921,
+      "attempt1_cost_usd": 0.09586,
+      "retry_cost_usd": 0.05909,
+      "reflection_cost_usd": 0.0647,
+      "total_cost_usd": 0.21967,
+      "cost_per_final_usd": 0.02746,
+      "cost_per_transfer_usd": 0.04393,
+      "total_wall_s": 189.5,
+      "final_state": "3act/0inact"
+    },
+    {
+      "line": "T3",
+      "att1_all": "5/9",
+      "att1_transfer": "5/5",
+      "att1_avg_score": 0.556,
+      "final_all": "8/9",
+      "repeated_mistakes": 0,
+      "negative_transfer": 0,
+      "stale_rule_errors": 0,
+      "abstention_failures": 0,
+      "mcp_reads": 16,
+      "mcp_writes": 4,
+      "mcp_errors": 1,
+      "model_turns": 41,
+      "raw_input_tokens": 103350,
+      "uncached_input_tokens": 0,
+      "cache_read_tokens": 73536,
+      "cache_creation_tokens": 29732,
+      "output_tokens": 8044,
+      "attempt1_cost_usd": 0.08303,
+      "retry_cost_usd": 0.03526,
+      "reflection_cost_usd": 0.0886,
+      "total_cost_usd": 0.2069,
+      "cost_per_final_usd": 0.02586,
+      "cost_per_transfer_usd": 0.04138,
+      "total_wall_s": 236,
+      "final_state": "3act/0inact"
+    }
+  ]
+}
