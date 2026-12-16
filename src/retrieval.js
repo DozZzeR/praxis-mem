@@ -138,7 +138,7 @@ export class HybridRetriever {
     const cfg = { ...this.config, ...overrides };
     const {
       agent_id = null,
-      query,
+      query = '',
       present = [],
       absent = [],
       topic_ids,
@@ -147,6 +147,7 @@ export class HybridRetriever {
       format = 'full',
       token_budget,
       include_scope_hints = false,
+      offset = 0,
       limit = 5,
       budget_chars = 4000,
     } = input;
@@ -158,13 +159,18 @@ export class HybridRetriever {
     const explicitHintScopeIds = topic_hints?.length
       ? this.store.topics.resolveFilterScopeIds(topic_hints, include_descendants)
       : [];
+    const hasQuery = Boolean(String(query || '').trim());
+    const explicitBrowse = !hasQuery && Boolean(allowedScopeIds?.length);
+    if (!hasQuery && !explicitBrowse) {
+      throw Error('missing_query_or_topic_ids');
+    }
 
-    // 2. Scope discovery (lexical + optional semantic)
+    // 2. Scope discovery (lexical + optional semantic) — skipped on explicit hard filter
     const tScopeStart = performance.now();
     let discoveredScopes = [];
     let degraded = false;
     let semanticError = null;
-    if (cfg.useScopeRouting && !allowedScopeIds) {
+    if (cfg.useScopeRouting && !allowedScopeIds && hasQuery) {
       const scopeSearch = await this.searchScopes({ query, limit: cfg.scopeTopK, agent_id }, cfg);
       discoveredScopes = scopeSearch.items;
       if (scopeSearch.degraded) {
@@ -174,18 +180,18 @@ export class HybridRetriever {
     }
     const tScopeEnd = performance.now();
 
-    // 3. Direct lexical claim channel
+    // 3. Direct lexical claim channel (skipped on query-less topic browse)
     const tLexStart = performance.now();
-    const lexicalHits = (cfg.useLexicalClaims && (cfg.useDirectGlobalFallback || allowedScopeIds))
+    const lexicalHits = (hasQuery && cfg.useLexicalClaims && (cfg.useDirectGlobalFallback || allowedScopeIds))
       ? this._lexicalClaimSearch(query, { allowedScopeIds, limit: cfg.channelTopK, agentId: agent_id })
       : [];
     const tLexEnd = performance.now();
 
-    // 4. Direct semantic claim channel (with mandatory SQLite stale & authority gating!)
+    // 4. Direct semantic claim channel (skipped on query-less topic browse)
     const tSemStart = performance.now();
     let semanticHits = [];
     let staleRejected = [];
-    if (this.provider && cfg.useSemanticClaims && (cfg.useDirectGlobalFallback || allowedScopeIds)) {
+    if (hasQuery && this.provider && cfg.useSemanticClaims && (cfg.useDirectGlobalFallback || allowedScopeIds)) {
       const sem = await this.provider.search(query, { kind: 'claim', limit: cfg.channelTopK });
       if (sem.degraded) {
         degraded = true;
@@ -216,11 +222,11 @@ export class HybridRetriever {
       : new Set();
 
     let scopedGathered = [];
-    if (cfg.useScopeRouting && routedScopeSeeds.length) {
-      // If caller passed explicit topic_ids without lexical/semantic hits, or auto scopes matched
+    if ((cfg.useScopeRouting || explicitBrowse) && routedScopeSeeds.length) {
+      const gatherCap = explicitBrowse ? Math.max(cfg.scopedClaimCap, offset + limit + 25) : cfg.scopedClaimCap;
       scopedGathered = this._gatherClaimsFromScopes(routedScopeSeeds, {
         allowedScopeIds,
-        limit: cfg.scopedClaimCap,
+        limit: gatherCap,
         agentId: agent_id,
       });
     }
@@ -282,16 +288,20 @@ export class HybridRetriever {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
         continue;
       }
-      // Candidates discovered ONLY via broad scope gathering (no direct lexical/semantic hit)
+      // Candidates discovered ONLY via broad auto scope gathering (no direct lexical/semantic hit)
       // must have confirmed applicability so unrelated projects/versions in the same branch do not pollute context.
+      // Explicit query-less topic browse preserves advisory unknown-applicability claims inside the requested scope.
       const hasDirectHit = meta.channels.some(c => c.channel !== 'scope_gather');
-      if (!hasDirectHit && fit !== 'applicable') {
+      if (!explicitBrowse && !hasDirectHit && fit !== 'applicable') {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'scope_only_unknown_applicability' });
         continue;
       }
 
       const topicMatch = routedScopeExpanded.size > 0 && claimScopeIds.some(sid => routedScopeExpanded.has(sid));
-      const finalScore = Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));
+      const statusWeight = row.status === 'supported' ? 2 : row.status === 'adopted' ? 1 : 0;
+      const finalScore = explicitBrowse
+        ? statusWeight
+        : Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));
       surviving.push({
         claim_id: row.id,
         short_ref: this.store.shortRef(row.id),
@@ -305,23 +315,26 @@ export class HybridRetriever {
       });
     }
 
-    // Sort: applicable before unknown, then fused score desc, deterministic tie-break by claim_id
+    // Sort: applicable before unknown, then fused score (or status tier on browse) desc, deterministic tie-break by claim_id
     surviving.sort((a, b) =>
       a.applicability.localeCompare(b.applicability) ||
       b.score - a.score ||
       a.claim_id.localeCompare(b.claim_id),
     );
+    const pagedSurviving = offset > 0 ? surviving.slice(offset) : surviving;
     const tFilterEnd = performance.now();
 
     // 8. Project under budget & emit trace
     const tProjStart = performance.now();
-    const mode = this.provider ? (degraded ? 'hybrid_degraded_lite' : 'hybrid') : 'lite_routed';
+    const mode = explicitBrowse
+      ? 'scoped_browse'
+      : (this.provider ? (degraded ? 'hybrid_degraded_lite' : 'hybrid') : 'lite_routed');
 
     if (format === 'compact') {
-      const scope_hints = include_scope_hints
+      const scope_hints = (include_scope_hints && hasQuery)
         ? (discoveredScopes.length ? discoveredScopes.slice(0, 3) : this.store.topics.searchScopes({ query, limit: 3, agent_id }).items)
         : [];
-      const projected = projectCompact(surviving, { token_budget, budget_chars, limit, scope_hints });
+      const projected = projectCompact(pagedSurviving, { token_budget, budget_chars, limit, scope_hints });
       const tEnd = performance.now();
       this.store._emitTrace({
         recall_id: randomUUID(),
@@ -361,7 +374,7 @@ export class HybridRetriever {
 
     const items = [];
     let omittedForBudget = 0;
-    for (const c of surviving) {
+    for (const c of pagedSurviving) {
       const { channels, ...rest } = c;
       const item = this.store._enrichItem(rest);
       const serialized = JSON.stringify([...items, item]);

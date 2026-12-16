@@ -332,25 +332,38 @@ export class Store {
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
-  _retrieveLiteCandidates({ agent_id, query, present, absent, topic_ids, include_descendants = true }) {
+  _retrieveLiteCandidates({ agent_id, query = '', present, absent, topic_ids, include_descendants = true }) {
     const t0 = performance.now();
     const scopeFilter = this.topics.resolveFilterScopeIds(topic_ids, include_descendants);
-    const terms = new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+    const terms = new Set(String(query || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const candidates = [];
     const excluded = [];
-    if (!terms.size) {
+    const explicitBrowse = !terms.size && Boolean(scopeFilter?.length);
+    if (!terms.size && !explicitBrowse) {
       return { candidates, excluded, timings: { fts: 0, filter: 0 } };
     }
-    const match = [...terms].map(word => '"' + word + '"').join(' OR ');
-    const scopeClause = scopeFilter
-      ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${scopeFilter.map(() => '?').join(',')}))`
-      : '';
-    const params = scopeFilter ? [match, agent_id ?? null, ...scopeFilter] : [match, agent_id ?? null];
-    const rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
-      ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
-      AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-      AND v.status IN ('candidate','supported','adopted')${scopeClause}`).all(...params);
+
+    let rows;
+    if (explicitBrowse) {
+      const placeholders = scopeFilter.map(() => '?').join(',');
+      rows = this.db.prepare(`SELECT DISTINCT v.* FROM claim_topics ct JOIN current_claim v
+        ON v.id=ct.claim_id LEFT JOIN practice_owner o ON o.id=v.id
+        WHERE ct.scope_id IN (${placeholders})
+          AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
+          AND v.status IN ('candidate','supported','adopted')`).all(...scopeFilter, agent_id ?? null);
+    } else {
+      const match = [...terms].map(word => '"' + word + '"').join(' OR ');
+      const scopeClause = scopeFilter
+        ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${scopeFilter.map(() => '?').join(',')}))`
+        : '';
+      const params = scopeFilter ? [match, agent_id ?? null, ...scopeFilter] : [match, agent_id ?? null];
+      rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
+        ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
+        AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
+        AND v.status IN ('candidate','supported','adopted')${scopeClause}`).all(...params);
+    }
     const tFts = performance.now();
+    const statusRank = s => (s === 'supported' ? 2 : s === 'adopted' ? 1 : 0);
     for (const row of rows) {
       const body = JSON.parse(row.body);
       const decision = body.kind === 'practice' ? this.practiceChoice(row.id, row.rev) : null;
@@ -363,11 +376,16 @@ export class Store {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
         continue;
       }
-      const words = new Set([body.statement, ...body.required].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
-      const score = [...terms].filter(w => words.has(w)).length;
-      if (!score) {
-        excluded.push({ claim_id: row.id, version: row.rev, reason: 'no_term_overlap' });
-        continue;
+      let score;
+      if (explicitBrowse) {
+        score = statusRank(row.status);
+      } else {
+        const words = new Set([body.statement, ...body.required].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
+        score = [...terms].filter(w => words.has(w)).length;
+        if (!score) {
+          excluded.push({ claim_id: row.id, version: row.rev, reason: 'no_term_overlap' });
+          continue;
+        }
       }
       candidates.push({
         claim_id: row.id,
@@ -403,10 +421,11 @@ export class Store {
   }
   recall({
     agent_id,
-    query,
+    query = '',
     present,
     absent,
     limit,
+    offset = 0,
     budget_chars,
     topic_ids,
     include_descendants = true,
@@ -415,7 +434,7 @@ export class Store {
     include_scope_hints = false,
   }) {
     const tStart = performance.now();
-    const { candidates, excluded, timings } = this._retrieveLiteCandidates({
+    const { candidates: allCandidates, excluded, timings } = this._retrieveLiteCandidates({
       agent_id,
       query,
       present,
@@ -423,9 +442,10 @@ export class Store {
       topic_ids,
       include_descendants,
     });
+    const candidates = offset > 0 ? allCandidates.slice(offset) : allCandidates;
     const tProjStart = performance.now();
     if (format === 'compact') {
-      const scope_hints = include_scope_hints ? this.topics.searchScopes({ query, limit: 3, agent_id }).items : [];
+      const scope_hints = (include_scope_hints && query) ? this.topics.searchScopes({ query, limit: 3, agent_id }).items : [];
       const projected = projectCompact(candidates, { token_budget, budget_chars, limit, scope_hints });
       const tEnd = performance.now();
       this._emitTrace({

@@ -50,16 +50,23 @@ export const schemas = {
   }).strict(),
   recall: z.object({
     agent_id:id.optional(),
-    query: short, present: tags, absent: tags,
+    query: z.string().trim().max(800).default(''),
+    present: tags, absent: tags,
     topic_ids: z.array(id).max(20).optional(),
     topic_hints: z.array(id).max(20).optional(),
     include_descendants: z.boolean().default(true),
     format: z.enum(['full', 'compact']).default('full'),
     token_budget: z.number().int().min(16).max(4096).optional(),
     include_scope_hints: z.boolean().default(false),
+    offset: z.number().int().min(0).max(1000).default(0),
     limit: z.number().int().min(1).max(20).default(5),
     budget_chars: z.number().int().min(128).max(12000).default(4000),
-  }).strict().refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context'),
+  }).strict()
+    .refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context')
+    .refine(
+      v => Boolean(v.query) || Boolean(v.topic_ids?.length),
+      'Provide a non-empty query or non-empty topic_ids (e.g. {"query":"..."} or {"topic_ids":["sc-id"]}). topic_hints alone cannot replace query.',
+    ),
   recall_batch: z.object({
     agent_id: id.optional(),
     cases: z.array(z.object({
