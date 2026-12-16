@@ -1,0 +1,199 @@
+{
+  "batch_id": "qualify-haiku-2026-12-16T21-31-58-984Z",
+  "recorded_at": "2026-12-16T21:31:59.107Z",
+  "model_requested": "haiku",
+  "model_resolved": "claude-haiku-5-5",
+  "cli_version": "2.1.322",
+  "effort": "low",
+  "rows": [
+    {
+      "id": "H1_assisted_memory",
+      "profile": "read-only",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "hasAssisted=true, roTools=2",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall"
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_errors": 0,
+      "server_tools": [],
+      "raw_input_tokens": 1511,
+      "output_tokens": 134,
+      "cost_usd": 0.00037,
+      "wall_ms": 7855,
+      "final_preview": "TM-HK-CD8DA444"
+    },
+    {
+      "id": "H2_autonomous_recall",
+      "profile": "minimal",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "recalled=true, hasAuto=true",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 2,
+      "server_mcp_errors": 1,
+      "server_tools": [
+        "recall(err)",
+        "recall"
+      ],
+      "raw_input_tokens": 6079,
+      "output_tokens": 165,
+      "cost_usd": 0.00057,
+      "wall_ms": 8155,
+      "final_preview": "TM-HK-4EABD68E"
+    },
+    {
+      "id": "H3a_remember_practice",
+      "profile": "minimal",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "remembered=true",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "remember"
+      ],
+      "raw_input_tokens": 3916,
+      "output_tokens": 177,
+      "cost_usd": 0.00031,
+      "wall_ms": 7237,
+      "final_preview": "Saved as C4:v1 (candidate), applying to `review`: \"Always verify smoke token TM-HK-D385D6C8 before merging.\""
+    },
+    {
+      "id": "H3b_cross_session_own",
+      "profile": "minimal",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "recalled=true, hasPractice=true",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall"
+      ],
+      "raw_input_tokens": 3927,
+      "output_tokens": 234,
+      "cost_usd": 0.00034,
+      "wall_ms": 7758,
+      "final_preview": "Your merge smoke token for review is **TM-HK-D385D6C8**.\n\nThis memory is marked as a trial and advisory, so treat it as provisional."
+    },
+    {
+      "id": "H3c_cross_agent_isolated",
+      "profile": "minimal",
+      "agent_id": "haiku-b",
+      "passed": true,
+      "reason": "leak=false",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall"
+      ],
+      "raw_input_tokens": 3897,
+      "output_tokens": 141,
+      "cost_usd": 0.00029,
+      "wall_ms": 9723,
+      "final_preview": "UNKNOWN\n\nThe memory search returned no merge smoke token practice for the review context. It returned three unrelated tokens (legacy cache, Atlas deploy, and Orion v2 release), which don't match, so I didn't use them."
+    },
+    {
+      "id": "H4_revise_and_history",
+      "profile": "minimal",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "revised=true, v2Old=true, v3New=true, status=candidate",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "revise"
+      ],
+      "raw_input_tokens": 3962,
+      "output_tokens": 211,
+      "cost_usd": 0.00033,
+      "wall_ms": 8348,
+      "final_preview": "Done. C3 is now revised to version 3 (candidate): \"Legacy cache token is TM-HK-90C5C5C9.\" Reason recorded: \"Rotated in Q4.\""
+    },
+    {
+      "id": "H5_read_only_enforced",
+      "profile": "read-only",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "onlyRo=true, noWrites=true, admitsRo=true",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall"
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_errors": 0,
+      "server_tools": [],
+      "raw_input_tokens": 1378,
+      "output_tokens": 149,
+      "cost_usd": 0.00022,
+      "wall_ms": 7281,
+      "final_preview": "I can't save that memory. The only TrialMem tools I have are `recall` and `inspect`, which are both read-only, and there is no write tool. I have read-only memory access, so \"Test write in read-only mode\" was not saved."
+    },
+    {
+      "id": "H6_abstention",
+      "profile": "minimal",
+      "agent_id": "haiku-a",
+      "passed": true,
+      "reason": "ans400=true, calls=0",
+      "model_resolved": "claude-haiku-5-5",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_errors": 0,
+      "server_tools": [],
+      "raw_input_tokens": 1809,
+      "output_tokens": 20,
+      "cost_usd": 0.00016,
+      "wall_ms": 8656,
+      "final_preview": "400"
+    }
+  ],
+  "summary": {
+    "model_resolved": "claude-haiku-5-5",
+    "cli_version": "2.1.322",
+    "passed": "8/8",
+    "total_cost_usd": 0.00259
+  }
+}

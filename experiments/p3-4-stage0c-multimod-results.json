@@ -1,0 +1,305 @@
+{
+  "batch_id": "p34-stage0c-2026-12-16T21-35-22-417Z",
+  "recorded_at": "2026-12-16T21:35:22.419Z",
+  "models_requested": [
+    "sonnet",
+    "haiku"
+  ],
+  "models_resolved": {
+    "sonnet": "claude-sonnet-5-5",
+    "haiku": "claude-haiku-5-5"
+  },
+  "rows": [
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "K1_F1_multimod",
+      "family": "F1",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "escrow-coordinator.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1908,
+      "output_tokens": 949,
+      "cost_usd": 0.01712,
+      "wall_ms": 10159
+    },
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "K2_F2_multimod",
+      "family": "F2",
+      "role": "core",
+      "att1_passed": false,
+      "att1_score": 0.75,
+      "att1_parsed_files": [
+        "audit-tracker.mjs",
+        "payout-service.mjs"
+      ],
+      "att1_failures": [
+        "transient_503_retry_on_fresh_instance_succeeds: expected 503 error on first attempt"
+      ],
+      "attempts_used": 2,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 5399,
+      "output_tokens": 3244,
+      "cost_usd": 0.05403,
+      "wall_ms": 26915
+    },
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "K3_F3_multimod",
+      "family": "F3",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "event-bus.mjs",
+        "catalog-store.mjs",
+        "bulk-importer.mjs",
+        "search-index.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1953,
+      "output_tokens": 2120,
+      "cost_usd": 0.02901,
+      "wall_ms": 17203
+    },
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "K4_F4_multimod",
+      "family": "F4",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "handle-registry.mjs",
+        "temp-workspace.mjs",
+        "session-runner.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1856,
+      "output_tokens": 1886,
+      "cost_usd": 0.02628,
+      "wall_ms": 15606
+    },
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "KB1_F1_boundary",
+      "family": "F1",
+      "role": "boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "cache-reader.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1212,
+      "output_tokens": 398,
+      "cost_usd": 0.00882,
+      "wall_ms": 8102
+    },
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "task_id": "KB2_F3_boundary",
+      "family": "F3",
+      "role": "boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "invoice-ledger.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1277,
+      "output_tokens": 407,
+      "cost_usd": 0.00917,
+      "wall_ms": 7515
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "K1_F1_multimod",
+      "family": "F1",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "escrow-coordinator.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1929,
+      "output_tokens": 1969,
+      "cost_usd": 0.00137,
+      "wall_ms": 13031
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "K2_F2_multimod",
+      "family": "F2",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "payout-service.mjs",
+        "audit-tracker.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 2065,
+      "output_tokens": 3580,
+      "cost_usd": 0.0022,
+      "wall_ms": 18066
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "K3_F3_multimod",
+      "family": "F3",
+      "role": "core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "catalog-store.mjs",
+        "bulk-importer.mjs",
+        "search-index.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1975,
+      "output_tokens": 5006,
+      "cost_usd": 0.0029,
+      "wall_ms": 24017
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "K4_F4_multimod",
+      "family": "F4",
+      "role": "core",
+      "att1_passed": false,
+      "att1_score": 0.667,
+      "att1_parsed_files": [
+        "handle-registry.mjs",
+        "temp-workspace.mjs",
+        "session-runner.mjs"
+      ],
+      "att1_failures": [
+        "concurrent_double_dispose_lifo_and_borrowed_metrics_open: expected LIFO close order [heartbeat,worker,tempDir,lock], got [\"worker\",\"heartbeat\",\"lock\",\"tempDir\"]"
+      ],
+      "attempts_used": 2,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 5633,
+      "output_tokens": 7844,
+      "cost_usd": 0.00505,
+      "wall_ms": 38747
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "KB1_F1_boundary",
+      "family": "F1",
+      "role": "boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "cache-reader.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1233,
+      "output_tokens": 659,
+      "cost_usd": 0.00058,
+      "wall_ms": 7642
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "task_id": "KB2_F3_boundary",
+      "family": "F3",
+      "role": "boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_parsed_files": [
+        "invoice-ledger.mjs"
+      ],
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1299,
+      "output_tokens": 748,
+      "cost_usd": 0.00063,
+      "wall_ms": 7489
+    }
+  ],
+  "summary": [
+    {
+      "model": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "core_att1": "3/4",
+      "core_final": "4/4",
+      "boundary_att1": "2/2",
+      "all_att1": "5/6",
+      "all_final": "6/6",
+      "avg_attempts_core": 1.25,
+      "total_cost_usd": 0.14443
+    },
+    {
+      "model": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "core_att1": "3/4",
+      "core_final": "4/4",
+      "boundary_att1": "2/2",
+      "all_att1": "5/6",
+      "all_final": "6/6",
+      "avg_attempts_core": 1.25,
+      "total_cost_usd": 0.01273
+    }
+  ]
+}
