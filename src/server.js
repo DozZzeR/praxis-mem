@@ -9,6 +9,8 @@ import { schemas } from './schema.js';
 import { Store } from './store.js';
 import { MemPalaceProvider } from './provider.js';
 import { HybridRetriever } from './retrieval.js';
+import { assertPracticeAccess, enforceIdentityOnToolArgs, resolveAgentContext } from './identity.js';
+import { CognitiveFacade, getCognitiveToolsForProfile } from './cognitive.js';
 
 function appendMcpAuditLog(entry) {
   const logFile = process.env.TRIALMEM_MCP_LOG_FILE;
@@ -53,36 +55,80 @@ const descriptions = {
   search_scopes: 'Search topic scopes by path, display name, description, aliases and summary.',
   describe_scope: 'Describe one topic scope, including its path, aliases, claim counts, optional summary and optional direct children.',
 };
+
+const agentContext = resolveAgentContext(process.env);
 const store = new Store();
 const semanticProvider = createOptionalProvider();
 // Scoped Lite is provisional default (P1.6.3); set TRIALMEM_RETRIEVAL_MODE=p0 for legacy flat P0 recall.
 const useRoutedRetrieval = process.env.TRIALMEM_RETRIEVAL_MODE !== 'p0';
 const retriever = useRoutedRetrieval ? new HybridRetriever(store, semanticProvider) : null;
+const isCognitiveProfile = agentContext.profile === 'minimal' || agentContext.profile === 'read-only';
+const cognitive = isCognitiveProfile ? new CognitiveFacade(store, retriever, agentContext) : null;
+const allowedCognitiveNames = new Set(getCognitiveToolsForProfile(agentContext.profile).map(t => t.name));
+
 const server = new Server({ name: 'trialmem', version: '0.1.0' }, { capabilities: { tools: {} } });
-server.setRequestHandler(ListToolsRequestSchema, () => ({
-  tools: Object.entries(schemas).map(([name,schema]) => ({
-    name, description: descriptions[name], inputSchema: z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }),
-  })),
-}));
+
+server.setRequestHandler(ListToolsRequestSchema, () => {
+  if (isCognitiveProfile) {
+    return { tools: getCognitiveToolsForProfile(agentContext.profile) };
+  }
+  return {
+    tools: Object.entries(schemas).map(([name, schema]) => ({
+      name,
+      description: descriptions[name],
+      inputSchema: z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }),
+    })),
+  };
+});
+
+const DIRECT_CLAIM_TOOLS = new Set(['inspect', 'propose_revision', 'add_evidence', 'set_practice']);
+
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const t0 = performance.now();
   try {
-    if (!Object.hasOwn(schemas, params.name)) throw Error('unknown_tool');
-    let data;
-    if (retriever && params.name === 'recall') {
-      const args = schemas.recall.parse(params.arguments ?? {});
-      data = await retriever.recall(args);
-    } else if (retriever && params.name === 'search_scopes') {
-      const args = schemas.search_scopes.parse(params.arguments ?? {});
-      const { items } = await retriever.searchScopes(args);
-      data = { items };
+    let text;
+    if (isCognitiveProfile) {
+      if (!allowedCognitiveNames.has(params.name)) throw Error('unknown_tool');
+      text = await cognitive.call(params.name, params.arguments ?? {});
     } else {
-      data = store.call(params.name, params.arguments ?? {});
+      if (!Object.hasOwn(schemas, params.name)) throw Error('unknown_tool');
+      const guardedArgs = enforceIdentityOnToolArgs(params.name, params.arguments ?? {}, agentContext);
+      if (DIRECT_CLAIM_TOOLS.has(params.name) && guardedArgs.claim_id) {
+        assertPracticeAccess(store, guardedArgs.claim_id, agentContext);
+      }
+      if (params.name === 'recall' && guardedArgs.format === undefined && agentContext.defaultFormat === 'compact') {
+        guardedArgs.format = 'compact';
+      }
+
+      let data;
+      if (retriever && params.name === 'recall') {
+        const args = schemas.recall.parse(guardedArgs);
+        data = await retriever.recall(args);
+      } else if (retriever && params.name === 'search_scopes') {
+        const args = schemas.search_scopes.parse(guardedArgs);
+        const { items } = await retriever.searchScopes(args);
+        data = { items };
+      } else if (params.name === 'review_queue' && agentContext.agentId) {
+        const args = schemas.review_queue.parse(guardedArgs);
+        data = store.db.prepare(`
+          SELECT v.id, v.rev, v.status, json_extract(v.body,'$.statement') statement
+          FROM current_claim v
+          LEFT JOIN practice_owner o ON o.id = v.id
+          WHERE v.status IN ('candidate','contested')
+            AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+          ORDER BY v.created, v.id
+          LIMIT ?
+        `).all(agentContext.agentId, args.limit);
+      } else {
+        data = store.call(params.name, guardedArgs);
+      }
+      text = ((params.name === 'recall' || params.name === 'recall_batch') && (data.format === 'compact' || data.format === 'compact_batch'))
+        ? data.text
+        : JSON.stringify(data);
     }
-    const text = ((params.name === 'recall' || params.name === 'recall_batch') && (data.format === 'compact' || data.format === 'compact_batch'))
-      ? data.text
-      : JSON.stringify(data);
+
     appendMcpAuditLog({
+      profile: agentContext.profile,
       tool: params.name,
       arguments: params.arguments ?? {},
       isError: false,
@@ -92,6 +138,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     return { content: [{ type: 'text', text }] };
   } catch (error) {
     appendMcpAuditLog({
+      profile: agentContext.profile,
       tool: params.name,
       arguments: params.arguments ?? {},
       isError: true,
@@ -101,6 +148,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     return { isError: true, content: [{ type: 'text', text: error.message }] };
   }
 });
+
 server.onclose = async () => {
   if (semanticProvider) await semanticProvider.close();
   store.close();

@@ -157,7 +157,7 @@ export class HybridRetriever {
     const allowedScopeIds = this.store.topics.resolveFilterScopeIds(topic_ids, include_descendants);
     const allowedScopeSet = allowedScopeIds ? new Set(allowedScopeIds) : null;
     const explicitHintScopeIds = topic_hints?.length
-      ? this.store.topics.resolveFilterScopeIds(topic_hints, include_descendants)
+      ? this.store.topics.resolveSoftScopeIds(topic_hints, include_descendants)
       : [];
     const hasQuery = Boolean(String(query || '').trim());
     const explicitBrowse = !hasQuery && Boolean(allowedScopeIds?.length);

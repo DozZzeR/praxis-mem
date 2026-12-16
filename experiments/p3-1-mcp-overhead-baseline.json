@@ -1,0 +1,433 @@
+{
+  "recorded_at": "2026-12-16T17:45:14.516Z",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "prompt": "Compute 17 * 23 + 9. Reply with ONLY the integer.",
+  "historical_trialmem_calls_p181_p182": {
+    "recall": 28,
+    "search_scopes": 4,
+    "list_scopes": 2,
+    "inspect": 1
+  },
+  "profiles": [
+    {
+      "id": "no_mcp",
+      "label": "Baseline (no MCP)",
+      "tool_count": 0,
+      "schema_bytes": 0,
+      "total_params": 0,
+      "available_tools_count": 0,
+      "tool_calls_made": 0,
+      "answer_ok": true,
+      "input_tokens_total": 655,
+      "cache_creation_tokens": 653,
+      "cache_read_tokens": 0,
+      "output_tokens": 3,
+      "cost_usd": 0.0026460000000000003,
+      "wall_ms": 3907.6,
+      "per_tool": [],
+      "schema_token_tax_vs_baseline": 0
+    },
+    {
+      "id": "markdown_ro",
+      "label": "Markdown read-only (3 tools)",
+      "tool_count": 3,
+      "schema_bytes": 1081,
+      "total_params": 5,
+      "available_tools_count": 3,
+      "tool_calls_made": 0,
+      "answer_ok": true,
+      "input_tokens_total": 1483,
+      "cache_creation_tokens": 1481,
+      "cache_read_tokens": 0,
+      "output_tokens": 3,
+      "cost_usd": 0.005958,
+      "wall_ms": 4761.2,
+      "per_tool": [
+        {
+          "name": "md_read",
+          "bytes": 414,
+          "desc_chars": 66,
+          "param_count": 3,
+          "required_count": 1,
+          "params": [
+            "file",
+            "start_line",
+            "end_line"
+          ],
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "name": "md_search",
+          "bytes": 387,
+          "desc_chars": 57,
+          "param_count": 2,
+          "required_count": 1,
+          "params": [
+            "query",
+            "limit"
+          ],
+          "required": [
+            "query"
+          ]
+        },
+        {
+          "name": "md_list",
+          "bytes": 280,
+          "desc_chars": 76,
+          "param_count": 0,
+          "required_count": 0,
+          "params": [],
+          "required": []
+        }
+      ],
+      "schema_token_tax_vs_baseline": 828
+    },
+    {
+      "id": "markdown_rw",
+      "label": "Markdown read-write (6 tools)",
+      "tool_count": 6,
+      "schema_bytes": 2266,
+      "total_params": 12,
+      "available_tools_count": 6,
+      "tool_calls_made": 0,
+      "answer_ok": true,
+      "input_tokens_total": 1971,
+      "cache_creation_tokens": 1969,
+      "cache_read_tokens": 0,
+      "output_tokens": 3,
+      "cost_usd": 0.007909999999999999,
+      "wall_ms": 6185.7,
+      "per_tool": [
+        {
+          "name": "md_replace",
+          "bytes": 452,
+          "desc_chars": 93,
+          "param_count": 3,
+          "required_count": 3,
+          "params": [
+            "file",
+            "old_text",
+            "new_text"
+          ],
+          "required": [
+            "file",
+            "old_text",
+            "new_text"
+          ]
+        },
+        {
+          "name": "md_read",
+          "bytes": 414,
+          "desc_chars": 66,
+          "param_count": 3,
+          "required_count": 1,
+          "params": [
+            "file",
+            "start_line",
+            "end_line"
+          ],
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "name": "md_search",
+          "bytes": 387,
+          "desc_chars": 57,
+          "param_count": 2,
+          "required_count": 1,
+          "params": [
+            "query",
+            "limit"
+          ],
+          "required": [
+            "query"
+          ]
+        },
+        {
+          "name": "md_append",
+          "bytes": 380,
+          "desc_chars": 64,
+          "param_count": 2,
+          "required_count": 2,
+          "params": [
+            "file",
+            "section"
+          ],
+          "required": [
+            "file",
+            "section"
+          ]
+        },
+        {
+          "name": "md_write",
+          "bytes": 353,
+          "desc_chars": 52,
+          "param_count": 2,
+          "required_count": 2,
+          "params": [
+            "file",
+            "content"
+          ],
+          "required": [
+            "file",
+            "content"
+          ]
+        },
+        {
+          "name": "md_list",
+          "bytes": 280,
+          "desc_chars": 76,
+          "param_count": 0,
+          "required_count": 0,
+          "params": [],
+          "required": []
+        }
+      ],
+      "schema_token_tax_vs_baseline": 1316
+    },
+    {
+      "id": "trialmem_full",
+      "label": "TrialMem full (12 tools)",
+      "tool_count": 12,
+      "schema_bytes": 11703,
+      "total_params": 67,
+      "available_tools_count": 12,
+      "tool_calls_made": 0,
+      "answer_ok": true,
+      "input_tokens_total": 6677,
+      "cache_creation_tokens": 6675,
+      "cache_read_tokens": 0,
+      "output_tokens": 3,
+      "cost_usd": 0.026734,
+      "wall_ms": 5534.1,
+      "per_tool": [
+        {
+          "name": "commit_experience",
+          "bytes": 2095,
+          "desc_chars": 160,
+          "param_count": 8,
+          "required_count": 1,
+          "params": [
+            "key",
+            "agent_id",
+            "episode",
+            "claim",
+            "adopt_practice",
+            "evidence",
+            "topic_ids",
+            "application"
+          ],
+          "required": [
+            "key"
+          ]
+        },
+        {
+          "name": "propose_revision",
+          "bytes": 1641,
+          "desc_chars": 143,
+          "param_count": 8,
+          "required_count": 6,
+          "params": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "reason",
+            "claim",
+            "evidence",
+            "topic_ids",
+            "action"
+          ],
+          "required": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "reason",
+            "claim",
+            "evidence"
+          ]
+        },
+        {
+          "name": "add_evidence",
+          "bytes": 1422,
+          "desc_chars": 215,
+          "param_count": 7,
+          "required_count": 7,
+          "params": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "episode",
+            "polarity",
+            "why",
+            "context"
+          ],
+          "required": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "episode",
+            "polarity",
+            "why",
+            "context"
+          ]
+        },
+        {
+          "name": "recall",
+          "bytes": 1417,
+          "desc_chars": 245,
+          "param_count": 13,
+          "required_count": 0,
+          "params": [
+            "agent_id",
+            "query",
+            "present",
+            "absent",
+            "topic_ids",
+            "topic_hints",
+            "include_descendants",
+            "format",
+            "token_budget",
+            "include_scope_hints",
+            "offset",
+            "limit",
+            "budget_chars"
+          ],
+          "required": []
+        },
+        {
+          "name": "recall_batch",
+          "bytes": 1288,
+          "desc_chars": 103,
+          "param_count": 5,
+          "required_count": 1,
+          "params": [
+            "agent_id",
+            "cases",
+            "format",
+            "token_budget",
+            "budget_chars"
+          ],
+          "required": [
+            "cases"
+          ]
+        },
+        {
+          "name": "set_practice",
+          "bytes": 755,
+          "desc_chars": 126,
+          "param_count": 6,
+          "required_count": 5,
+          "params": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "agent_id",
+            "decision",
+            "reason"
+          ],
+          "required": [
+            "key",
+            "claim_id",
+            "expected_revision",
+            "decision",
+            "reason"
+          ]
+        },
+        {
+          "name": "get_profile",
+          "bytes": 727,
+          "desc_chars": 176,
+          "param_count": 4,
+          "required_count": 1,
+          "params": [
+            "agent_id",
+            "present",
+            "absent",
+            "limit"
+          ],
+          "required": [
+            "agent_id"
+          ]
+        },
+        {
+          "name": "list_scopes",
+          "bytes": 672,
+          "desc_chars": 124,
+          "param_count": 6,
+          "required_count": 0,
+          "params": [
+            "parent_id",
+            "include_description",
+            "include_archived",
+            "limit",
+            "cursor",
+            "agent_id"
+          ],
+          "required": []
+        },
+        {
+          "name": "describe_scope",
+          "bytes": 533,
+          "desc_chars": 115,
+          "param_count": 4,
+          "required_count": 1,
+          "params": [
+            "scope_id",
+            "include_children",
+            "include_summary",
+            "agent_id"
+          ],
+          "required": [
+            "scope_id"
+          ]
+        },
+        {
+          "name": "search_scopes",
+          "bytes": 446,
+          "desc_chars": 76,
+          "param_count": 3,
+          "required_count": 1,
+          "params": [
+            "query",
+            "limit",
+            "agent_id"
+          ],
+          "required": [
+            "query"
+          ]
+        },
+        {
+          "name": "inspect",
+          "bytes": 418,
+          "desc_chars": 95,
+          "param_count": 2,
+          "required_count": 1,
+          "params": [
+            "claim_id",
+            "version"
+          ],
+          "required": [
+            "claim_id"
+          ]
+        },
+        {
+          "name": "review_queue",
+          "bytes": 289,
+          "desc_chars": 55,
+          "param_count": 1,
+          "required_count": 0,
+          "params": [
+            "limit"
+          ],
+          "required": []
+        }
+      ],
+      "schema_token_tax_vs_baseline": 6022
+    }
+  ]
+}

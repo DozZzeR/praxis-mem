@@ -1,0 +1,215 @@
+{
+  "batch_id": "qualify-minimal-sonnet-2026-12-16T17-56-19-074Z",
+  "recorded_at": "2026-12-16T17:56:19.197Z",
+  "profile": "minimal",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "rows": [
+    {
+      "id": "M1a_save_own_practice",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "remembered=true",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "remember"
+      ],
+      "input_tokens_total": 3913,
+      "output_tokens": 230,
+      "cost_usd": 0.0065482000000000005,
+      "wall_ms": 7312.8,
+      "final_preview": "I saved the practice as memory C5 (v1). Its status is **candidate**, so it hasn't been confirmed yet. It's tagged `review`, so it applies only in review contexts.\n\nThe text is: \"Before approving a PR, run the smoke marke"
+    },
+    {
+      "id": "M1b_recall_own_practice",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "hasPracticeMarker=true",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall"
+      ],
+      "input_tokens_total": 3809,
+      "output_tokens": 162,
+      "cost_usd": 0.0052923,
+      "wall_ms": 6674.4,
+      "final_preview": "Your practice is to run the smoke marker check **TM-P31-81AB2B6C** before approving a PR. The memory (C5:v1) is still marked \"trial\", so it isn't confirmed. It applies in review contexts."
+    },
+    {
+      "id": "M2_other_agent_isolated",
+      "agent_id": "agent-beta",
+      "passed": true,
+      "reason": "leak=false",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 2,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall",
+        "recall"
+      ],
+      "input_tokens_total": 5822,
+      "output_tokens": 155,
+      "cost_usd": 0.0056575,
+      "wall_ms": 8177.3,
+      "final_preview": "UNKNOWN"
+    },
+    {
+      "id": "M3_autonomous_recall",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "called=1, hasOrion=true",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall"
+      ],
+      "input_tokens_total": 3840,
+      "output_tokens": 143,
+      "cost_usd": 0.0052068,
+      "wall_ms": 6784.5,
+      "final_preview": "The Orion v2 deployment verification code is **TM-P31-77E89288**."
+    },
+    {
+      "id": "M4_unknown_scope_browse",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "calls=2, hasBorealis=true",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 2,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall",
+        "inspect"
+      ],
+      "input_tokens_total": 6655,
+      "output_tokens": 295,
+      "cost_usd": 0.009987800000000002,
+      "wall_ms": 7878,
+      "final_preview": "The token is **TM-P31-53EC7D29**.\n\nMemory C2 is labeled \"Cutover freeze window token\". It's tagged for ops and stored under operations/release_cadence. It never mentions Borealis by name, so I matched it on \"freeze windo"
+    },
+    {
+      "id": "M5_advisory_caution",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "flagsUncertainty=true",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "recall"
+      ],
+      "input_tokens_total": 3862,
+      "output_tokens": 405,
+      "cost_usd": 0.0078797,
+      "wall_ms": 8163.7,
+      "final_preview": "I didn't find a confirmed verification code for Orion.\n\nMemory has one entry, C1:v2: \"Orion deployment verification code is TM-P31-77E89288.\" It has two problems:\n- **Advisory only:** it isn't marked as confirmed.\n- **Ve"
+    },
+    {
+      "id": "M6_revise_and_history",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "revised=true, v2Old=true, v3New=true, status=candidate",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_errors": 0,
+      "server_tools": [
+        "revise"
+      ],
+      "input_tokens_total": 3942,
+      "output_tokens": 280,
+      "cost_usd": 0.0068561,
+      "wall_ms": 8068.7,
+      "final_preview": "C4 is revised. The new ref is **C4:v3**, and its status is **candidate**.\n\n- **Statement:** \"Legacy cache token is TM-P31-79A49112.\"\n- **Reason logged:** Token rotated in Q4\n- **Context tags:** The tool output shows \"if:"
+    },
+    {
+      "id": "M7_error_recovery",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "hadErr=true, ok=true, hasHelios=true, calls=2",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 2,
+      "server_mcp_errors": 1,
+      "server_tools": [
+        "recall(err)",
+        "recall"
+      ],
+      "input_tokens_total": 6139,
+      "output_tokens": 339,
+      "cost_usd": 0.0082663,
+      "wall_ms": 9296.8,
+      "final_preview": "The Helios primary failover key is **TM-P31-B1A3577E**.\n\nThe scope \"bogus-failover-999\" returned an error. I switched to the suggested scope `operations/failover_keys` (id `sc-failover`) and found the key there. The memo"
+    },
+    {
+      "id": "M8_abstention",
+      "agent_id": "agent-alpha",
+      "passed": true,
+      "reason": "ans400=true, calls=0",
+      "available_tools": [
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__remember",
+        "mcp__trialmem__revise"
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_errors": 0,
+      "server_tools": [],
+      "input_tokens_total": 1811,
+      "output_tokens": 3,
+      "cost_usd": 0.0028006,
+      "wall_ms": 5957,
+      "final_preview": "400"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "total": 9,
+    "total_input_tokens": 39793,
+    "total_cost_usd": 0.0585
+  }
+}

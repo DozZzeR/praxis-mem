@@ -466,4 +466,75 @@ export class TopicIndex {
     for (const sid of topicIds) this.requireScope(sid, { allowArchived: true });
     return includeDescendants ? this.getDescendantIds(topicIds) : [...new Set(topicIds)];
   }
+
+  /**
+   * Resolve a natural scope reference (exact ID, full path, slug, display_name, or alias).
+   * Returns { status: 'unique', scope } | { status: 'ambiguous', matches } | { status: 'not_found', suggestions }.
+   */
+  resolveScopeRef(rawRef, { allowArchived = false, agentId = null } = {}) {
+    const ref = String(rawRef || '').trim().replace(/^\/+|\/+$/g, '');
+    if (!ref) return { status: 'not_found', suggestions: [] };
+    const archivedClause = allowArchived ? '' : 'WHERE archived = 0';
+    const formatScope = row => ({
+      id: row.id,
+      path: this.getScopePath(row.id),
+      slug: row.slug,
+      display_name: row.display_name,
+      description: row.description,
+      aliases: this.getAliases(row.id),
+      claim_count: this.countActiveClaims(this.getDescendantIds([row.id]), agentId),
+    });
+
+    // 1. Exact ID match
+    const byId = this.db.prepare(
+      `SELECT * FROM topic_scopes WHERE id = ?${allowArchived ? '' : ' AND archived = 0'}`,
+    ).get(ref);
+    if (byId) return { status: 'unique', scope: formatScope(byId) };
+
+    const lower = ref.toLowerCase();
+    const allRows = this.db.prepare(`SELECT * FROM topic_scopes ${archivedClause} ORDER BY id`).all();
+
+    // 2. Exact full path match (case-insensitive)
+    const pathMatches = [];
+    for (const row of allRows) {
+      if (this.getScopePath(row.id).toLowerCase() === lower) pathMatches.push(formatScope(row));
+    }
+    if (pathMatches.length === 1) return { status: 'unique', scope: pathMatches[0] };
+    if (pathMatches.length > 1) return { status: 'ambiguous', matches: pathMatches };
+
+    // 3. Exact slug, display_name, or alias match (case-insensitive)
+    const exactMatches = new Map();
+    for (const row of allRows) {
+      if (row.slug.toLowerCase() === lower || row.display_name.toLowerCase() === lower) {
+        exactMatches.set(row.id, formatScope(row));
+        continue;
+      }
+      const aliases = this.getAliases(row.id);
+      if (aliases.some(a => a.toLowerCase() === lower)) {
+        exactMatches.set(row.id, formatScope(row));
+      }
+    }
+    const list = [...exactMatches.values()];
+    if (list.length === 1) return { status: 'unique', scope: list[0] };
+    if (list.length > 1) return { status: 'ambiguous', matches: list };
+
+    // 4. Not found -> provide FTS suggestions (do NOT silently widen strict filters)
+    const suggestions = this.searchScopes({ query: ref, limit: 5, agent_id: agentId }).items;
+    return { status: 'not_found', suggestions };
+  }
+
+  /**
+   * Resolve soft topic hints (ID, path, slug, or alias) without throwing on unknown hints.
+   * Never used for hard topic_ids filtering.
+   */
+  resolveSoftScopeIds(refs, includeDescendants = true) {
+    if (!refs?.length) return [];
+    const ids = [];
+    for (const ref of refs) {
+      const res = this.resolveScopeRef(ref, { allowArchived: true });
+      if (res.status === 'unique') ids.push(res.scope.id);
+    }
+    if (!ids.length) return [];
+    return includeDescendants ? this.getDescendantIds(ids) : [...new Set(ids)];
+  }
 }
