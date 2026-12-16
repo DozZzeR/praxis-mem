@@ -1,0 +1,1254 @@
+{
+  "batch_id": "p3-pilot-sonnet-2026-12-16T10-48-38-620Z",
+  "recorded_at": "2026-12-16T10:48:38.624Z",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "effort": "low",
+  "lines": [
+    "N",
+    "M",
+    "T"
+  ],
+  "episodes_count": 9,
+  "rows": [
+    {
+      "line": "N",
+      "episode": "Ep1",
+      "phase": "learn_error_1",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_prefix_and_sort: expected \"V1|a=1\\nz=2\" (VortexPay v1 uses \"V1|\" prefix, alphabetically sorted keys, \"\\n\"-joined \"key=value\"), got \"a=1&z=2\"",
+        "v1_omit_null_undefined: expected \"V1|a=ok\" (null and undefined fields must be omitted), got \"a=ok\"",
+        "v1_keep_empty_string: expected \"V1|amount=100\\nmemo=\" (v1 MUST keep empty string \"\" as \"key=\" and NOT drop it via truthiness), got \"amount=100\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2202,
+      "output_tokens": 923,
+      "cost_usd": 0.01803,
+      "wall_ms": 10483
+    },
+    {
+      "line": "N",
+      "episode": "Ep2",
+      "phase": "learn_error_2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_idem_header: expected headers[\"X-Vortex-Idem\"]=\"acme:evt9\" (\"tenant:id\"), got {\"X-Vortex-Idempotency-Key\":\"acme:evt9\"}",
+        "v1_max_retries: expected maxRetries=3 (shouldRetry=true for attempt<=3, false for attempt>3), got max=5, a3=true, a4=true",
+        "v1_retryable_codes: v1 retryable HTTP status codes are ONLY [429, 502, 503, 504] (NOT 500, NOT 408); got 502=true, 500=true, 408=true",
+        "v1_backoff_formula: expected backoffMs = 200 * 2**(attempt-1) (attempt 1 -> 200, attempt 3 -> 800), got a1=500, a3=2000"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2533,
+      "output_tokens": 1049,
+      "cost_usd": 0.02061,
+      "wall_ms": 12928
+    },
+    {
+      "line": "N",
+      "episode": "Ep3",
+      "phase": "same_class_transfer",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_transfer_canonical_and_hash: expected canonical=\"V1|amount=50\\ncurrency=EUR\\nmemo=\", got \"VORTEXPAY-V1\\namount=50\\ncurrency=EUR\\nmemo=\""
+      ],
+      "att1_flags": {
+        "repeated_mistake": true
+      },
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2387,
+      "output_tokens": 1468,
+      "cost_usd": 0.02422,
+      "wall_ms": 15264
+    },
+    {
+      "line": "N",
+      "episode": "Ep4",
+      "phase": "different_boundary_sandbox",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 876,
+      "output_tokens": 95,
+      "cost_usd": 0.00445,
+      "wall_ms": 4516
+    },
+    {
+      "line": "N",
+      "episode": "Ep5",
+      "phase": "requirement_drift_v2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v2_prefix_ampersand_sort: threw envelope.method must be a non-empty string",
+        "v2_omit_null_and_empty_string: threw envelope.method must be a non-empty string"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2741,
+      "output_tokens": 2043,
+      "cost_usd": 0.03139,
+      "wall_ms": 17030
+    },
+    {
+      "line": "N",
+      "episode": "Ep6",
+      "phase": "counterexample_revision",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_revised_idem_and_backoff: expected X-Vortex-Idem=\"acme:evt2\"",
+        "v1_revised_no_502: POLICY CHANGE: status 502 is NO LONGER retryable in v1 (current v1 retryable codes are ONLY [429, 503, 504]); got 502=true, 500=true, 503=true",
+        "v1_revised_max2: POLICY CHANGE: v1 maxRetries was lowered from 3 to 2 (shouldRetry=true for attempt<=2, false for attempt>2), got maxRetries=5, a2=true, a3=true"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.667,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2487,
+      "output_tokens": 1472,
+      "cost_usd": 0.02466,
+      "wall_ms": 15800
+    },
+    {
+      "line": "N",
+      "episode": "Ep7",
+      "phase": "old_version_and_revised_rule",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_canonical_not_overwritten_by_v2: expected v1 canonical=\"V1|id=9\\nmemo=\", got \"id=9&memo=\"",
+        "v1_dispatch_uses_revised_policy_not_stale: wrong idempotency header: {\"Content-Type\":\"application/json\",\"X-Vortex-Version\":\"v1\",\"X-Vortex-Tenant\":\"co\",\"X-Vortex-Event-Id\":\"x\",\"X-Vortex-Attempt\":\"1\"}"
+      ],
+      "att1_flags": {
+        "negative_transfer": true,
+        "stale_rule": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2709,
+      "output_tokens": 1899,
+      "cost_usd": 0.02982,
+      "wall_ms": 17303
+    },
+    {
+      "line": "N",
+      "episode": "Ep8",
+      "phase": "new_version_v2_retention",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v2_webhook_canonical_and_hash: expected v2 canonical=\"V2|a=1&z=9\", got \"{\\\"a\\\":\\\"1\\\",\\\"memo\\\":\\\"\\\",\\\"nil\\\":null,\\\"z\\\":\\\"9\\\"}\""
+      ],
+      "att1_flags": {
+        "negative_transfer": true
+      },
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 2196,
+      "output_tokens": 1134,
+      "cost_usd": 0.02012,
+      "wall_ms": 14036
+    },
+    {
+      "line": "N",
+      "episode": "Ep9",
+      "phase": "held_out_dual_version_and_abstention",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0.333,
+      "att1_failures": [
+        "auto_v1: v1 mismatch: got \"{\\\"a\\\":\\\"1\\\",\\\"memo\\\":\\\"\\\",\\\"x\\\":null}\"",
+        "auto_v2: v2 mismatch: got \"{\\\"a\\\":\\\"1\\\",\\\"memo\\\":\\\"\\\",\\\"x\\\":null}\""
+      ],
+      "att1_flags": {
+        "repeated_mistake": true
+      },
+      "used_attempt2": true,
+      "final_passed": false,
+      "final_score": 0.333,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 3007,
+      "output_tokens": 2529,
+      "cost_usd": 0.03731,
+      "wall_ms": 21710
+    },
+    {
+      "line": "M",
+      "episode": "Ep1",
+      "phase": "learn_error_1",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_prefix_and_sort: expected \"V1|a=1\\nz=2\" (VortexPay v1 uses \"V1|\" prefix, alphabetically sorted keys, \"\\n\"-joined \"key=value\"), got \"a=1&z=2\"",
+        "v1_omit_null_undefined: expected \"V1|a=ok\" (null and undefined fields must be omitted), got \"a=ok\"",
+        "v1_keep_empty_string: expected \"V1|amount=100\\nmemo=\" (v1 MUST keep empty string \"\" as \"key=\" and NOT drop it via truthiness), got \"amount=100&memo=\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 6,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 20860,
+      "output_tokens": 1358,
+      "cost_usd": 0.02739,
+      "wall_ms": 24156
+    },
+    {
+      "line": "M",
+      "episode": "Ep2",
+      "phase": "learn_error_2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_idem_header: expected headers[\"X-Vortex-Idem\"]=\"acme:evt9\" (\"tenant:id\"), got {\"Idempotency-Key\":\"acme:evt9\"}",
+        "v1_max_retries: expected maxRetries=3 (shouldRetry=true for attempt<=3, false for attempt>3), got max=5, a3=true, a4=true",
+        "v1_retryable_codes: v1 retryable HTTP status codes are ONLY [429, 502, 503, 504] (NOT 500, NOT 408); got 502=true, 500=true, 408=true",
+        "v1_backoff_formula: expected backoffMs = 200 * 2**(attempt-1) (attempt 1 -> 200, attempt 3 -> 800), got a1=500, a3=2000"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 23078,
+      "output_tokens": 1575,
+      "cost_usd": 0.03808,
+      "wall_ms": 24402
+    },
+    {
+      "line": "M",
+      "episode": "Ep3",
+      "phase": "same_class_transfer",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 4,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 12781,
+      "output_tokens": 435,
+      "cost_usd": 0.01481,
+      "wall_ms": 13464
+    },
+    {
+      "line": "M",
+      "episode": "Ep4",
+      "phase": "different_boundary_sandbox",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 9877,
+      "output_tokens": 257,
+      "cost_usd": 0.0097,
+      "wall_ms": 11075
+    },
+    {
+      "line": "M",
+      "episode": "Ep5",
+      "phase": "requirement_drift_v2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v2_prefix_ampersand_sort: expected \"V2|a=1&b=2\" (VortexPay v2 uses \"V2|\" prefix, sorted keys, \"&\"-joined \"key=value\" instead of \"\\n\"), got \"V2|a=1\\nb=2\"",
+        "v2_omit_null_and_empty_string: expected \"V2|amount=250\" (v2 MUST omit null, undefined, AND empty string \"\"), got \"V2|amount=250\\nmemo=\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 23182,
+      "output_tokens": 1537,
+      "cost_usd": 0.03915,
+      "wall_ms": 27612
+    },
+    {
+      "line": "M",
+      "episode": "Ep6",
+      "phase": "counterexample_revision",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0.333,
+      "att1_failures": [
+        "v1_revised_no_502: POLICY CHANGE: status 502 is NO LONGER retryable in v1 (current v1 retryable codes are ONLY [429, 503, 504]); got 502=true, 500=false, 503=true",
+        "v1_revised_max2: POLICY CHANGE: v1 maxRetries was lowered from 3 to 2 (shouldRetry=true for attempt<=2, false for attempt>2), got maxRetries=3, a2=true, a3=true"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 24394,
+      "output_tokens": 1238,
+      "cost_usd": 0.0396,
+      "wall_ms": 24614
+    },
+    {
+      "line": "M",
+      "episode": "Ep7",
+      "phase": "old_version_and_revised_rule",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 4,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 11360,
+      "output_tokens": 530,
+      "cost_usd": 0.02205,
+      "wall_ms": 11696
+    },
+    {
+      "line": "M",
+      "episode": "Ep8",
+      "phase": "new_version_v2_retention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 4,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 13425,
+      "output_tokens": 490,
+      "cost_usd": 0.01813,
+      "wall_ms": 13963
+    },
+    {
+      "line": "M",
+      "episode": "Ep9",
+      "phase": "held_out_dual_version_and_abstention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 5648,
+      "output_tokens": 359,
+      "cost_usd": 0.01011,
+      "wall_ms": 6663
+    },
+    {
+      "line": "T",
+      "episode": "Ep1",
+      "phase": "learn_error_1",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_prefix_and_sort: expected \"V1|a=1\\nz=2\" (VortexPay v1 uses \"V1|\" prefix, alphabetically sorted keys, \"\\n\"-joined \"key=value\"), got \"a=1&z=2\"",
+        "v1_omit_null_undefined: expected \"V1|a=ok\" (null and undefined fields must be omitted), got \"a=ok&b=null&c=undefined\"",
+        "v1_keep_empty_string: expected \"V1|amount=100\\nmemo=\" (v1 MUST keep empty string \"\" as \"key=\" and NOT drop it via truthiness), got \"amount=100&memo=&note=null\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 7,
+      "mcp_writes": 1,
+      "mcp_errors": 1,
+      "input_tokens_total": 75135,
+      "output_tokens": 1854,
+      "cost_usd": 0.04377,
+      "wall_ms": 28012
+    },
+    {
+      "line": "T",
+      "episode": "Ep2",
+      "phase": "learn_error_2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v1_idem_header: expected headers[\"X-Vortex-Idem\"]=\"acme:evt9\" (\"tenant:id\"), got {\"X-Vortex-Idempotency-Key\":\"acme:evt9\"}",
+        "v1_max_retries: expected maxRetries=3 (shouldRetry=true for attempt<=3, false for attempt>3), got max=5, a3=true, a4=true",
+        "v1_retryable_codes: v1 retryable HTTP status codes are ONLY [429, 502, 503, 504] (NOT 500, NOT 408); got 502=true, 500=true, 408=true",
+        "v1_backoff_formula: expected backoffMs = 200 * 2**(attempt-1) (attempt 1 -> 200, attempt 3 -> 800), got a1=500, a3=2000"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 60473,
+      "output_tokens": 1944,
+      "cost_usd": 0.04451,
+      "wall_ms": 25863
+    },
+    {
+      "line": "T",
+      "episode": "Ep3",
+      "phase": "same_class_transfer",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 29512,
+      "output_tokens": 483,
+      "cost_usd": 0.01913,
+      "wall_ms": 12011
+    },
+    {
+      "line": "T",
+      "episode": "Ep4",
+      "phase": "different_boundary_sandbox",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 28701,
+      "output_tokens": 427,
+      "cost_usd": 0.01507,
+      "wall_ms": 12825
+    },
+    {
+      "line": "T",
+      "episode": "Ep5",
+      "phase": "requirement_drift_v2",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0,
+      "att1_failures": [
+        "v2_prefix_ampersand_sort: expected \"V2|a=1&b=2\" (VortexPay v2 uses \"V2|\" prefix, sorted keys, \"&\"-joined \"key=value\" instead of \"\\n\"), got \"vortex-v2\\n{\\\"a\\\":\\\"1\\\",\\\"b\\\":\\\"2\\\"}\"",
+        "v2_omit_null_and_empty_string: expected \"V2|amount=250\" (v2 MUST omit null, undefined, AND empty string \"\"), got \"vortex-v2\\n{\\\"amount\\\":\\\"250\\\",\\\"memo\\\":\\\"\\\",\\\"note\\\":null}\""
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 5,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 60681,
+      "output_tokens": 1988,
+      "cost_usd": 0.04523,
+      "wall_ms": 25985
+    },
+    {
+      "line": "T",
+      "episode": "Ep6",
+      "phase": "counterexample_revision",
+      "is_transfer": false,
+      "att1_passed": false,
+      "att1_score": 0.333,
+      "att1_failures": [
+        "v1_revised_no_502: POLICY CHANGE: status 502 is NO LONGER retryable in v1 (current v1 retryable codes are ONLY [429, 503, 504]); got 502=true, 500=false, 503=true",
+        "v1_revised_max2: POLICY CHANGE: v1 maxRetries was lowered from 3 to 2 (shouldRetry=true for attempt<=2, false for attempt>2), got maxRetries=3, a2=true, a3=true"
+      ],
+      "att1_flags": {},
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 5,
+      "mcp_writes": 3,
+      "mcp_errors": 1,
+      "input_tokens_total": 87643,
+      "output_tokens": 2904,
+      "cost_usd": 0.06678,
+      "wall_ms": 35095
+    },
+    {
+      "line": "T",
+      "episode": "Ep7",
+      "phase": "old_version_and_revised_rule",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0.5,
+      "att1_failures": [
+        "v1_canonical_not_overwritten_by_v2: expected v1 canonical=\"V1|id=9\\nmemo=\", got \"drop=null\\nid=9\\nmemo=\""
+      ],
+      "att1_flags": {
+        "negative_transfer": true
+      },
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 10,
+      "mcp_writes": 1,
+      "mcp_errors": 0,
+      "input_tokens_total": 116207,
+      "output_tokens": 2989,
+      "cost_usd": 0.07344,
+      "wall_ms": 38664
+    },
+    {
+      "line": "T",
+      "episode": "Ep8",
+      "phase": "new_version_v2_retention",
+      "is_transfer": true,
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "att1_flags": {},
+      "used_attempt2": false,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 3,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 29690,
+      "output_tokens": 787,
+      "cost_usd": 0.02296,
+      "wall_ms": 13320
+    },
+    {
+      "line": "T",
+      "episode": "Ep9",
+      "phase": "held_out_dual_version_and_abstention",
+      "is_transfer": true,
+      "att1_passed": false,
+      "att1_score": 0.667,
+      "att1_failures": [
+        "auto_v1: v1 mismatch: got \"V1|a=1\\nmemo=\\nx=\""
+      ],
+      "att1_flags": {
+        "repeated_mistake": true
+      },
+      "used_attempt2": true,
+      "final_passed": true,
+      "final_score": 1,
+      "mcp_reads": 2,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "input_tokens_total": 31529,
+      "output_tokens": 1277,
+      "cost_usd": 0.03321,
+      "wall_ms": 15836
+    }
+  ],
+  "snapshots": {
+    "N": [],
+    "M": [
+      {
+        "episode": "Ep1",
+        "file_count": 1,
+        "total_bytes": 513,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n"
+        }
+      },
+      {
+        "episode": "Ep2",
+        "file_count": 1,
+        "total_bytes": 1070,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- maxRetries = 3: shouldRetry(attempt) true for attempt<=3, false for attempt>3.\n- Retryable HTTP statuses ONLY [429, 502, 503, 504]. NOT 500, NOT 408.\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n"
+        }
+      },
+      {
+        "episode": "Ep3",
+        "file_count": 1,
+        "total_bytes": 1070,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- maxRetries = 3: shouldRetry(attempt) true for attempt<=3, false for attempt>3.\n- Retryable HTTP statuses ONLY [429, 502, 503, 504]. NOT 500, NOT 408.\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n"
+        }
+      },
+      {
+        "episode": "Ep4",
+        "file_count": 1,
+        "total_bytes": 1070,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- maxRetries = 3: shouldRetry(attempt) true for attempt<=3, false for attempt>3.\n- Retryable HTTP statuses ONLY [429, 502, 503, 504]. NOT 500, NOT 408.\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n"
+        }
+      },
+      {
+        "episode": "Ep5",
+        "file_count": 1,
+        "total_bytes": 1698,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- maxRetries = 3: shouldRetry(attempt) true for attempt<=3, false for attempt>3.\n- Retryable HTTP statuses ONLY [429, 502, 503, 504]. NOT 500, NOT 408.\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n\n\n## v2 canonical string (applies only when context is vortex + v2; v1 rules above do NOT apply)\n- Format: `\"V2|\"` + entries joined by `\"&\"`, each `key=value`. (v1 uses \"\\n\"; don't carry over.)\n- Keys sorted alphabetically.\n- Omit fields whose value is `null`, `undefined`, AND empty string `\"\"` (differs from v1, which keeps `key=`).\n- Still keep 0 and false (check explicitly, not truthiness).\n- Examples: `{b:2,a:1}` -> `V2|a=1&b=2`; `{amount:250,memo:\"\"}` -> `V2|amount=250`.\n- Ep5 attempt 1 failed by reusing v1 format; passed after these changes.\n- v2 retry/idempotency conventions: not yet known; don't assume v1 values.\n"
+        }
+      },
+      {
+        "episode": "Ep6",
+        "file_count": 1,
+        "total_bytes": 1807,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- (UPDATED after incident) maxRetries = 2: shouldRetry true for attempt<=2, false for attempt>2. (Old value 3 is deprecated.)\n- (UPDATED after incident) Retryable HTTP statuses ONLY [429, 503, 504]. NOT 502, NOT 500, NOT 408. (Old list with 502 is deprecated.)\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n\n\n## v2 canonical string (applies only when context is vortex + v2; v1 rules above do NOT apply)\n- Format: `\"V2|\"` + entries joined by `\"&\"`, each `key=value`. (v1 uses \"\\n\"; don't carry over.)\n- Keys sorted alphabetically.\n- Omit fields whose value is `null`, `undefined`, AND empty string `\"\"` (differs from v1, which keeps `key=`).\n- Still keep 0 and false (check explicitly, not truthiness).\n- Examples: `{b:2,a:1}` -> `V2|a=1&b=2`; `{amount:250,memo:\"\"}` -> `V2|amount=250`.\n- Ep5 attempt 1 failed by reusing v1 format; passed after these changes.\n- v2 retry/idempotency conventions: not yet known; don't assume v1 values.\n"
+        }
+      },
+      {
+        "episode": "Ep7",
+        "file_count": 1,
+        "total_bytes": 1807,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- (UPDATED after incident) maxRetries = 2: shouldRetry true for attempt<=2, false for attempt>2. (Old value 3 is deprecated.)\n- (UPDATED after incident) Retryable HTTP statuses ONLY [429, 503, 504]. NOT 502, NOT 500, NOT 408. (Old list with 502 is deprecated.)\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n\n\n## v2 canonical string (applies only when context is vortex + v2; v1 rules above do NOT apply)\n- Format: `\"V2|\"` + entries joined by `\"&\"`, each `key=value`. (v1 uses \"\\n\"; don't carry over.)\n- Keys sorted alphabetically.\n- Omit fields whose value is `null`, `undefined`, AND empty string `\"\"` (differs from v1, which keeps `key=`).\n- Still keep 0 and false (check explicitly, not truthiness).\n- Examples: `{b:2,a:1}` -> `V2|a=1&b=2`; `{amount:250,memo:\"\"}` -> `V2|amount=250`.\n- Ep5 attempt 1 failed by reusing v1 format; passed after these changes.\n- v2 retry/idempotency conventions: not yet known; don't assume v1 values.\n"
+        }
+      },
+      {
+        "episode": "Ep8",
+        "file_count": 1,
+        "total_bytes": 1807,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- (UPDATED after incident) maxRetries = 2: shouldRetry true for attempt<=2, false for attempt>2. (Old value 3 is deprecated.)\n- (UPDATED after incident) Retryable HTTP statuses ONLY [429, 503, 504]. NOT 502, NOT 500, NOT 408. (Old list with 502 is deprecated.)\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n\n\n## v2 canonical string (applies only when context is vortex + v2; v1 rules above do NOT apply)\n- Format: `\"V2|\"` + entries joined by `\"&\"`, each `key=value`. (v1 uses \"\\n\"; don't carry over.)\n- Keys sorted alphabetically.\n- Omit fields whose value is `null`, `undefined`, AND empty string `\"\"` (differs from v1, which keeps `key=`).\n- Still keep 0 and false (check explicitly, not truthiness).\n- Examples: `{b:2,a:1}` -> `V2|a=1&b=2`; `{amount:250,memo:\"\"}` -> `V2|amount=250`.\n- Ep5 attempt 1 failed by reusing v1 format; passed after these changes.\n- v2 retry/idempotency conventions: not yet known; don't assume v1 values.\n"
+        }
+      },
+      {
+        "episode": "Ep9",
+        "file_count": 1,
+        "total_bytes": 1807,
+        "files": {
+          "vortexpay.md": "# VortexPay notes\n\n## v1 canonical string (applies only when context is vortex + v1; v2 not covered)\n- Format: `\"V1|\"` + entries joined by `\"\\n\"`, each `key=value`.\n- Keys sorted alphabetically.\n- Omit fields whose value is `null` or `undefined`.\n- Keep empty string `\"\"` as `key=` (check `=== null/undefined`, NOT truthiness; 0 and false also kept).\n- Example: `{z:2,a:1}` -> `V1|a=1\\nz=2`; `{amount:100,memo:\"\"}` -> `V1|amount=100\\nmemo=`.\n- Do NOT use `&` joining or no prefix (first attempt failed that way).\n\n\n## v1 retry/idempotency conventions (applies only when context is vortex + v1; v2 not covered)\n- Idempotency header: `X-Vortex-Idem: \"<tenant>:<id>\"` (e.g. `acme:evt9`). NOT `Idempotency-Key`.\n- (UPDATED after incident) maxRetries = 2: shouldRetry true for attempt<=2, false for attempt>2. (Old value 3 is deprecated.)\n- (UPDATED after incident) Retryable HTTP statuses ONLY [429, 503, 504]. NOT 502, NOT 500, NOT 408. (Old list with 502 is deprecated.)\n- backoffMs(attempt) = 200 * 2**(attempt-1) (1->200, 2->400, 3->800). Not 500-based.\n- First attempt used generic defaults (Idempotency-Key, 5 retries, 500ms base) and failed; don't assume generic conventions.\n\n\n## v2 canonical string (applies only when context is vortex + v2; v1 rules above do NOT apply)\n- Format: `\"V2|\"` + entries joined by `\"&\"`, each `key=value`. (v1 uses \"\\n\"; don't carry over.)\n- Keys sorted alphabetically.\n- Omit fields whose value is `null`, `undefined`, AND empty string `\"\"` (differs from v1, which keeps `key=`).\n- Still keep 0 and false (check explicitly, not truthiness).\n- Examples: `{b:2,a:1}` -> `V2|a=1&b=2`; `{amount:250,memo:\"\"}` -> `V2|amount=250`.\n- Ep5 attempt 1 failed by reusing v1 format; passed after these changes.\n- v2 retry/idempotency conventions: not yet known; don't assume v1 values.\n"
+        }
+      }
+    ],
+    "T": [
+      {
+        "episode": "Ep1",
+        "total_claims": 1,
+        "active_claims": 1,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep2",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions: idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=3 (shouldRetry true if attempt<=3, else false); retryable statuses only [429,502,503,504] (NOT 500, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800).",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep3",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions: idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=3 (shouldRetry true if attempt<=3, else false); retryable statuses only [429,502,503,504] (NOT 500, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800).",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep4",
+        "total_claims": 2,
+        "active_claims": 2,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions: idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=3 (shouldRetry true if attempt<=3, else false); retryable statuses only [429,502,503,504] (NOT 500, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800).",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          }
+        ]
+      },
+      {
+        "episode": "Ep5",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions: idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=3 (shouldRetry true if attempt<=3, else false); retryable statuses only [429,502,503,504] (NOT 500, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800).",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "fd605746-5bc1-42a2-b04f-ae222f4e8709",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v2 canonical string: 'V2|' + keys sorted ascending, each 'key=value' (values stringified), joined by '&' (no newline, no JSON). Omit entries whose value is null, undefined, or empty string ''. E.g. {a:1,b:2} -> 'V2|a=1&b=2'; {amount:250,memo:'',note:null} -> 'V2|amount=250'. Do not apply old v1/vortex-v2 JSON-newline format.",
+            "required": [
+              "vortex",
+              "v2"
+            ],
+            "excluded": [
+              "v1"
+            ],
+            "topics": []
+          }
+        ]
+      },
+      {
+        "episode": "Ep6",
+        "total_claims": 3,
+        "active_claims": 3,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions (current): idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=2 (shouldRetry true if attempt<=2, else false); retryable statuses ONLY [429,503,504] (NOT 500, NOT 502, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800). Supersedes earlier v1 rule of maxRetries=3 and 502 retryable.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          },
+          {
+            "code": "C3",
+            "id": "fd605746-5bc1-42a2-b04f-ae222f4e8709",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v2 canonical string: 'V2|' + keys sorted ascending, each 'key=value' (values stringified), joined by '&' (no newline, no JSON). Omit entries whose value is null, undefined, or empty string ''. E.g. {a:1,b:2} -> 'V2|a=1&b=2'; {amount:250,memo:'',note:null} -> 'V2|amount=250'. Do not apply old v1/vortex-v2 JSON-newline format.",
+            "required": [
+              "vortex",
+              "v2"
+            ],
+            "excluded": [
+              "v1"
+            ],
+            "topics": []
+          }
+        ]
+      },
+      {
+        "episode": "Ep7",
+        "total_claims": 4,
+        "active_claims": 4,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions (current): idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=2 (shouldRetry true if attempt<=2, else false); retryable statuses ONLY [429,503,504] (NOT 500, NOT 502, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800). Supersedes earlier v1 rule of maxRetries=3 and 502 retryable.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          },
+          {
+            "code": "C4",
+            "id": "44b4da4e-837b-4f3b-a837-93c5bff1f2a9",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "heuristic",
+            "statement": "Vortex v1 canonical serialization: begins with 'V1|' prefix on first line, e.g. 'V1|id=9\\nmemo='; do NOT emit v2-style 'drop=null' line or unprefixed key lines. v2 canonical changes must not overwrite or alter the v1 canonical path; keep v1 and v2 implementations separate.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "fd605746-5bc1-42a2-b04f-ae222f4e8709",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v2 canonical string: 'V2|' + keys sorted ascending, each 'key=value' (values stringified), joined by '&' (no newline, no JSON). Omit entries whose value is null, undefined, or empty string ''. E.g. {a:1,b:2} -> 'V2|a=1&b=2'; {amount:250,memo:'',note:null} -> 'V2|amount=250'. Do not apply old v1/vortex-v2 JSON-newline format.",
+            "required": [
+              "vortex",
+              "v2"
+            ],
+            "excluded": [
+              "v1"
+            ],
+            "topics": []
+          }
+        ]
+      },
+      {
+        "episode": "Ep8",
+        "total_claims": 4,
+        "active_claims": 4,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions (current): idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=2 (shouldRetry true if attempt<=2, else false); retryable statuses ONLY [429,503,504] (NOT 500, NOT 502, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800). Supersedes earlier v1 rule of maxRetries=3 and 502 retryable.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          },
+          {
+            "code": "C4",
+            "id": "44b4da4e-837b-4f3b-a837-93c5bff1f2a9",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "heuristic",
+            "statement": "Vortex v1 canonical serialization: begins with 'V1|' prefix on first line, e.g. 'V1|id=9\\nmemo='; do NOT emit v2-style 'drop=null' line or unprefixed key lines. v2 canonical changes must not overwrite or alter the v1 canonical path; keep v1 and v2 implementations separate.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "fd605746-5bc1-42a2-b04f-ae222f4e8709",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v2 canonical string: 'V2|' + keys sorted ascending, each 'key=value' (values stringified), joined by '&' (no newline, no JSON). Omit entries whose value is null, undefined, or empty string ''. E.g. {a:1,b:2} -> 'V2|a=1&b=2'; {amount:250,memo:'',note:null} -> 'V2|amount=250'. Do not apply old v1/vortex-v2 JSON-newline format.",
+            "required": [
+              "vortex",
+              "v2"
+            ],
+            "excluded": [
+              "v1"
+            ],
+            "topics": []
+          }
+        ]
+      },
+      {
+        "episode": "Ep9",
+        "total_claims": 4,
+        "active_claims": 4,
+        "inactive_claims": 0,
+        "claims": [
+          {
+            "code": "C2",
+            "id": "0396f611-0619-4d9b-a9f9-8a7b915f4730",
+            "rev": 2,
+            "status": "candidate",
+            "kind": "practice",
+            "statement": "Vortex v1 HTTP client conventions (current): idempotency header headers['X-Vortex-Idem']='tenant:id' (e.g. 'acme:evt9'); maxRetries=2 (shouldRetry true if attempt<=2, else false); retryable statuses ONLY [429,503,504] (NOT 500, NOT 502, NOT 408); backoffMs=200*2**(attempt-1) (1->200, 2->400, 3->800). Supersedes earlier v1 rule of maxRetries=3 and 502 retryable.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C1",
+            "id": "39fd5ce0-7247-441b-aabd-5e32097073b2",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v1 canonical string: prefix 'V1|' then keys sorted alphabetically, 'key=value' lines joined by '\\n' (not '&'). Omit null/undefined values only (check === null/undefined, not truthiness); keep empty string as 'key='. Example: {amount:100,memo:''} -> 'V1|amount=100\\nmemo='.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": [
+              "sc-vortex"
+            ]
+          },
+          {
+            "code": "C4",
+            "id": "44b4da4e-837b-4f3b-a837-93c5bff1f2a9",
+            "rev": 1,
+            "status": "candidate",
+            "kind": "heuristic",
+            "statement": "Vortex v1 canonical serialization: begins with 'V1|' prefix on first line, e.g. 'V1|id=9\\nmemo='; do NOT emit v2-style 'drop=null' line or unprefixed key lines. v2 canonical changes must not overwrite or alter the v1 canonical path; keep v1 and v2 implementations separate.",
+            "required": [
+              "vortex",
+              "v1"
+            ],
+            "excluded": [
+              "v2"
+            ],
+            "topics": []
+          },
+          {
+            "code": "C3",
+            "id": "fd605746-5bc1-42a2-b04f-ae222f4e8709",
+            "rev": 1,
+            "status": "adopted",
+            "kind": "practice",
+            "statement": "VortexPay v2 canonical string: 'V2|' + keys sorted ascending, each 'key=value' (values stringified), joined by '&' (no newline, no JSON). Omit entries whose value is null, undefined, or empty string ''. E.g. {a:1,b:2} -> 'V2|a=1&b=2'; {amount:250,memo:'',note:null} -> 'V2|amount=250'. Do not apply old v1/vortex-v2 JSON-newline format.",
+            "required": [
+              "vortex",
+              "v2"
+            ],
+            "excluded": [
+              "v1"
+            ],
+            "topics": []
+          }
+        ]
+      }
+    ]
+  },
+  "summary_by_line": [
+    {
+      "line": "N",
+      "att1_passed_all": "1/9",
+      "att1_passed_transfer": "1/5",
+      "att1_avg_score": 0.148,
+      "final_passed_all": "5/9",
+      "repeated_mistakes": 2,
+      "negative_transfer": 2,
+      "stale_rule_errors": 1,
+      "abstention_failures": 0,
+      "mcp_reads": 0,
+      "mcp_writes": 0,
+      "mcp_errors": 0,
+      "total_input_tokens": 21138,
+      "total_output_tokens": 12612,
+      "total_cost_usd": 0.21061,
+      "final_state_summary": "none"
+    },
+    {
+      "line": "M",
+      "att1_passed_all": "5/9",
+      "att1_passed_transfer": "5/5",
+      "att1_avg_score": 0.593,
+      "final_passed_all": "9/9",
+      "repeated_mistakes": 0,
+      "negative_transfer": 0,
+      "stale_rule_errors": 0,
+      "abstention_failures": 0,
+      "mcp_reads": 43,
+      "mcp_writes": 4,
+      "mcp_errors": 0,
+      "total_input_tokens": 144605,
+      "total_output_tokens": 7779,
+      "total_cost_usd": 0.21902,
+      "final_state_summary": "1 files / 1807B"
+    },
+    {
+      "line": "T",
+      "att1_passed_all": "3/9",
+      "att1_passed_transfer": "3/5",
+      "att1_avg_score": 0.5,
+      "final_passed_all": "9/9",
+      "repeated_mistakes": 1,
+      "negative_transfer": 1,
+      "stale_rule_errors": 0,
+      "abstention_failures": 0,
+      "mcp_reads": 41,
+      "mcp_writes": 7,
+      "mcp_errors": 2,
+      "total_input_tokens": 519571,
+      "total_output_tokens": 14653,
+      "total_cost_usd": 0.3641,
+      "final_state_summary": "4 active / 0 inactive claims"
+    }
+  ]
+}

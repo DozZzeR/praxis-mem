@@ -56,6 +56,15 @@ npm run index -- status
 
 Для opt-in подключения изолированного MemPalace MCP (только отдельный тестовый/runtime palace, никогда не личный palace) см. [docs/P1_CONFIG_EXAMPLE.json](docs/P1_CONFIG_EXAMPLE.json) и probe `node src/probe-mempalace.js`.
 
+### P1.6–P3.0 — Исследовательские отчёты и статус
+
+- **P1.6–P1.7 (Аудит стенда, MCP agency Qwen 7B, качество опыта):** [docs/P1_6_HARNESS_AUDIT.md](docs/P1_6_HARNESS_AUDIT.md), [docs/P1_6_MCP_AGENCY_RESULTS.md](docs/P1_6_MCP_AGENCY_RESULTS.md), [docs/P1_7_EXPERIENCE_QUALITY_AND_ROADMAP.md](docs/P1_7_EXPERIENCE_QUALITY_AND_ROADMAP.md).
+- **P1.8.0 (Scoped browse):** `recall` допускает пустой/опущенный `query`, только когда переданы непустые валидные `topic_ids`; добавлены детерминированная пагинация `offset` и opt-in серверный аудит-лог `TRIALMEM_MCP_LOG_FILE`.
+- **P1.8.1 (Квалификация MCP-агента):** [docs/P1_8_AGENT_CAPABILITY.md](docs/P1_8_AGENT_CAPABILITY.md) — Gemini CLI не установлен (`blocked`); изолированный Claude Code CLI (`claude-sonnet-5-5`) прошёл `24/24` (`Q0–Q10b × 2`); подтверждён налог схем 12 MCP-инструментов (`~6k` входных токенов/ход).
+- **P1.8.2 (Режимы памяти `N/M/P/S/A`):** [docs/P1_8_MEMORY_MODES.md](docs/P1_8_MEMORY_MODES.md) — `M_agent`, `S` и `A` достигли `10/10` (после аудита); Assisted (`S`) дал лучший не-оракульный баланс цены/скорости (`$0.0671`, 2 MCP-вызова).
+- **P2.0 (Working Memory):** [docs/P2_WORKING_MEMORY_ADR.md](docs/P2_WORKING_MEMORY_ADR.md) — **отложена (`DEFERRED`)** по данным P1.8.2.
+- **P3.0 (Малый накопительный пилот `N` vs `M` vs `T`):** [docs/P3_PILOT_PROTOCOL.md](docs/P3_PILOT_PROTOCOL.md) и [docs/P3_PILOT_RESULTS.md](docs/P3_PILOT_RESULTS.md) — на 9 эпизодах редактируемый Markdown (`M`: `5/5` first-shot transfer, `$0.219`) превзошёл TrialMem (`T`: `3/5` transfer, `$0.364`) из-за случайной привязки `practice_owner` (`agent_id: "default"`), налога схем MCP (3.6× входных токенов) и `format: "full"` по умолчанию.
+
 ## Цикл агента
 
 ### Характер при старте и смене темы
