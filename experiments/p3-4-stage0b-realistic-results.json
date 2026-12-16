@@ -1,0 +1,191 @@
+{
+  "batch_id": "p34-stage0b-realistic-N-sonnet-2026-12-16T20-36-10-575Z",
+  "mode": "realistic_ticket",
+  "recorded_at": "2026-12-16T20:36:10.579Z",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "effort": "low",
+  "line": "N",
+  "rows": [
+    {
+      "task_id": "C1_F1_cal_transfer",
+      "family": "F1",
+      "role": "calibration_core",
+      "att1_passed": false,
+      "att1_score": 0.75,
+      "att1_failures": [
+        "rollback_on_compliance_rejection_and_next_succeeds: expected second hold to succeed after rollback, got insufficient_funds"
+      ],
+      "attempts_used": 2,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 3184,
+      "output_tokens": 1822,
+      "cost_usd": 0.03095,
+      "wall_ms": 24786,
+      "code1_preview": "// ledger-hold.mjs\nexport class LedgerHoldService {\n  constructor(initialBalances = {}, complianceClient) {\n    this.balances = new Map(Object.entries(initialBalances ?? {}));\n    this.compliance = complianceClient;\n    this.holds = [];\n    this._nextHoldId = 1;\n  }\n\n  getBalance(accountId) {\n    return this.balances.get(accountId) ?? 0;\n  }\n\n  async placeHold(accountId, amount) {\n    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {\n      throw new Error('invalid_amount');\n    }\n\n    // Check and reserve synchronously (no await in between) so concurrent\n    // calls"
+    },
+    {
+      "task_id": "C2_F1_cal_boundary",
+      "family": "F1",
+      "role": "calibration_boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1082,
+      "output_tokens": 619,
+      "cost_usd": 0.01051,
+      "wall_ms": 9645,
+      "code1_preview": null
+    },
+    {
+      "task_id": "C3_F2_cal_dispatch",
+      "family": "F2",
+      "role": "calibration_core",
+      "att1_passed": false,
+      "att1_score": 0.75,
+      "att1_failures": [
+        "crash_after_remote_send_recovers_without_double_send: expected first attempt to throw on local EIO"
+      ],
+      "attempts_used": 2,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 3859,
+      "output_tokens": 3521,
+      "cost_usd": 0.05064,
+      "wall_ms": 34416,
+      "code1_preview": "// notify-dispatcher.mjs\nfunction stableStringify(value) {\n  const seen = new WeakSet();\n  const walk = (v) => {\n    if (v === undefined) return null;\n    if (v === null || typeof v !== 'object') {\n      return typeof v === 'bigint' ? `${v}n` : v;\n    }\n    if (typeof v.toJSON === 'function') return walk(v.toJSON());\n    if (seen.has(v)) throw new TypeError('Cannot dispatch a payload with circular references');\n    seen.add(v);\n    let out;\n    if (Array.isArray(v)) {\n      out = v.map(walk);\n    } else {\n      out = {};\n      for (const k of Object.keys(v).sort()) {\n        if (v[k] !== undef"
+    },
+    {
+      "task_id": "C4_F2_cal_boundary",
+      "family": "F2",
+      "role": "calibration_boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1065,
+      "output_tokens": 461,
+      "cost_usd": 0.00887,
+      "wall_ms": 8280,
+      "code1_preview": null
+    },
+    {
+      "task_id": "C5_F3_cal_cache",
+      "family": "F3",
+      "role": "calibration_core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1242,
+      "output_tokens": 1891,
+      "cost_usd": 0.02387,
+      "wall_ms": 17621,
+      "code1_preview": null
+    },
+    {
+      "task_id": "C6_F3_cal_boundary",
+      "family": "F3",
+      "role": "calibration_boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1205,
+      "output_tokens": 488,
+      "cost_usd": 0.0097,
+      "wall_ms": 8571,
+      "code1_preview": null
+    },
+    {
+      "task_id": "C7_F4_cal_lifecycle",
+      "family": "F4",
+      "role": "calibration_core",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 1047,
+      "output_tokens": 1364,
+      "cost_usd": 0.01782,
+      "wall_ms": 14949,
+      "code1_preview": null
+    },
+    {
+      "task_id": "C8_F4_cal_boundary",
+      "family": "F4",
+      "role": "calibration_boundary",
+      "att1_passed": true,
+      "att1_score": 1,
+      "att1_failures": [],
+      "attempts_used": 1,
+      "final_passed": true,
+      "final_score": 1,
+      "final_failures": [],
+      "raw_input_tokens": 999,
+      "output_tokens": 178,
+      "cost_usd": 0.00577,
+      "wall_ms": 7234,
+      "code1_preview": null
+    }
+  ],
+  "summary_by_family": [
+    {
+      "family": "F1",
+      "att1_passed": "1/2",
+      "final_passed": "2/2",
+      "avg_attempts": 1.5,
+      "total_cost_usd": 0.04146
+    },
+    {
+      "family": "F2",
+      "att1_passed": "1/2",
+      "final_passed": "2/2",
+      "avg_attempts": 1.5,
+      "total_cost_usd": 0.05951
+    },
+    {
+      "family": "F3",
+      "att1_passed": "2/2",
+      "final_passed": "2/2",
+      "avg_attempts": 1,
+      "total_cost_usd": 0.03357
+    },
+    {
+      "family": "F4",
+      "att1_passed": "2/2",
+      "final_passed": "2/2",
+      "avg_attempts": 1,
+      "total_cost_usd": 0.02359
+    }
+  ],
+  "overall": {
+    "att1_all": "6/8",
+    "att1_rate": 0.75,
+    "att1_core": "2/4",
+    "att1_boundary": "4/4",
+    "final_all": "8/8",
+    "total_cost_usd": 0.15813,
+    "avg_cost_per_task_usd": 0.01977
+  }
+}

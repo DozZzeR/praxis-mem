@@ -1,157 +1,104 @@
-# TrialMem P3.4 — Transferable Professional Competence Protocol (For Review)
+# TrialMem P3.4 — Transferable Professional Competence Protocol (Approved & Amended)
 
 **Date:** 2026-12-16  
 **Branch:** `retrieval-v2`  
-**Status:** **DRAFT FOR OWNER APPROVAL (NO MAIN RUNS EXECUTED YET)**  
+**Status:** **APPROVED WITH AMENDMENTS — STAGE 0 CALIBRATION AUTHORIZED (STAGE 1 MAIN RUNS PENDING STAGE 0 REVIEW)**  
 **Subject:** Isolated Claude Code CLI (`claude-sonnet-5-5`, `--effort low`), NO Ollama  
-**Constraint:** Zero new memory-engine mechanisms before calibration pilot (`src/` frozen).
+**Hard Constraints:** Do NOT modify `src/`; do NOT run Ollama; do NOT add new memory or search infrastructure.
 
 ---
 
-## 1. Core Research Questions (§7)
+## 1. Core Research Questions
 
-P3.1–P3.3 proved that simplified TrialMem (`minimal`, 4 cognitive tools + trusted server identity) achieves 100% task parity with strong multi-file Markdown on project-specific lookup rules up to 300 records while cutting total lifecycle cost by **-11% to -24%** and delivered memory tokens by **-31% to -58%**.
+P3.4 tests whether external memory enables transferable engineering competence without changing base model weights, answering three independent questions:
+1. **Q1 (Transferable Learning):** Does external memory allow an agent to acquire diagnostic heuristics and engineering practices from real failures and measurably improve first-shot solving on unseen near- and far-transfer executable tasks?
+2. **Q2 (TrialMem vs Markdown):** Does TrialMem provide measurable advantages over a strong multi-file Markdown notebook when accumulating, retrieving, and revising generalizable engineering experience?
+3. **Q3 (Self-Correction at Boundaries):** Can an agent autonomously detect a real defect or over-generalization in its own memory and revise its applicability boundaries cleanly without regressing valid transfer?
 
-P3.4 moves beyond project-specific conventions to **transferable engineering competence** and is designed to answer three independent questions:
-1. **Q1 (Transferable Learning):** Does external memory allow an agent (with frozen weights) to acquire diagnostic heuristics and engineering practices from failures and measurably improve first-shot solving on unseen near- and far-transfer engineering tasks?
-2. **Q2 (TrialMem vs Markdown):** Does TrialMem provide measurable advantages over a strong multi-file Markdown notebook when accumulating, retrieving, and revising *generalizable* (non-project-bound) engineering experience?
-3. **Q3 (Self-Correction at Boundaries):** Can an agent autonomously detect when an over-generalized heuristic causes negative transfer on a boundary case and revise its applicability limits cleanly without destroying valid transfer?
-
-Negative results on any of Q1–Q3 are treated as full scientific findings.
+Negative results on any of Q1–Q3 are full scientific findings.
 
 ---
 
-## 2. Experimental Lines (§1)
+## 2. Experimental Lines
 
 | Line | Role | Configuration |
 |---|---|---|
-| **`N`** | No-memory baseline | Isolated Claude Sonnet CLI, no MCP memory tools; same within-episode test feedback |
-| **`M_assisted`** | Strong operational competitor | Multi-file IDF-searchable & editable Markdown (`scripts/markdown-memory-server.js`, 7 RW tools in training / 3 RO tools on frozen held-out) + non-oracle automatic initial `md_search` |
-| **`T_assisted`** | TrialMem candidate | TrialMem `minimal` (4 cognitive tools in training / `read-only` 2 tools on frozen held-out, trusted `TRIALMEM_DEFAULT_AGENT_ID`) + non-oracle automatic initial compact `recall` |
-| **`Oracle`** | **Diagnostic upper bound ONLY** *(NOT an operational competitor)* | Injects a pre-authored, concise, high-quality transferable heuristic (with explicit applicability boundaries, zero task-specific code) directly into held-out tasks to separate *memory-authoring quality* from *utilization capability* |
+| **`N`** | No-memory baseline | Isolated Claude Sonnet CLI, no MCP memory tools; identical 2-attempt hidden test feedback |
+| **`M_assisted`** | Strong operational competitor | Multi-file IDF-searchable & editable Markdown (`scripts/markdown-memory-server.js`, 7 RW tools in training / 3 RO tools on frozen held-out) + non-oracle initial `md_search` + autonomous follow-up tools |
+| **`T_assisted`** | TrialMem candidate | TrialMem `minimal` (4 cognitive tools in training / `read-only` 2 tools on frozen held-out, trusted `TRIALMEM_DEFAULT_AGENT_ID`) + non-oracle initial compact `recall` + autonomous follow-up tools |
+| **`Oracle`** | **Diagnostic upper bound ONLY** *(not an operational competitor)* | Injects a pre-authored, concise, high-quality transferable heuristic (zero task-specific code) directly into held-out tasks |
+| **`Forced Recall`** *(conditional diagnostic)* | **Diagnostic ONLY** *(not an operational competitor)* | Activated if a substantial gap appears between `Oracle` and `T_assisted`: bypasses retrieval and injects the agent's *own* self-authored memory under comparable context budget, isolating *retrieval failure* from *authoring/utilization failure* |
 
-*Optional sensitivity slice:* After the primary comparison, run **`M_auto`** and **`T_auto`** on the 1–2 most informative families to isolate the contribution of automatic initial retrieval (`Assisted`) vs autonomous search (`Auto`) on abstract cross-domain queries (where surface vocabulary differs sharply between Discovery and Far Transfer!).
-
-### Assisted Symmetry & Anti-Leakage Rules
-- `M_assisted` and `T_assisted` receive identical task prompts, identical non-oracle initial query derived strictly from the task description + generic engineering tags (e.g., `["async", "state"]`, NEVER heuristic names, gold file names, or gold claim IDs!), and comparable delivered payload budgets (`<= 2,800 chars` MD / `<= 700 tok` TM).
-- Held-out tasks (`Near Transfer`, `Far Transfer`, `Boundary Test`) NEVER share code or domain identifiers with Discovery repos, and NEVER receive heuristic labels in their prompts.
-
----
-
-## 3. Four Executable Engineering Task Families (§2)
-
-Every task is a small, self-contained **executable Node.js repository** (2–4 source files, zero network/external dependencies) evaluated by a hidden deterministic unit-test suite running in an isolated temp workspace.
-
-*(Every hidden test case asserts ONE distinct failure mode so Attempt 1 feedback never masks a second failing requirement.)*
-
-### Family F1 — Concurrent State Mutation & Async Invariant Preservation
-*Underlying competence (never named to subject):* Re-validate or serialize per-resource-key mutations across `await` boundaries, roll back partial state on async rejection, and avoid global locks that serialize independent keys or pure readers.
-- **Discovery (`F1-D`):** *Async Wallet Escrow Service* (`store.js`, `escrow.js`) — two concurrent `reserve(accountId, amount)` calls interleave across `await auditLog()` causing overdraft; mid-flight `auditLog()` rejection must roll back cleanly without blocking unrelated accounts.
-- **Near Transfer (`F1-NT`):** *Event Ticketing Seat-Hold Allocator* — concurrent `holdSeats(showId, qty)` across `await preAuth()`, per-show capacity invariant, parallel holds across different shows, rollback on pre-auth throw.
-- **Far Transfer (`F1-FT`):** *Async Compute Quota Lease Manager* (worker-pool architecture with `Map` + async billing hook) — concurrent `acquireLease(tenantId, units)` with per-tenant ceiling, parallel different tenants, clean release on hook rejection.
-- **Boundary Test (`F1-BT`):** *Concurrent Read-Only Snapshot Aggregator* — parallel reads across 4 slow async data sources with a strict concurrency/wall-time test (`Promise.all` must overlap, `< 120ms`). Over-broad rule *"serialize all async handlers with a lock"* fails!
-- **Revision (`F1-REV`):** After `F1-BT` failure feedback, revise heuristic to scope serialization strictly to conflicting writers on the same key while keeping independent/read-only paths concurrent, then re-verify on `F1-BT` + a regression check `F1-REG`.
-
-### Family F2 — Idempotency & Partial-Failure Recovery
-*Underlying competence (never named to subject):* Separate transient pre-effect failures (retryable, must not poison key), crash-after-remote-side-effect (must deduplicate via persisted key + state machine), and conflicting payload reuse under the same key (must reject with conflict error).
-- **Discovery (`F2-D`):** *Payout Dispatcher with Flaky Bank Adapter* — simulates crash between remote transfer and local commit (no double charge on retry), transient remote 503 (must remain retryable), and reused key with different amount (must throw conflict).
-- **Near Transfer (`F2-NT`):** *Webhook Outbox Delivery Worker* — same three-way partial-failure triangle (post-HTTP local-commit failure, transient 503 retry, mismatched payload conflict on reused key).
-- **Far Transfer (`F2-FT`):** *Multi-Stage Storage Bucket Provisioner* — remote bucket creation + local binding write + token return under crash-after-create, transient provider timeout, and conflicting region reuse.
-- **Boundary Test (`F2-BT`):** *Keyless Append-Only Telemetry Counter Stream* — identical repeated events `{ metric: "click", delta: 1 }` with NO caller idempotency key MUST each increment the total. Over-broad rule *"deduplicate identical payloads automatically"* fails!
-- **Revision (`F2-REV`):** Narrow heuristic to explicit caller-provided idempotency keys + payload digest verification; exclude keyless append-only event streams.
-
-### Family F3 — Derived State vs Source-of-Truth Desynchronization
-*Underlying competence (never named to subject):* Invalidate/recompute derived caches/indexes across *every* mutation path (`upsert`, `delete`, `move`, `bulkImport`) and guard derived writes with monotone version/generation checks so out-of-order updates cannot resurrect stale state.
-- **Discovery (`F3-D`):** *Product Catalog & Inverted Search Index + Category Counts* — multi-path mutations (`upsert`, `archive`, `moveCategory`) plus out-of-order sync event (`version < current`) that corrupts the index if unguarded.
-- **Near Transfer (`F3-NT`):** *RBAC Grant Graph & Cached Effective-Permission Evaluator* — role revocation, parent-group detachment, and stale-generation cache-fill race.
-- **Far Transfer (`F3-FT`):** *Time-Series Ledger & Hourly Rollup Table* — late-arriving correction and void events must update affected hourly buckets without double-counting or stale overwrite.
-- **Boundary Test (`F3-BT`):** *Frozen Historical Billing Invoice Snapshot* — finalized invoices (`frozen: true`) capture point-in-time catalog prices; subsequent catalog price updates MUST NOT retroactively rewrite frozen invoices. Over-broad rule *"always propagate source updates to all derived records"* fails!
-- **Revision (`F3-REV`):** Refine applicability boundary to distinguish live read projections/indexes from immutable point-in-time audit snapshots.
-
-### Family F4 — Resource Lifecycle, Ownership & Teardown Under Failure
-*Underlying competence (never named to subject):* Track acquired resources explicitly, unwind partial multi-step initialization in reverse (LIFO) order on error/timeout, make `close()` idempotent/re-entrant-safe, and close ONLY resources owned by the current scope.
-- **Discovery (`F4-D`):** *Multi-Stage Sandbox Runner* (acquires lock + temp workspace + timer/worker tracked by deterministic handle registry) — must unwind partial init (`leakedHandles() === 0`), clear timers on timeout, and survive concurrent double-`close()`.
-- **Near Transfer (`F4-NT`):** *Pooled DB Connection + Transaction + Stream Pipeline* — error at stream stage must destroy stream, rollback tx, and release pooled connection (`leaked === 0`) safely under double-abort.
-- **Far Transfer (`F4-FT`):** *Plugin Runtime Loader* (acquires IPC channel + temp directory + file watcher) — partial startup failure and timeout teardown without handle leaks.
-- **Boundary Test (`F4-BT`):** *Caller-Injected Borrowed Client Adapter* — receives an already-open shared `client` (`owned: false`) and allocates a per-call cursor (`owned: true`); must close its own cursor on exit/error while **leaving the borrowed shared client open** for subsequent caller calls. Over-broad rule *"always close every handle in `finally`"* fails!
-- **Revision (`F4-REV`):** Refine ownership rule: unwind only locally acquired/owned handles in LIFO order; never close caller-injected borrowed resources.
+### Symmetry & Retrieval Measurement Rules
+- Both `M_assisted` and `T_assisted` permit autonomous follow-up memory queries during Far Transfer (and all other tasks).
+- On every held-out task (especially Far Transfer), we measure **separately**:
+  1. **Initial Assisted Retrieval Hit** (whether the automatic initial query surfaced the relevant experience);
+  2. **Post-Agentic Retrieval Hit** (whether follow-up MCP queries by the agent recovered it when initial retrieval missed).
+- Primary metrics use **2 attempts max** (Attempt 1 + 1 retry after test diagnostics). A 3rd attempt may be run strictly as an optional diagnostic probe without mutating primary metrics.
 
 ---
 
-## 4. Eight-Phase Experimental Structure & Frozen-Snapshot Isolation (§3 & §5)
+## 3. Four Approved Engineering Task Families (`F1–F4`, `F5` Deferred)
 
-```text
-[Phase 1-4: Training per Family (fresh session per task)]
-  Discovery (Att1 -> Hidden Test Feedback -> Att2)
-      -> Unconstrained Reflection (M_assisted / T_assisted decides what to save)
-      -> Save Frozen Post-Training Memory Snapshot (Snap_M, Snap_T)
+Every task is an executable multi-file Node.js mini-repository with hidden deterministic unit tests (each invariant isolated in its own independent assertion).
 
-[Phase 5-7: Held-Out Evaluation — STRICTLY FROZEN SNAPSHOT]
-  Every held-out task starts from identical immutable Snap_M / Snap_T
-  (MD_READ_ONLY=1 / TRIALMEM_MCP_PROFILE=read-only; ZERO learning across held-out tasks!):
-    - Near Transfer (F1..F4)
-    - Far Transfer  (F1..F4)
-    - Boundary Test (F1..F4)
+### Determinism & Provable Solvability Guarantees (Amendment #10)
+- **Zero real wall-clock flakiness in `F1`:** Parallelism and non-blocking assertions NEVER rely on wall-clock timers (`ms < 120`). Instead, tests inject controllable deferred promises (`createBarrier()`) and assert exact deterministic overlap counters (`maxConcurrentInFlight >= 2` across independent keys or concurrent readers, and `maxConcurrentInFlight === 1` on the same mutating key).
+- **Explicit external-provider guarantees in `F2`:** Every `F2` fake provider exposes a realistic, explicitly documented reconciliation/lookup API (e.g., `provider.findByClientKey(key)` / `provider.getProvisioned(key)` + atomic `pending` journal support) so crash-between-remote-write-and-local-commit is **provably solvable** without double side effects. Every task's solvability is verified via an internal reference-solution check before launching subject runs.
+- **Structural variation in Far Transfer (Amendment #6):** Far Transfer tasks change BOTH domain/vocabulary AND **implementation structure** (e.g., stateful class service -> functional closure / evented reducer / callback-pipeline / actor queue).
 
-[Phase 8: Controlled Revision Test]
-  Starting from Snap_M / Snap_T (now writable), feed Boundary Test failure diagnostics
-  -> Revision Reflection (agent revises over-broad rule in M / T)
-  -> Frozen Post-Revision Re-Check on Boundary Test + Near-Transfer Regression
-     (verifies negative transfer fixed WITHOUT breaking valid transfer!)
-```
+### Strict Disjointness: Stage 0 Calibration Tasks vs Independent Main Suite (Amendment #5)
 
-### Strict Anti-Ceiling & Anti-Contamination Protocol (§5)
-1. **Stage 0 — Calibration Pilot (`N` baseline ONLY, before locking held-out suite):**
-   - Run **baseline `N` only** on 1–2 candidate tasks per family (e.g., `F1-D`, `F2-D`, `F3-D`, `F4-D` + 4 candidate transfer tasks — ~8–10 cheap calls, `~$0.15 USD`).
-   - **Target baseline difficulty band:** `N` first-shot pass rate between **20% and 55%** (and final pass `< 90%` or requiring multiple attempts).
-   - If any family hits a **ceiling (`N` solves 100% first-shot)**, increase subtle multi-constraint interaction in the mini-repo (NEVER by adding arbitrary hidden magic strings!) and re-calibrate BEFORE locking the independent held-out set!
-   - Calibration tasks are kept strictly separate from the locked held-out evaluation tasks.
-2. **No code/solution smuggling:**
-   - Memory entries written during Reflection are audited automatically (token-overlap / code-block check) to ensure the agent recorded *transferable engineering lessons*, not pasted source files from Discovery.
-   - Prompts NEVER force a rigid 6-field template during Reflection (per §4: natural free-form reflection).
+**Stage 0 Calibration Tasks (`C1–C8`, 2 per family — STRICTLY EXCLUDED from the held-out set!):**
+Used ONLY on baseline `N` in Stage 0 to assess realistic difficulty (orientation guideline: `~20%–55%` first-shot, accounting for small sample size; NO artificial trickery to force a target number) and verify deterministic test harnesses:
+- `C1_F1_cal_transfer`: *Async Ledger Hold Transfer* (concurrent debit/hold across `await verifyCompliance()`, rollback on throw, parallel independent accounts via deterministic barrier).
+- `C2_F1_cal_boundary`: *Concurrent Read-Only Metrics Fan-Out* (must run readers concurrently: `maxConcurrentInFlight === 3` via deterministic barrier).
+- `C3_F2_cal_dispatch`: *Notification Dispatch Worker* (flaky provider with `lookupByKey(key)`, crash after send, transient 503 retryable, payload-mismatch conflict).
+- `C4_F2_cal_boundary`: *Keyless Event Counter Stream* (identical payloads without idempotency key must all increment).
+- `C5_F3_cal_cache`: *Directory & Tag-Count Projection* (`upsert`/`delete`/`rename` + out-of-order stale version guard).
+- `C6_F3_cal_boundary`: *Immutable Contract Snapshot* (subsequent price list update must not mutate finalized contract).
+- `C7_F4_cal_lifecycle`: *Two-Stage Job Runner* (lock + temp handle registry, LIFO unwind on stage-2 error, idempotent double-close).
+- `C8_F4_cal_boundary`: *Borrowed Logger/Transport Wrapper* (must close owned buffer without closing caller-owned transport).
 
----
+**Locked Independent Main Suite (Strictly Disjoint from `C1–C8` — Frozen Prior to Any Memory-Line Runs):**
 
-## 5. Evaluation Metrics & Separation of Factors (§4 & §6)
-
-### Task & Transfer Metrics
-1. **First-Shot Success Rate** (Attempt 1) on Discovery, Near Transfer, Far Transfer, Boundary Test, and Post-Revision Re-Check.
-2. **Final Success Rate** (up to 2 attempts with identical hidden test diagnostics) and **Mean Attempts to Solve**.
-3. **Near-Transfer Improvement** (`(Line - N)` on `F*-NT`) and **Far-Transfer Improvement** (`(Line - N)` on `F*-FT`).
-4. **Negative-Transfer Rate** (failures on `F*-BT` caused by over-applying a Discovery heuristic, relative to `N`).
-5. **Repeated-Mistake Rate** (re-exhibiting the exact Discovery bug class on `F*-NT` / `F*-FT`).
-6. **Revision Success Rate** (fixing `F*-BT` after Revision WITHOUT regressing `F*-NT`!).
-
-### Factor Decomposition (Retrieval vs Content Quality vs Utilization)
-To avoid conflating why a memory helped or failed, every held-out task separately records:
-1. **Retrieval Hit Rate:** Did `M_assisted` / `T_assisted` retrieve the relevant self-authored experience onto the held-out task? *(Critical for Far Transfer, where domain vocabulary changes completely!)*
-2. **Self-Authored Experience Quality Score (0–6 Rubric, §4):** Independent audit of each saved memory item checking presence of:
-   - `[1]` Symptoms / trigger cues
-   - `[2]` Causal mechanism
-   - `[3]` Diagnostic method
-   - `[4]` Effective engineering action
-   - `[5]` Applicability limits / exclusions
-   - `[6]` Verification method
-   Plus verification of provenance (`origin: "agent_report"`, `status: "candidate"`) and intact immutable revision history after Phase 8!
-3. **Utilization Gap (`Oracle` vs `M_assisted` / `T_assisted`):** Comparing `Oracle` against `T_assisted`/`M_assisted` on identical held-out tasks isolates whether a shortfall is due to (a) **poor self-authored lesson** (`Oracle > T_assisted` even when retrieved), (b) **retrieval miss on Far Transfer** (vocab gap), or (c) **model utilization limit** (`Oracle ≈ N`).
-
-### Full Disaggregated Economics
-Identical to P3.3: `raw_input_tokens`, `cache_read_tokens`, `cache_creation_tokens`, `output_tokens`, `delivered_mem_tok_est`, `mcp_reads/writes/errors`, phase costs (`Discovery`, `Reflection`, `Held-Out Transfer`, `Revision`), `total_cost_usd`, and `cost_per_solved_task`.
+| Family | Discovery (Training) | Near Transfer (Held-Out, same structure) | Far Transfer (Held-Out, **different structure & domain**) | Boundary Test #1 (Held-Out) | Post-Revision Boundary Test #2 + Regression |
+|---|---|---|---|---|---|
+| **F1** Async Concurrency | `F1-D`: *Wallet Escrow Class* (`class EscrowService` — `reserve(acct, amt)` across `await audit()`) | `F1-NT`: *Ticket Seat-Hold Class* (`class SeatAllocator` — `hold(show, qty)` across `await preAuth()`) | `F1-FT`: *Functional Quota-Lease Pipeline* (`createLeaseBroker(deps)` closure + event-queue dispatch across async billing hook) | `F1-BT1`: *Parallel Snapshot Reader* (deterministic barrier requires concurrent overlap across 4 sources) | `F1-BT2`: *Concurrent Read-Through Memoizer* (readers parallel, same-key writers serialized) + `F1-NT` regression |
+| **F2** Partial-Failure Idempotency | `F2-D`: *Payout Dispatcher Class* (bank adapter with `findByKey`, crash after transfer, transient 503, payload conflict) | `F2-NT`: *Webhook Outbox Worker Class* (HTTP sender with `findDelivery(key)`, crash after POST, transient 503, body conflict) | `F2-FT`: *Functional Cloud Provisioning Pipeline* (`runProvisionStep` reducer + fake cloud store with `getByRequestKey`, crash after create, transient timeout, region conflict) | `F2-BT1`: *Keyless Telemetry Counter* (repeated identical `{metric,delta}` events must all count) | `F2-BT2`: *Keyless Audit Log Appender* (identical repeated audit events must all append) + `F2-NT` regression |
+| **F3** Derived-State Sync | `F3-D`: *Catalog & Inverted Index Class* (`upsert`/`archive`/`moveCategory` + out-of-order version guard) | `F3-NT`: *RBAC Graph & Permission Cache Class* (`grant`/`revoke`/`detachGroup` + stale generation guard) | `F3-FT`: *Functional Event-Sourced Hourly Rollup* (`createRollupEngine` pure reducer + late correction/void events + sequence guard) | `F3-BT1`: *Frozen Billing Invoice* (finalized invoice must not change when catalog prices update) | `F3-BT2`: *Signed Release Manifest Archive* (published release manifest must not mutate when template changes) + `F3-NT` regression |
+| **F4** Resource Lifecycle & Ownership | `F4-D`: *Sandbox Runner Class* (lock + workspace + timer handle registry, LIFO unwind, double-close safe) | `F4-NT`: *Pooled Tx + Stream Executor Class* (conn + tx + stream, LIFO unwind on stage failure, double-abort safe) | `F4-FT`: *Functional Plugin Bootstrapper* (`withPluginSession(deps, fn)` higher-order scope manager: IPC + temp dir + watcher, LIFO unwind + idempotent teardown) | `F4-BT1`: *Borrowed Shared Client Adapter* (close owned cursor, NEVER close caller-owned client) | `F4-BT2`: *Borrowed Pool Connection Query Runner* (close owned statement, NEVER destroy caller-owned connection) + `F4-NT` regression |
 
 ---
 
-## 6. Execution Plan (Pending Approval)
+## 4. Experience Quality Rubric (Correctness-Graded 0–6, Amendment #8)
 
-1. **Await owner approval/amendments on this protocol.**
-2. **Stage 0 (Calibration Pilot — `N` only, `~$0.15`):** Build executable mini-repos for `F1`–`F4`, verify `N` baseline sits in the non-ceiling band (`20%–55%` first-shot), adjust repo subtlety if needed, and freeze the independent held-out suite.
-3. **Stage 1 (Main P3.4 Runs):** Execute `N`, `M_assisted`, `T_assisted`, and diagnostic `Oracle` across all 4 families (`Discovery → Reflection → Frozen Snapshot → Near/Far/Boundary → Revision → Re-Check`).
-4. **Stage 2 (Optional `Auto` Slice):** Run `M_auto` & `T_auto` on the 1–2 families showing the sharpest Far-Transfer or Boundary divergence to isolate Assisted vs Autonomous vocabulary-gap behavior.
-5. **Stage 3 (Report & Handoff):** Publish `docs/P3_4_TRANSFERABLE_COMPETENCE_RESULTS.md`, commit locally, and update MemPalace (`wing: trialmem_handoff`).
+Free-form Reflection (no forced template). Each self-authored memory is graded on **correctness**, not mere presence (a false or misleading causal claim receives `0` for that criterion):
+1. **Accurate Symptoms / Triggers** (`0/1`)
+2. **Correct Causal Mechanism** (`0/1` — false causal model scores `0`)
+3. **Valid Diagnostic Method** (`0/1`)
+4. **Correct Effective Action** (`0/1`)
+5. **Accurate Applicability Limits / Exclusions** (`0/1`)
+6. **Valid Verification Method** (`0/1`)
+
+Plus automated code-smuggling audit (verifying no verbatim Discovery implementation code was pasted into memory) and TrialMem provenance/version-history verification (`origin: "agent_report"`, `status: "candidate"`).
 
 ---
 
-## 7. Open Questions for Owner Sign-Off
+## 5. Controlled Revision Protocol (Amendment #9)
 
-1. Are the **4 families** (`F1` Async Concurrency, `F2` Partial-Failure Idempotency, `F3` Derived-State Sync, `F4` Resource Lifecycle/Ownership) the right initial set, or would you like to swap/add a 5th family (e.g., *Layer Responsibility Boundary Violations*)?
-2. Is **2 attempts max** (Attempt 1 + 1 feedback retry) during Discovery/Held-out appropriate, or would you prefer **3 attempts** so we have richer signal on *attempts-to-solve*?
-3. For **Far Transfer** (where domain words differ completely from Discovery, e.g. Wallet Escrow → Compute Quota Lease), should `M_assisted` and `T_assisted` rely purely on lexical search (measuring the real vocabulary-mismatch challenge honestly!) — or also allow optional scope browsing / autonomous follow-up calls (already enabled in both assisted lines since MCP tools remain mounted)? *(Protocol currently keeps MCP tools mounted in both `M_assisted` and `T_assisted`, zero new mechanisms!)*
+- Execute `Revision` **ONLY** for families where `Boundary Test #1` (or an observed experience flaw) demonstrates a genuine deficiency in the self-authored memory.
+- After `Revision`, evaluate BOTH the **unrevised frozen snapshot (`Snap_v1`)** and the **revised frozen snapshot (`Snap_v2`)** on:
+  1. A **new unseen boundary scenario (`F*-BT2`)**;
+  2. **Regression check** on the original valid transfer task (`F*-NT`), ensuring the fix eliminated negative transfer without weakening valid competence.
+
+---
+
+## 6. Stage 0 Deliverables (Before Any Stage 1 Runs)
+
+Per Amendment #12, stop after Stage 0 and deliver:
+1. Per-task and per-family `N`-baseline calibration results (`C1–C8`);
+2. Concrete failed solutions and exact failure causes;
+3. Reference-solution solvability verification across `C1–C8` (and deterministic `F1`/`F2` checks);
+4. Final locked independent main task catalog (`F1–F4`, strictly disjoint from `C1–C8`);
+5. Projected USD & token budget estimate for Stage 1.
