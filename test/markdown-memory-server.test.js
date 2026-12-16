@@ -47,7 +47,7 @@ test('markdown-memory-server supports read-only and read-write modes with audit 
     stderr: 'ignore',
   }));
   const rwTools = (await rwClient.listTools()).tools.map(x => x.name).sort();
-  assert.deepEqual(rwTools, ['md_append', 'md_list', 'md_read', 'md_replace', 'md_search', 'md_write']);
+  assert.deepEqual(rwTools, ['md_append', 'md_delete', 'md_list', 'md_read', 'md_replace', 'md_search', 'md_write']);
 
   await rwClient.callTool({ name: 'md_append', arguments: { file: 'ops.md', section: '## New Note\nHello world.' } });
   await rwClient.callTool({ name: 'md_replace', arguments: { file: 'ops.md', old_text: '64 MiB', new_text: '128 MiB' } });
@@ -55,8 +55,15 @@ test('markdown-memory-server supports read-only and read-write modes with audit 
   assert.match(readRes.content[0].text, /128 MiB/);
   assert.match(readRes.content[0].text, /Hello world/);
 
+  // Nested subdirectory + prefix search + delete
+  await rwClient.callTool({ name: 'md_write', arguments: { file: 'projects/alpha.md', content: '# Alpha\n\n## Alpha Rule\nUse BLAKE3.\n' } });
+  const listProj = await rwClient.callTool({ name: 'md_list', arguments: { prefix: 'projects/' } });
+  assert.match(listProj.content[0].text, /projects\/alpha\.md/);
+  const delRes = await rwClient.callTool({ name: 'md_delete', arguments: { file: 'projects/alpha.md' } });
+  assert.match(delRes.content[0].text, /Deleted projects\/alpha\.md/);
+
   const logLines = readFileSync(logPath, 'utf8').trim().split('\n').map(l => JSON.parse(l));
-  assert.equal(logLines.length, 4);
+  assert.equal(logLines.length, 7);
   assert.equal(logLines[0].tool, 'md_search');
   assert.equal(logLines[2].tool, 'md_replace');
 });
