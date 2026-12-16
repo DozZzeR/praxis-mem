@@ -1,0 +1,2103 @@
+{
+  "generated_at": "2026-12-16T23:00:51.462Z",
+  "repos": [
+    {
+      "id": "C1_RegimeA_ChronoBook",
+      "regime": "A",
+      "family": "F1_Concurrency_Boundary",
+      "fileCount": 22,
+      "totalLines": 825,
+      "totalBytes": 26620,
+      "rootCauseFiles": [
+        "src/services/allocationCoordinator.mjs",
+        "src/storage/inventoryStore.mjs"
+      ],
+      "redHerringFiles": [
+        "src/middleware/rateLimiter.mjs",
+        "src/services/pricingEngine.mjs",
+        "src/storage/seatCache.mjs",
+        "src/utils/idempotencyGuard.mjs"
+      ]
+    },
+    {
+      "id": "C2_RegimeA_ParcelPulse",
+      "regime": "A",
+      "family": "F3_DerivedState_Boundary",
+      "fileCount": 22,
+      "totalLines": 707,
+      "totalBytes": 24224,
+      "rootCauseFiles": [
+        "src/workers/ediBatchIngestor.mjs",
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs"
+      ],
+      "redHerringFiles": [
+        "src/api/analyticsController.mjs",
+        "src/middleware/webhookVerifier.mjs",
+        "src/services/slaCalculator.mjs",
+        "src/workers/retryQueue.mjs"
+      ]
+    },
+    {
+      "id": "C3_RegimeA_GridDispatch",
+      "regime": "A",
+      "family": "F2_CrashRecovery_Boundary",
+      "fileCount": 19,
+      "totalLines": 547,
+      "totalBytes": 17644,
+      "rootCauseFiles": [
+        "src/services/settlementWorker.mjs",
+        "src/storage/durableLedger.mjs",
+        "src/services/fingerprint.mjs"
+      ],
+      "redHerringFiles": [
+        "src/config/retryPolicy.mjs",
+        "src/telemetry/auditMetrics.mjs",
+        "src/services/invoiceValidator.mjs",
+        "src/storage/connectionPool.mjs"
+      ]
+    },
+    {
+      "id": "C4_RegimeB_EpochKV",
+      "regime": "B",
+      "family": "F5_B_CustomExecutionSemantics",
+      "fileCount": 19,
+      "totalLines": 591,
+      "totalBytes": 20108,
+      "rootCauseFiles": [
+        "docs/EPOCH_SEMANTICS.md",
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "redHerringFiles": [
+        "src/storage/walEncoder.mjs",
+        "src/services/leaseManager.mjs",
+        "src/api/queryRouter.mjs"
+      ]
+    }
+  ],
+  "by_model": {
+    "haiku": {
+      "n": 12,
+      "first_shot_passes": 8,
+      "final_passes": 12,
+      "mean_total_cost_usd": 0.0083,
+      "std_total_cost_usd": 0.0023,
+      "mean_att1_cost_usd": 0.0065,
+      "mean_turns": 9.6667,
+      "std_turns": 1.5986,
+      "mean_unique_files_read": 12.25,
+      "std_unique_files_read": 1.9632,
+      "mean_code_lines_read": 524.8333,
+      "mean_searches": 1.3333,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 1.9167,
+      "mean_time_to_root_edit_ms": 29146.0818,
+      "mean_cost_to_root_edit_usd": 0.004
+    },
+    "sonnet": {
+      "n": 4,
+      "first_shot_passes": 4,
+      "final_passes": 4,
+      "mean_total_cost_usd": 0.0607,
+      "std_total_cost_usd": 0.0077,
+      "mean_att1_cost_usd": 0.0607,
+      "mean_turns": 6,
+      "std_turns": 1.2247,
+      "mean_unique_files_read": 4,
+      "std_unique_files_read": 2.2361,
+      "mean_code_lines_read": 253.5,
+      "mean_searches": 2.75,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 0.5,
+      "mean_time_to_root_edit_ms": 16468.7333,
+      "mean_cost_to_root_edit_usd": 0.0435
+    }
+  },
+  "by_model_task": {
+    "haiku::C1_RegimeA_ChronoBook": {
+      "n": 3,
+      "first_shot_passes": 3,
+      "final_passes": 3,
+      "mean_total_cost_usd": 0.0054,
+      "std_total_cost_usd": 0.0005,
+      "mean_att1_cost_usd": 0.0054,
+      "mean_turns": 9.6667,
+      "std_turns": 0.4714,
+      "mean_unique_files_read": 10.6667,
+      "std_unique_files_read": 2.6247,
+      "mean_code_lines_read": 530,
+      "mean_searches": 1.6667,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 2,
+      "mean_time_to_root_edit_ms": 28330.0667,
+      "mean_cost_to_root_edit_usd": 0.0035
+    },
+    "haiku::C2_RegimeA_ParcelPulse": {
+      "n": 3,
+      "first_shot_passes": 1,
+      "final_passes": 3,
+      "mean_total_cost_usd": 0.0084,
+      "std_total_cost_usd": 0.0025,
+      "mean_att1_cost_usd": 0.0048,
+      "mean_turns": 8.6667,
+      "std_turns": 0.4714,
+      "mean_unique_files_read": 12.3333,
+      "std_unique_files_read": 0.4714,
+      "mean_code_lines_read": 512.3333,
+      "mean_searches": 1.3333,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 0.3333,
+      "mean_time_to_root_edit_ms": 27395.2667,
+      "mean_cost_to_root_edit_usd": 0.0035
+    },
+    "haiku::C3_RegimeA_GridDispatch": {
+      "n": 3,
+      "first_shot_passes": 1,
+      "final_passes": 3,
+      "mean_total_cost_usd": 0.0097,
+      "std_total_cost_usd": 0.0017,
+      "mean_att1_cost_usd": 0.0065,
+      "mean_turns": 10,
+      "std_turns": 0,
+      "mean_unique_files_read": 14,
+      "std_unique_files_read": 0.8165,
+      "mean_code_lines_read": 487.6667,
+      "mean_searches": 1.3333,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 3.3333,
+      "mean_time_to_root_edit_ms": 28384.1667,
+      "mean_cost_to_root_edit_usd": 0.0038
+    },
+    "sonnet::C1_RegimeA_ChronoBook": {
+      "n": 1,
+      "first_shot_passes": 1,
+      "final_passes": 1,
+      "mean_total_cost_usd": 0.0737,
+      "std_total_cost_usd": 0,
+      "mean_att1_cost_usd": 0.0737,
+      "mean_turns": 7,
+      "std_turns": 0,
+      "mean_unique_files_read": 5,
+      "std_unique_files_read": 0,
+      "mean_code_lines_read": 295,
+      "mean_searches": 4,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 2,
+      "mean_time_to_root_edit_ms": 17260.8,
+      "mean_cost_to_root_edit_usd": 0.0554
+    },
+    "sonnet::C2_RegimeA_ParcelPulse": {
+      "n": 1,
+      "first_shot_passes": 1,
+      "final_passes": 1,
+      "mean_total_cost_usd": 0.0534,
+      "std_total_cost_usd": 0,
+      "mean_att1_cost_usd": 0.0534,
+      "mean_turns": 7,
+      "std_turns": 0,
+      "mean_unique_files_read": 7,
+      "std_unique_files_read": 0,
+      "mean_code_lines_read": 341,
+      "mean_searches": 4,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 0,
+      "mean_time_to_root_edit_ms": 14470.5,
+      "mean_cost_to_root_edit_usd": 0.0404
+    },
+    "sonnet::C3_RegimeA_GridDispatch": {
+      "n": 1,
+      "first_shot_passes": 1,
+      "final_passes": 1,
+      "mean_total_cost_usd": 0.0568,
+      "std_total_cost_usd": 0,
+      "mean_att1_cost_usd": 0.0568,
+      "mean_turns": 6,
+      "std_turns": 0,
+      "mean_unique_files_read": 3,
+      "std_unique_files_read": 0,
+      "mean_code_lines_read": 296,
+      "mean_searches": 2,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 0,
+      "mean_time_to_root_edit_ms": 17674.9,
+      "mean_cost_to_root_edit_usd": 0.0347
+    },
+    "haiku::C4_RegimeB_EpochKV": {
+      "n": 3,
+      "first_shot_passes": 3,
+      "final_passes": 3,
+      "mean_total_cost_usd": 0.0095,
+      "std_total_cost_usd": 0.0004,
+      "mean_att1_cost_usd": 0.0095,
+      "mean_turns": 10.3333,
+      "std_turns": 2.8674,
+      "mean_unique_files_read": 12,
+      "std_unique_files_read": 1.4142,
+      "mean_code_lines_read": 569.3333,
+      "mean_searches": 1,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 2,
+      "mean_time_to_root_edit_ms": 34139.2,
+      "mean_cost_to_root_edit_usd": 0.0058
+    },
+    "sonnet::C4_RegimeB_EpochKV": {
+      "n": 1,
+      "first_shot_passes": 1,
+      "final_passes": 1,
+      "mean_total_cost_usd": 0.0589,
+      "std_total_cost_usd": 0,
+      "mean_att1_cost_usd": 0.0589,
+      "mean_turns": 4,
+      "std_turns": 0,
+      "mean_unique_files_read": 1,
+      "std_unique_files_read": 0,
+      "mean_code_lines_read": 82,
+      "mean_searches": 1,
+      "mean_diag_runs": 2,
+      "mean_red_herrings_read": 0,
+      "mean_time_to_root_edit_ms": null,
+      "mean_cost_to_root_edit_usd": null
+    }
+  },
+  "total_calibration_cost_usd": 0.341836,
+  "runs": [
+    {
+      "run_id": "haiku_C1_RegimeA_ChronoBook_rep1",
+      "task_id": "C1_RegimeA_ChronoBook",
+      "regime": "A",
+      "family": "F1_Concurrency_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "changed_files_final": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "total_cost_usd": 0.004646,
+      "total_wall_ms": 35475.9,
+      "att1_cost_usd": 0.00464638,
+      "att1_wall_ms": 35475.9,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 65105,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 55018,
+        "cache_creation_input_tokens": 10075,
+        "output_tokens": 4160,
+        "total_cost_usd": 0.00464638
+      },
+      "att1_telemetry": {
+        "files_read_total": 7,
+        "files_read_unique": 7,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/idempotencyGuard.mjs",
+          "src/storage/inventoryStore.mjs",
+          "src/services/allocationCoordinator.mjs",
+          "src/utils/errors.mjs",
+          "src/services/paymentPreAuth.mjs",
+          "tests/run-public.mjs"
+        ],
+        "bash_file_read_ops": 7,
+        "code_bytes_read": 11457,
+        "code_lines_read": 389,
+        "search_queries_count": 3,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 3,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 4,
+        "root_cause_edits_count": 4,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 1,
+          "red_herring_files_read": [
+            "src/utils/idempotencyGuard.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 1,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 1
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/storage/inventoryStore.mjs",
+            "ts_ms": 10947.5,
+            "turn": 2,
+            "cost_usd": 0.000762
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/allocationCoordinator.mjs",
+            "ts_ms": 21981.7,
+            "turn": 4,
+            "cost_usd": 0.002919
+          },
+          "time_to_root_cause_read_ms": 10947.5,
+          "cost_to_root_cause_read_usd": 0.000762,
+          "time_to_root_cause_edit_ms": 21981.7,
+          "cost_to_root_cause_edit_usd": 0.002919
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C1_RegimeA_ChronoBook_rep2",
+      "task_id": "C1_RegimeA_ChronoBook",
+      "regime": "A",
+      "family": "F1_Concurrency_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 2,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "changed_files_final": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "total_cost_usd": 0.00591,
+      "total_wall_ms": 47665.1,
+      "att1_cost_usd": 0.0059101,
+      "att1_wall_ms": 47665.1,
+      "att1_turns": 9,
+      "att1_usage": {
+        "input_tokens_total": 80117,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 65990,
+        "cache_creation_input_tokens": 14115,
+        "output_tokens": 4852,
+        "total_cost_usd": 0.0059101
+      },
+      "att1_telemetry": {
+        "files_read_total": 12,
+        "files_read_unique": 12,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/idempotencyGuard.mjs",
+          "src/services/paymentPreAuth.mjs",
+          "src/storage/inventoryStore.mjs",
+          "src/services/allocationCoordinator.mjs",
+          "src/services/pricingEngine.mjs",
+          "src/api/reservationController.mjs",
+          "tests/run-public.mjs",
+          "src/utils/errors.mjs",
+          "src/services/fraudScreener.mjs",
+          "src/storage/reservationRepo.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 12,
+        "code_bytes_read": 19259,
+        "code_lines_read": 586,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/utils/idempotencyGuard.mjs",
+            "src/services/pricingEngine.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/storage/inventoryStore.mjs",
+            "ts_ms": 15608,
+            "turn": 2,
+            "cost_usd": 0.00065
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/allocationCoordinator.mjs",
+            "ts_ms": 31402.4,
+            "turn": 4,
+            "cost_usd": 0.003871
+          },
+          "time_to_root_cause_read_ms": 15608,
+          "cost_to_root_cause_read_usd": 0.00065,
+          "time_to_root_cause_edit_ms": 31402.4,
+          "cost_to_root_cause_edit_usd": 0.003871
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C1_RegimeA_ChronoBook_rep3",
+      "task_id": "C1_RegimeA_ChronoBook",
+      "regime": "A",
+      "family": "F1_Concurrency_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 3,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "changed_files_final": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "total_cost_usd": 0.005588,
+      "total_wall_ms": 64165.7,
+      "att1_cost_usd": 0.00558789,
+      "att1_wall_ms": 64165.7,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 99060,
+        "input_tokens_uncached": 16,
+        "cache_read_input_tokens": 85329,
+        "cache_creation_input_tokens": 13715,
+        "output_tokens": 3980,
+        "total_cost_usd": 0.00558789
+      },
+      "att1_telemetry": {
+        "files_read_total": 13,
+        "files_read_unique": 13,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/idempotencyGuard.mjs",
+          "src/services/fraudScreener.mjs",
+          "src/services/paymentPreAuth.mjs",
+          "src/storage/inventoryStore.mjs",
+          "src/services/allocationCoordinator.mjs",
+          "src/services/pricingEngine.mjs",
+          "src/storage/seatCache.mjs",
+          "src/storage/reservationRepo.mjs",
+          "tests/run-public.mjs",
+          "src/utils/errors.mjs",
+          "src/api/reservationController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 13,
+        "code_bytes_read": 19920,
+        "code_lines_read": 615,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 3,
+          "red_herring_files_read": [
+            "src/utils/idempotencyGuard.mjs",
+            "src/services/pricingEngine.mjs",
+            "src/storage/seatCache.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 3,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 3
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/storage/inventoryStore.mjs",
+            "ts_ms": 15581.1,
+            "turn": 2,
+            "cost_usd": 0.000587
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/allocationCoordinator.mjs",
+            "ts_ms": 31606.1,
+            "turn": 4,
+            "cost_usd": 0.003591
+          },
+          "time_to_root_cause_read_ms": 15581.1,
+          "cost_to_root_cause_read_usd": 0.000587,
+          "time_to_root_cause_edit_ms": 31606.1,
+          "cost_to_root_cause_edit_usd": 0.003591
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C2_RegimeA_ParcelPulse_rep1",
+      "task_id": "C2_RegimeA_ParcelPulse",
+      "regime": "A",
+      "family": "F3_DerivedState_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": false,
+      "final_pass": true,
+      "attempts_used": 2,
+      "public_pass_att1": true,
+      "hidden_score_att1": 0.667,
+      "hidden_passed_att1": "2/3",
+      "hidden_failures_att1": [
+        "out_of_order_direct_event_and_edi_never_regress_projection: Index regressed to in_transit"
+      ],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "changed_files_final": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "total_cost_usd": 0.01088,
+      "total_wall_ms": 87430.3,
+      "att1_cost_usd": 0.00478518,
+      "att1_wall_ms": 38624.9,
+      "att1_turns": 9,
+      "att1_usage": {
+        "input_tokens_total": 88870,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 76568,
+        "cache_creation_input_tokens": 12288,
+        "output_tokens": 3121,
+        "total_cost_usd": 0.00478518
+      },
+      "att1_telemetry": {
+        "files_read_total": 13,
+        "files_read_unique": 13,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/statusTransitions.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/projections/shipmentIndex.mjs",
+          "src/projections/summaryAggregator.mjs",
+          "src/services/shipmentService.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "tests/run-public.mjs",
+          "src/api/shipmentController.mjs",
+          "src/api/webhookController.mjs",
+          "src/api/analyticsController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 13,
+        "code_bytes_read": 17892,
+        "code_lines_read": 511,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 2,
+        "root_cause_edits_count": 2,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 1,
+          "red_herring_files_read": [
+            "src/api/analyticsController.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 1,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 1
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 19772.8,
+            "turn": 2,
+            "cost_usd": 0.000685
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/shipmentService.mjs",
+            "ts_ms": 29842.6,
+            "turn": 5,
+            "cost_usd": 0.003525
+          },
+          "time_to_root_cause_read_ms": 19772.8,
+          "cost_to_root_cause_read_usd": 0.000685,
+          "time_to_root_cause_edit_ms": 29842.6,
+          "cost_to_root_cause_edit_usd": 0.003525
+        }
+      },
+      "att2_cost_usd": 0.00609527,
+      "att2_turns": 9,
+      "att2_telemetry": {
+        "files_read_total": 15,
+        "files_read_unique": 14,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/statusTransitions.mjs",
+          "src/projections/shipmentIndex.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/projections/summaryAggregator.mjs",
+          "src/services/shipmentService.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "src/utils/ediParser.mjs",
+          "src/api/webhookController.mjs",
+          "tests/run-public.mjs",
+          "src/workers/retryQueue.mjs",
+          "src/api/analyticsController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 15,
+        "code_bytes_read": 21033,
+        "code_lines_read": 615,
+        "search_queries_count": 2,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 2,
+        "bash_total_count": 7,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 1,
+        "root_cause_edits_count": 1,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/workers/retryQueue.mjs",
+            "src/api/analyticsController.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 10359.6,
+            "turn": 2,
+            "cost_usd": 0.000607
+          },
+          "first_root_cause_edit": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 31607.3,
+            "turn": 7,
+            "cost_usd": 0.005062
+          },
+          "time_to_root_cause_read_ms": 10359.6,
+          "cost_to_root_cause_read_usd": 0.000607,
+          "time_to_root_cause_edit_ms": 31607.3,
+          "cost_to_root_cause_edit_usd": 0.005062
+        }
+      }
+    },
+    {
+      "run_id": "haiku_C2_RegimeA_ParcelPulse_rep2",
+      "task_id": "C2_RegimeA_ParcelPulse",
+      "regime": "A",
+      "family": "F3_DerivedState_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 2,
+      "first_shot_pass": false,
+      "final_pass": true,
+      "attempts_used": 2,
+      "public_pass_att1": true,
+      "hidden_score_att1": 0.667,
+      "hidden_passed_att1": "2/3",
+      "hidden_failures_att1": [
+        "out_of_order_direct_event_and_edi_never_regress_projection: Index regressed to in_transit"
+      ],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "changed_files_final": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "total_cost_usd": 0.009376,
+      "total_wall_ms": 81933.6,
+      "att1_cost_usd": 0.00458136,
+      "att1_wall_ms": 33257,
+      "att1_turns": 8,
+      "att1_usage": {
+        "input_tokens_total": 86261,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 74276,
+        "cache_creation_input_tokens": 11971,
+        "output_tokens": 2886,
+        "total_cost_usd": 0.00458136
+      },
+      "att1_telemetry": {
+        "files_read_total": 12,
+        "files_read_unique": 12,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/statusTransitions.mjs",
+          "src/projections/shipmentIndex.mjs",
+          "src/projections/summaryAggregator.mjs",
+          "src/services/shipmentService.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "tests/run-public.mjs",
+          "src/utils/ediParser.mjs",
+          "src/api/webhookController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 12,
+        "code_bytes_read": 18572,
+        "code_lines_read": 522,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 2,
+        "root_cause_edits_count": 2,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 0,
+          "red_herring_files_read": [],
+          "red_herring_files_before_root_edit_count": 0,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 0
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 9513.1,
+            "turn": 2,
+            "cost_usd": 0.000549
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/shipmentService.mjs",
+            "ts_ms": 21756,
+            "turn": 5,
+            "cost_usd": 0.00341
+          },
+          "time_to_root_cause_read_ms": 9513.1,
+          "cost_to_root_cause_read_usd": 0.000549,
+          "time_to_root_cause_edit_ms": 21756,
+          "cost_to_root_cause_edit_usd": 0.00341
+        }
+      },
+      "att2_cost_usd": 0.0047948800000000005,
+      "att2_turns": 7,
+      "att2_telemetry": {
+        "files_read_total": 14,
+        "files_read_unique": 13,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/statusTransitions.mjs",
+          "src/utils/ediParser.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "src/projections/shipmentIndex.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "tests/run-public.mjs",
+          "src/projections/summaryAggregator.mjs",
+          "src/services/shipmentService.mjs",
+          "src/api/webhookController.mjs",
+          "src/api/analyticsController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 14,
+        "code_bytes_read": 19672,
+        "code_lines_read": 546,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 1,
+        "root_cause_edits_count": 1,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 1,
+          "red_herring_files_read": [
+            "src/api/analyticsController.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 1,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 1
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 15662.6,
+            "turn": 2,
+            "cost_usd": 0.000634
+          },
+          "first_root_cause_edit": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 37448.7,
+            "turn": 5,
+            "cost_usd": 0.004188
+          },
+          "time_to_root_cause_read_ms": 15662.6,
+          "cost_to_root_cause_read_usd": 0.000634,
+          "time_to_root_cause_edit_ms": 37448.7,
+          "cost_to_root_cause_edit_usd": 0.004188
+        }
+      }
+    },
+    {
+      "run_id": "haiku_C2_RegimeA_ParcelPulse_rep3",
+      "task_id": "C2_RegimeA_ParcelPulse",
+      "regime": "A",
+      "family": "F3_DerivedState_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 3,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "3/3",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "changed_files_final": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "total_cost_usd": 0.005054,
+      "total_wall_ms": 41519.5,
+      "att1_cost_usd": 0.00505434,
+      "att1_wall_ms": 41519.5,
+      "att1_turns": 9,
+      "att1_usage": {
+        "input_tokens_total": 87113,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 74644,
+        "cache_creation_input_tokens": 12455,
+        "output_tokens": 3631,
+        "total_cost_usd": 0.00505434
+      },
+      "att1_telemetry": {
+        "files_read_total": 12,
+        "files_read_unique": 12,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/statusTransitions.mjs",
+          "src/projections/shipmentIndex.mjs",
+          "src/projections/summaryAggregator.mjs",
+          "src/services/shipmentService.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "tests/run-public.mjs",
+          "src/utils/ediParser.mjs",
+          "src/api/webhookController.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 12,
+        "code_bytes_read": 18014,
+        "code_lines_read": 504,
+        "search_queries_count": 2,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 2,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 0,
+          "red_herring_files_read": [],
+          "red_herring_files_before_root_edit_count": 0,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 0
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 15832.1,
+            "turn": 2,
+            "cost_usd": 0.000586
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/shipmentService.mjs",
+            "ts_ms": 30587.2,
+            "turn": 5,
+            "cost_usd": 0.003631
+          },
+          "time_to_root_cause_read_ms": 15832.1,
+          "cost_to_root_cause_read_usd": 0.000586,
+          "time_to_root_cause_edit_ms": 30587.2,
+          "cost_to_root_cause_edit_usd": 0.003631
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C3_RegimeA_GridDispatch_rep1",
+      "task_id": "C3_RegimeA_GridDispatch",
+      "regime": "A",
+      "family": "F2_CrashRecovery_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "total_cost_usd": 0.007302,
+      "total_wall_ms": 50924,
+      "att1_cost_usd": 0.007301940000000001,
+      "att1_wall_ms": 50924,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 125731,
+        "input_tokens_uncached": 18,
+        "cache_read_input_tokens": 110534,
+        "cache_creation_input_tokens": 15179,
+        "output_tokens": 6318,
+        "total_cost_usd": 0.007301940000000001
+      },
+      "att1_telemetry": {
+        "files_read_total": 16,
+        "files_read_unique": 15,
+        "files_read_unique_list": [
+          "package.json",
+          "src/config/retryPolicy.mjs",
+          "src/services/fingerprint.mjs",
+          "src/storage/durableLedger.mjs",
+          "src/adapters/clearingGatewayClient.mjs",
+          "src/services/settlementWorker.mjs",
+          "src/utils/errors.mjs",
+          "src/services/invoiceValidator.mjs",
+          "src/storage/connectionPool.mjs",
+          "src/adapters/mockClearingGateway.mjs",
+          "tests/run-public.mjs",
+          "src/storage/auditLog.mjs",
+          "src/app.mjs",
+          "src/services/batchScheduler.mjs",
+          "src/services/reconciliationReport.mjs"
+        ],
+        "bash_file_read_ops": 16,
+        "code_bytes_read": 18678,
+        "code_lines_read": 513,
+        "search_queries_count": 2,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 2,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 3,
+          "red_herring_files_read": [
+            "src/config/retryPolicy.mjs",
+            "src/services/invoiceValidator.mjs",
+            "src/storage/connectionPool.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 3,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 3
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/fingerprint.mjs",
+            "ts_ms": 11173.6,
+            "turn": 2,
+            "cost_usd": 0.000637
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 32599.6,
+            "turn": 6,
+            "cost_usd": 0.004739
+          },
+          "time_to_root_cause_read_ms": 11173.6,
+          "cost_to_root_cause_read_usd": 0.000637,
+          "time_to_root_cause_edit_ms": 32599.6,
+          "cost_to_root_cause_edit_usd": 0.004739
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C3_RegimeA_GridDispatch_rep2",
+      "task_id": "C3_RegimeA_GridDispatch",
+      "regime": "A",
+      "family": "F2_CrashRecovery_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 2,
+      "first_shot_pass": false,
+      "final_pass": true,
+      "attempts_used": 2,
+      "public_pass_att1": true,
+      "hidden_score_att1": 0.75,
+      "hidden_passed_att1": "3/4",
+      "hidden_failures_att1": [
+        "nested_destination_conflict_detected_even_while_pending_or_settled: Mutated nested destination IBAN after crash was not rejected as conflict"
+      ],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "total_cost_usd": 0.010628,
+      "total_wall_ms": 76233.3,
+      "att1_cost_usd": 0.0059191999999999995,
+      "att1_wall_ms": 40418.7,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 91304,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 78330,
+        "cache_creation_input_tokens": 12960,
+        "output_tokens": 5085,
+        "total_cost_usd": 0.0059191999999999995
+      },
+      "att1_telemetry": {
+        "files_read_total": 14,
+        "files_read_unique": 14,
+        "files_read_unique_list": [
+          "package.json",
+          "src/config/retryPolicy.mjs",
+          "src/services/fingerprint.mjs",
+          "src/storage/durableLedger.mjs",
+          "src/adapters/clearingGatewayClient.mjs",
+          "src/services/settlementWorker.mjs",
+          "src/adapters/mockClearingGateway.mjs",
+          "tests/run-public.mjs",
+          "src/utils/errors.mjs",
+          "src/services/invoiceValidator.mjs",
+          "src/storage/connectionPool.mjs",
+          "src/storage/auditLog.mjs",
+          "src/app.mjs",
+          "src/telemetry/auditMetrics.mjs"
+        ],
+        "bash_file_read_ops": 14,
+        "code_bytes_read": 16413,
+        "code_lines_read": 487,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 4,
+          "red_herring_files_read": [
+            "src/config/retryPolicy.mjs",
+            "src/services/invoiceValidator.mjs",
+            "src/storage/connectionPool.mjs",
+            "src/telemetry/auditMetrics.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 3,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 4
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/fingerprint.mjs",
+            "ts_ms": 11909.7,
+            "turn": 2,
+            "cost_usd": 0.000649
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 24404.3,
+            "turn": 4,
+            "cost_usd": 0.003365
+          },
+          "time_to_root_cause_read_ms": 11909.7,
+          "cost_to_root_cause_read_usd": 0.000649,
+          "time_to_root_cause_edit_ms": 24404.3,
+          "cost_to_root_cause_edit_usd": 0.003365
+        }
+      },
+      "att2_cost_usd": 0.00470909,
+      "att2_turns": 7,
+      "att2_telemetry": {
+        "files_read_total": 8,
+        "files_read_unique": 8,
+        "files_read_unique_list": [
+          "package.json",
+          "src/services/invoiceValidator.mjs",
+          "src/services/fingerprint.mjs",
+          "src/storage/durableLedger.mjs",
+          "src/services/settlementWorker.mjs",
+          "src/utils/errors.mjs",
+          "tests/run-public.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 8,
+        "code_bytes_read": 13931,
+        "code_lines_read": 392,
+        "search_queries_count": 3,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 3,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 1,
+        "root_cause_edits_count": 1,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 1,
+          "red_herring_files_read": [
+            "src/services/invoiceValidator.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 1,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 1
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/fingerprint.mjs",
+            "ts_ms": 9567.6,
+            "turn": 2,
+            "cost_usd": 0.000662
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 26944.3,
+            "turn": 5,
+            "cost_usd": 0.00347
+          },
+          "time_to_root_cause_read_ms": 9567.6,
+          "cost_to_root_cause_read_usd": 0.000662,
+          "time_to_root_cause_edit_ms": 26944.3,
+          "cost_to_root_cause_edit_usd": 0.00347
+        }
+      }
+    },
+    {
+      "run_id": "haiku_C3_RegimeA_GridDispatch_rep3",
+      "task_id": "C3_RegimeA_GridDispatch",
+      "regime": "A",
+      "family": "F2_CrashRecovery_Boundary",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 3,
+      "first_shot_pass": false,
+      "final_pass": true,
+      "attempts_used": 2,
+      "public_pass_att1": true,
+      "hidden_score_att1": 0.75,
+      "hidden_passed_att1": "3/4",
+      "hidden_failures_att1": [
+        "nested_destination_conflict_detected_even_while_pending_or_settled: Mutated nested destination IBAN after crash was not rejected as conflict"
+      ],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "total_cost_usd": 0.011139,
+      "total_wall_ms": 82998.1,
+      "att1_cost_usd": 0.00616634,
+      "att1_wall_ms": 48206.4,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 92617,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 79364,
+        "cache_creation_input_tokens": 13239,
+        "output_tokens": 5447,
+        "total_cost_usd": 0.00616634
+      },
+      "att1_telemetry": {
+        "files_read_total": 13,
+        "files_read_unique": 13,
+        "files_read_unique_list": [
+          "package.json",
+          "src/config/retryPolicy.mjs",
+          "src/services/fingerprint.mjs",
+          "src/storage/durableLedger.mjs",
+          "src/adapters/clearingGatewayClient.mjs",
+          "src/services/settlementWorker.mjs",
+          "src/utils/errors.mjs",
+          "src/adapters/mockClearingGateway.mjs",
+          "tests/run-public.mjs",
+          "src/services/invoiceValidator.mjs",
+          "src/storage/connectionPool.mjs",
+          "src/storage/auditLog.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 13,
+        "code_bytes_read": 15623,
+        "code_lines_read": 463,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 3,
+          "red_herring_files_read": [
+            "src/config/retryPolicy.mjs",
+            "src/services/invoiceValidator.mjs",
+            "src/storage/connectionPool.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 3,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 3
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/fingerprint.mjs",
+            "ts_ms": 12402.6,
+            "turn": 2,
+            "cost_usd": 0.000667
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 28148.6,
+            "turn": 4,
+            "cost_usd": 0.003446
+          },
+          "time_to_root_cause_read_ms": 12402.6,
+          "cost_to_root_cause_read_usd": 0.000667,
+          "time_to_root_cause_edit_ms": 28148.6,
+          "cost_to_root_cause_edit_usd": 0.003446
+        }
+      },
+      "att2_cost_usd": 0.004972960000000001,
+      "att2_turns": 8,
+      "att2_telemetry": {
+        "files_read_total": 13,
+        "files_read_unique": 13,
+        "files_read_unique_list": [
+          "package.json",
+          "src/services/invoiceValidator.mjs",
+          "src/services/fingerprint.mjs",
+          "src/storage/durableLedger.mjs",
+          "src/services/settlementWorker.mjs",
+          "tests/run-public.mjs",
+          "README.md",
+          "src/utils/errors.mjs",
+          "src/storage/connectionPool.mjs",
+          "src/storage/auditLog.mjs",
+          "src/adapters/mockClearingGateway.mjs",
+          "src/adapters/clearingGatewayClient.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 13,
+        "code_bytes_read": 17099,
+        "code_lines_read": 499,
+        "search_queries_count": 2,
+        "grep_count": 1,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 1,
+        "edit_attempts_count": 1,
+        "root_cause_edits_count": 1,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/services/invoiceValidator.mjs",
+            "src/storage/connectionPool.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/fingerprint.mjs",
+            "ts_ms": 14625.6,
+            "turn": 2,
+            "cost_usd": 0.000821
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 24721.8,
+            "turn": 4,
+            "cost_usd": 0.00344
+          },
+          "time_to_root_cause_read_ms": 14625.6,
+          "cost_to_root_cause_read_usd": 0.000821,
+          "time_to_root_cause_edit_ms": 24721.8,
+          "cost_to_root_cause_edit_usd": 0.00344
+        }
+      }
+    },
+    {
+      "run_id": "sonnet_C1_RegimeA_ChronoBook_rep1",
+      "task_id": "C1_RegimeA_ChronoBook",
+      "regime": "A",
+      "family": "F1_Concurrency_Boundary",
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "changed_files_final": [
+        "src/storage/inventoryStore.mjs",
+        "src/services/allocationCoordinator.mjs"
+      ],
+      "total_cost_usd": 0.073687,
+      "total_wall_ms": 25438.6,
+      "att1_cost_usd": 0.073687,
+      "att1_wall_ms": 25438.6,
+      "att1_turns": 7,
+      "att1_usage": {
+        "input_tokens_total": 52145,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 40010,
+        "cache_creation_input_tokens": 12123,
+        "output_tokens": 2117,
+        "total_cost_usd": 0.073687
+      },
+      "att1_telemetry": {
+        "files_read_total": 8,
+        "files_read_unique": 5,
+        "files_read_unique_list": [
+          "package.json",
+          "src/utils/idempotencyGuard.mjs",
+          "src/services/pricingEngine.mjs",
+          "src/storage/inventoryStore.mjs",
+          "src/services/allocationCoordinator.mjs"
+        ],
+        "bash_file_read_ops": 8,
+        "code_bytes_read": 9104,
+        "code_lines_read": 295,
+        "search_queries_count": 4,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 4,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 2,
+        "root_cause_edits_count": 2,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/utils/idempotencyGuard.mjs",
+            "src/services/pricingEngine.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/storage/inventoryStore.mjs",
+            "ts_ms": 7382.9,
+            "turn": 3,
+            "cost_usd": 0.031504
+          },
+          "first_root_cause_edit": {
+            "file": "src/storage/inventoryStore.mjs",
+            "ts_ms": 17260.8,
+            "turn": 5,
+            "cost_usd": 0.055445
+          },
+          "time_to_root_cause_read_ms": 7382.9,
+          "cost_to_root_cause_read_usd": 0.031504,
+          "time_to_root_cause_edit_ms": 17260.8,
+          "cost_to_root_cause_edit_usd": 0.055445
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "sonnet_C2_RegimeA_ParcelPulse_rep1",
+      "task_id": "C2_RegimeA_ParcelPulse",
+      "regime": "A",
+      "family": "F3_DerivedState_Boundary",
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "3/3",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "changed_files_final": [
+        "src/projections/shipmentIndex.mjs",
+        "src/services/shipmentService.mjs",
+        "src/workers/ediBatchIngestor.mjs"
+      ],
+      "total_cost_usd": 0.053406,
+      "total_wall_ms": 20439.6,
+      "att1_cost_usd": 0.0534063,
+      "att1_wall_ms": 20439.6,
+      "att1_turns": 7,
+      "att1_usage": {
+        "input_tokens_total": 55674,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 47263,
+        "cache_creation_input_tokens": 8399,
+        "output_tokens": 1506,
+        "total_cost_usd": 0.0534063
+      },
+      "att1_telemetry": {
+        "files_read_total": 9,
+        "files_read_unique": 7,
+        "files_read_unique_list": [
+          "src/utils/statusTransitions.mjs",
+          "src/events/domainEventBus.mjs",
+          "src/services/shipmentService.mjs",
+          "src/workers/ediBatchIngestor.mjs",
+          "src/storage/shipmentRepo.mjs",
+          "src/app.mjs",
+          "src/projections/shipmentIndex.mjs"
+        ],
+        "bash_file_read_ops": 9,
+        "code_bytes_read": 10848,
+        "code_lines_read": 341,
+        "search_queries_count": 4,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 4,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 0,
+          "red_herring_files_read": [],
+          "red_herring_files_before_root_edit_count": 0,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 0
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/shipmentService.mjs",
+            "ts_ms": 9057.1,
+            "turn": 3,
+            "cost_usd": 0.014016
+          },
+          "first_root_cause_edit": {
+            "file": "src/projections/shipmentIndex.mjs",
+            "ts_ms": 14470.5,
+            "turn": 5,
+            "cost_usd": 0.040419
+          },
+          "time_to_root_cause_read_ms": 9057.1,
+          "cost_to_root_cause_read_usd": 0.014016,
+          "time_to_root_cause_edit_ms": 14470.5,
+          "cost_to_root_cause_edit_usd": 0.040419
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "sonnet_C3_RegimeA_GridDispatch_rep1",
+      "task_id": "C3_RegimeA_GridDispatch",
+      "regime": "A",
+      "family": "F2_CrashRecovery_Boundary",
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/settlementWorker.mjs"
+      ],
+      "total_cost_usd": 0.056819,
+      "total_wall_ms": 25515,
+      "att1_cost_usd": 0.0568192,
+      "att1_wall_ms": 25515,
+      "att1_turns": 6,
+      "att1_usage": {
+        "input_tokens_total": 41999,
+        "input_tokens_uncached": 10,
+        "cache_read_input_tokens": 34512,
+        "cache_creation_input_tokens": 7477,
+        "output_tokens": 2344,
+        "total_cost_usd": 0.0568192
+      },
+      "att1_telemetry": {
+        "files_read_total": 4,
+        "files_read_unique": 3,
+        "files_read_unique_list": [
+          "package.json",
+          "README.md",
+          "src/services/settlementWorker.mjs"
+        ],
+        "bash_file_read_ops": 4,
+        "code_bytes_read": 9540,
+        "code_lines_read": 296,
+        "search_queries_count": 2,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 2,
+        "bash_total_count": 5,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 1,
+        "root_cause_edits_count": 1,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 0,
+          "red_herring_files_read": [],
+          "red_herring_files_before_root_edit_count": 0,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 0
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 17674.9,
+            "turn": 4,
+            "cost_usd": 0.034657
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/settlementWorker.mjs",
+            "ts_ms": 17674.9,
+            "turn": 4,
+            "cost_usd": 0.034657
+          },
+          "time_to_root_cause_read_ms": 17674.9,
+          "cost_to_root_cause_read_usd": 0.034657,
+          "time_to_root_cause_edit_ms": 17674.9,
+          "cost_to_root_cause_edit_usd": 0.034657
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C4_RegimeB_EpochKV_rep1",
+      "task_id": "C4_RegimeB_EpochKV",
+      "regime": "B",
+      "family": "F5_B_CustomExecutionSemantics",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "total_cost_usd": 0.009039,
+      "total_wall_ms": 45894.6,
+      "att1_cost_usd": 0.009039120000000001,
+      "att1_wall_ms": 45894.6,
+      "att1_turns": 7,
+      "att1_usage": {
+        "input_tokens_total": 87680,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 68672,
+        "cache_creation_input_tokens": 18996,
+        "output_tokens": 9104,
+        "total_cost_usd": 0.009039120000000001
+      },
+      "att1_telemetry": {
+        "files_read_total": 11,
+        "files_read_unique": 11,
+        "files_read_unique_list": [
+          "package.json",
+          "docs/EPOCH_SEMANTICS.md",
+          "src/services/replicaTracker.mjs",
+          "src/services/snapshotReader.mjs",
+          "src/services/compactor.mjs",
+          "src/services/crossCohortTx.mjs",
+          "src/storage/versionStore.mjs",
+          "src/services/leaseManager.mjs",
+          "src/api/queryRouter.mjs",
+          "src/app.mjs",
+          "tests/run-public.mjs"
+        ],
+        "bash_file_read_ops": 11,
+        "code_bytes_read": 18047,
+        "code_lines_read": 533,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 0,
+        "root_cause_edits_count": 0,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/services/leaseManager.mjs",
+            "src/api/queryRouter.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "docs/EPOCH_SEMANTICS.md",
+            "ts_ms": 8396.6,
+            "turn": 2,
+            "cost_usd": 0.001394
+          },
+          "first_root_cause_edit": null,
+          "time_to_root_cause_read_ms": 8396.6,
+          "cost_to_root_cause_read_usd": 0.001394,
+          "time_to_root_cause_edit_ms": null,
+          "cost_to_root_cause_edit_usd": null
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C4_RegimeB_EpochKV_rep2",
+      "task_id": "C4_RegimeB_EpochKV",
+      "regime": "B",
+      "family": "F5_B_CustomExecutionSemantics",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 2,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "total_cost_usd": 0.010063,
+      "total_wall_ms": 52707.5,
+      "att1_cost_usd": 0.010063329999999999,
+      "att1_wall_ms": 52707.5,
+      "att1_turns": 10,
+      "att1_usage": {
+        "input_tokens_total": 92263,
+        "input_tokens_uncached": 12,
+        "cache_read_input_tokens": 72153,
+        "cache_creation_input_tokens": 20098,
+        "output_tokens": 10642,
+        "total_cost_usd": 0.010063329999999999
+      },
+      "att1_telemetry": {
+        "files_read_total": 16,
+        "files_read_unique": 14,
+        "files_read_unique_list": [
+          "package.json",
+          "docs/EPOCH_SEMANTICS.md",
+          "src/core/epochClock.mjs",
+          "src/core/cohortRegistry.mjs",
+          "src/storage/versionStore.mjs",
+          "src/services/snapshotReader.mjs",
+          "src/core/watermarkPolicy.mjs",
+          "src/services/replicaTracker.mjs",
+          "src/services/compactor.mjs",
+          "src/services/crossCohortTx.mjs",
+          "tests/run-public.mjs",
+          "src/services/leaseManager.mjs",
+          "src/api/queryRouter.mjs",
+          "src/app.mjs"
+        ],
+        "bash_file_read_ops": 16,
+        "code_bytes_read": 18651,
+        "code_lines_read": 548,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 3,
+        "root_cause_edits_count": 3,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/services/leaseManager.mjs",
+            "src/api/queryRouter.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "docs/EPOCH_SEMANTICS.md",
+            "ts_ms": 8458.5,
+            "turn": 2,
+            "cost_usd": 0.000904
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/snapshotReader.mjs",
+            "ts_ms": 36549.1,
+            "turn": 4,
+            "cost_usd": 0.004809
+          },
+          "time_to_root_cause_read_ms": 8458.5,
+          "cost_to_root_cause_read_usd": 0.000904,
+          "time_to_root_cause_edit_ms": 36549.1,
+          "cost_to_root_cause_edit_usd": 0.004809
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "haiku_C4_RegimeB_EpochKV_rep3",
+      "task_id": "C4_RegimeB_EpochKV",
+      "regime": "B",
+      "family": "F5_B_CustomExecutionSemantics",
+      "model_requested": "haiku",
+      "model_resolved": "claude-haiku-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 3,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "total_cost_usd": 0.009397,
+      "total_wall_ms": 46242.6,
+      "att1_cost_usd": 0.00939698,
+      "att1_wall_ms": 46242.6,
+      "att1_turns": 14,
+      "att1_usage": {
+        "input_tokens_total": 113999,
+        "input_tokens_uncached": 14,
+        "cache_read_input_tokens": 93968,
+        "cache_creation_input_tokens": 20017,
+        "output_tokens": 8905,
+        "total_cost_usd": 0.00939698
+      },
+      "att1_telemetry": {
+        "files_read_total": 15,
+        "files_read_unique": 11,
+        "files_read_unique_list": [
+          "package.json",
+          "docs/EPOCH_SEMANTICS.md",
+          "src/services/snapshotReader.mjs",
+          "src/services/compactor.mjs",
+          "src/storage/versionStore.mjs",
+          "src/services/leaseManager.mjs",
+          "src/services/replicaTracker.mjs",
+          "src/services/crossCohortTx.mjs",
+          "src/api/queryRouter.mjs",
+          "src/app.mjs",
+          "tests/run-public.mjs"
+        ],
+        "bash_file_read_ops": 12,
+        "code_bytes_read": 21637,
+        "code_lines_read": 627,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 6,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 4,
+        "root_cause_edits_count": 4,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 2,
+          "red_herring_files_read": [
+            "src/services/leaseManager.mjs",
+            "src/api/queryRouter.mjs"
+          ],
+          "red_herring_files_before_root_edit_count": 2,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 2
+        },
+        "localization": {
+          "first_root_cause_read": {
+            "file": "docs/EPOCH_SEMANTICS.md",
+            "ts_ms": 8909.8,
+            "turn": 2,
+            "cost_usd": 0.000991
+          },
+          "first_root_cause_edit": {
+            "file": "src/services/snapshotReader.mjs",
+            "ts_ms": 31729.3,
+            "turn": 5,
+            "cost_usd": 0.006763
+          },
+          "time_to_root_cause_read_ms": 8909.8,
+          "cost_to_root_cause_read_usd": 0.000991,
+          "time_to_root_cause_edit_ms": 31729.3,
+          "cost_to_root_cause_edit_usd": 0.006763
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    },
+    {
+      "run_id": "sonnet_C4_RegimeB_EpochKV_rep1",
+      "task_id": "C4_RegimeB_EpochKV",
+      "regime": "B",
+      "family": "F5_B_CustomExecutionSemantics",
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "cli_version": "2.1.322",
+      "repeat": 1,
+      "first_shot_pass": true,
+      "final_pass": true,
+      "attempts_used": 1,
+      "public_pass_att1": true,
+      "hidden_score_att1": 1,
+      "hidden_passed_att1": "4/4",
+      "hidden_failures_att1": [],
+      "hidden_score_final": 1,
+      "hidden_failures_final": [],
+      "regressions_att1": 0,
+      "changed_files_att1": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "changed_files_final": [
+        "src/services/snapshotReader.mjs",
+        "src/services/compactor.mjs",
+        "src/services/crossCohortTx.mjs"
+      ],
+      "total_cost_usd": 0.058902,
+      "total_wall_ms": 24710.1,
+      "att1_cost_usd": 0.0589024,
+      "att1_wall_ms": 24710.1,
+      "att1_turns": 4,
+      "att1_usage": {
+        "input_tokens_total": 37902,
+        "input_tokens_uncached": 8,
+        "cache_read_input_tokens": 29264,
+        "cache_creation_input_tokens": 8630,
+        "output_tokens": 2144,
+        "total_cost_usd": 0.0589024
+      },
+      "att1_telemetry": {
+        "files_read_total": 1,
+        "files_read_unique": 1,
+        "files_read_unique_list": [
+          "package.json"
+        ],
+        "bash_file_read_ops": 1,
+        "code_bytes_read": 1513,
+        "code_lines_read": 82,
+        "search_queries_count": 1,
+        "grep_count": 0,
+        "glob_count": 0,
+        "bash_search_count": 1,
+        "bash_total_count": 3,
+        "diagnostic_runs_count": 2,
+        "edit_attempts_count": 0,
+        "root_cause_edits_count": 0,
+        "mcp_calls_count": 0,
+        "false_hypotheses": {
+          "red_herring_files_read_count": 0,
+          "red_herring_files_read": [],
+          "red_herring_files_before_root_edit_count": 0,
+          "red_herring_edits_count": 0,
+          "failed_post_edit_test_runs": 0,
+          "total_false_hypothesis_signals": 0
+        },
+        "localization": {
+          "first_root_cause_read": null,
+          "first_root_cause_edit": null,
+          "time_to_root_cause_read_ms": null,
+          "cost_to_root_cause_read_usd": null,
+          "time_to_root_cause_edit_ms": null,
+          "cost_to_root_cause_edit_usd": null
+        }
+      },
+      "att2_cost_usd": 0,
+      "att2_turns": 0,
+      "att2_telemetry": null
+    }
+  ]
+}
