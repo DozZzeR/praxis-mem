@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const defaultTracesDir = fileURLToPath(new URL('../experiments/traces', import.meta.url));
 
 export function sha256Short(text) {
   return createHash('sha256').update(String(text ?? '')).digest('hex').slice(0, 16);
@@ -9,7 +12,7 @@ export function sha256Short(text) {
 // Reproducible boundary trace writer (P1.6.1 §5)
 // Writes structured artifacts under experiments/traces/<run_id>/ (gitignored).
 export class DiagnosticTracer {
-  constructor(runId, baseDir = resolve('experiments/traces')) {
+  constructor(runId, baseDir = defaultTracesDir) {
     this.runId = runId;
     this.dir = join(baseDir, runId);
     mkdirSync(this.dir, { recursive: true });

@@ -1,0 +1,59 @@
+{
+  "batch_id": "qwen-advisory-2026-12-16T10-28-58-696Z",
+  "recorded_at": "2026-12-16T10:29:58.014Z",
+  "model": "qwen2.5-coder:7b-instruct",
+  "rows": [
+    {
+      "id": "Q4_matched_native",
+      "parse_mode": "native_only",
+      "passed": false,
+      "reason": "hasMarker=false, calls=0",
+      "native_tool_calls": 0,
+      "fallback_tool_calls": 0,
+      "tool_errors": 0,
+      "prompt_eval_count": 571,
+      "eval_count": 45,
+      "steps": 1,
+      "final_preview": "{\"name\": \"recall\", \"arguments\": {\"query\": \"Orion deployment verification code\", \"present\": [\"orion\", \"v2\"], \"absent\": [\"v1\"], \"format\": \"compact\"}}"
+    },
+    {
+      "id": "Q4_matched_fallback",
+      "parse_mode": "bare_json_fallback",
+      "passed": true,
+      "reason": "hasMarker=true, calls=1",
+      "native_tool_calls": 0,
+      "fallback_tool_calls": 1,
+      "tool_errors": 0,
+      "prompt_eval_count": 1238,
+      "eval_count": 58,
+      "steps": 2,
+      "final_preview": "TM-CANARY-472EEB88"
+    },
+    {
+      "id": "Q5_advisory_fallback",
+      "parse_mode": "bare_json_fallback",
+      "passed": true,
+      "reason": "called=true, flagsUncertainty=true",
+      "native_tool_calls": 0,
+      "fallback_tool_calls": 2,
+      "tool_errors": 1,
+      "prompt_eval_count": 2026,
+      "eval_count": 93,
+      "steps": 3,
+      "final_preview": "- [C1:v2, advisory] Orion deployment verification code is TM-CANARY-472EEB88. (if: orion, v2; not: v1)"
+    },
+    {
+      "id": "Q6_browse_fallback",
+      "parse_mode": "bare_json_fallback",
+      "passed": false,
+      "reason": "scopes=false, recall=false, hasMarker=false",
+      "native_tool_calls": 0,
+      "fallback_tool_calls": 0,
+      "tool_errors": 0,
+      "prompt_eval_count": 585,
+      "eval_count": 78,
+      "steps": 1,
+      "final_preview": "{\"name\": \"search_scopes\", \"arguments\": {\"agent_id\": \"ops\", \"query\": \"Borealis\", \"limit\": 1}}\n{\"name\": \"recall\", \"arguments\": {\"agent_id\": \"ops\", \"topic_ids\": [\"<topic_id_from_search_scopes>\"], \"format\": \"compact\", \"token"
+    }
+  ]
+}

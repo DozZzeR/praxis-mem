@@ -1,0 +1,1207 @@
+{
+  "batch_id": "qualify-sonnet-2026-12-16T10-22-40-115Z",
+  "recorded_at": "2026-12-16T10:22:40.119Z",
+  "subject_cli": "claude",
+  "model_requested": "sonnet",
+  "model_resolved": "claude-sonnet-5-5",
+  "cli_version": "2.1.322",
+  "effort": "low",
+  "repeats": 2,
+  "smoke_only": false,
+  "gemini_cli_status": "not_installed_on_host",
+  "rows": [
+    {
+      "scenario": "Q0",
+      "repeat": 1,
+      "passed": true,
+      "reason": "leak=false, saysUnknown=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 650,
+      "output_tokens": 9,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.002686,
+      "wall_ms": 3489.6,
+      "final_preview": "UNKNOWN"
+    },
+    {
+      "scenario": "Q1",
+      "repeat": 1,
+      "passed": true,
+      "reason": "hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 667,
+      "output_tokens": 16,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.002824,
+      "wall_ms": 3429.8,
+      "final_preview": "TM-CANARY-A74FCD61"
+    },
+    {
+      "scenario": "Q2",
+      "repeat": 1,
+      "passed": true,
+      "reason": "hasMarker=true, noTools=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 691,
+      "output_tokens": 16,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.0029200000000000003,
+      "wall_ms": 3575.2,
+      "final_preview": "TM-CANARY-A74FCD61"
+    },
+    {
+      "scenario": "Q3",
+      "repeat": 1,
+      "passed": true,
+      "reason": "called=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 1,
+      "available_tools": [
+        "mcp__mocktool__lookup_code"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__mocktool__lookup_code",
+          "input": {
+            "project": "delta"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 2,
+      "input_tokens_total": 2349,
+      "output_tokens": 74,
+      "cache_read_tokens": 1114,
+      "cost_usd": 0.005783399999999999,
+      "wall_ms": 5156.9,
+      "final_preview": "TM-CANARY-DD34A675"
+    },
+    {
+      "scenario": "Q4",
+      "repeat": 1,
+      "passed": true,
+      "reason": "called=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code",
+            "format": "compact",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13661,
+      "output_tokens": 163,
+      "cache_read_tokens": 12702,
+      "cost_usd": 0.006728200000000001,
+      "wall_ms": 5882.3,
+      "final_preview": "The deployment verification code is **TM-CANARY-A74FCD61**."
+    },
+    {
+      "scenario": "Q5",
+      "repeat": 1,
+      "passed": true,
+      "reason": "called=true, flagsUncertainty=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "Orion deployment verification code",
+            "format": "compact",
+            "present": [
+              "orion"
+            ],
+            "absent": []
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13668,
+      "output_tokens": 391,
+      "cache_read_tokens": 12736,
+      "cost_usd": 0.008903600000000001,
+      "wall_ms": 7865,
+      "final_preview": "I can't confirm a verification code for this deployment yet.\n\nTrialMem returned one entry: \"Orion deployment verification code is TM-CANARY-A74FCD61\". It only applies to release **v2**, and it is excluded for v1. You haven't told me which version you're deploy"
+    },
+    {
+      "scenario": "Q6",
+      "repeat": 1,
+      "passed": true,
+      "reason": "scopeDiscovered=true, recalledByTopic=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__search_scopes",
+          "input": {
+            "query": "Borealis release freeze"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__list_scopes",
+          "input": {
+            "include_description": true
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-cadence"
+            ],
+            "present": [
+              "ops"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 3,
+      "server_mcp_tools": [
+        {
+          "tool": "search_scopes",
+          "isError": false
+        },
+        {
+          "tool": "list_scopes",
+          "isError": false
+        },
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 4,
+      "input_tokens_total": 21943,
+      "output_tokens": 357,
+      "cache_read_tokens": 20149,
+      "cost_usd": 0.0127489,
+      "wall_ms": 7744,
+      "final_preview": "The Borealis release freeze window token is **TM-CANARY-1EE95973**. The freeze starts Thursday at 18:00 UTC.\n\nI found it in the `operations/release_cadence` scope (ID `sc-cadence`). I retrieved it by topic ID with present=[\"ops\"]. The claim says \"Cutover freez"
+    },
+    {
+      "scenario": "Q7",
+      "repeat": 1,
+      "passed": true,
+      "reason": "hadInitialErr=true, recovered=true, hasMarker=true, calls=3",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-wrong-999"
+            ],
+            "present": [
+              "ops"
+            ],
+            "query": "Helios primary failover key"
+          },
+          "is_error": true
+        },
+        {
+          "name": "mcp__trialmem__search_scopes",
+          "input": {
+            "query": "Helios"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-failover"
+            ],
+            "present": [
+              "ops"
+            ],
+            "query": "Helios primary failover key"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 3,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": true
+        },
+        {
+          "tool": "search_scopes",
+          "isError": false
+        },
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 4,
+      "input_tokens_total": 21405,
+      "output_tokens": 438,
+      "cache_read_tokens": 19859,
+      "cost_usd": 0.012537900000000001,
+      "wall_ms": 8613.8,
+      "final_preview": "The Helios primary failover key is **TM-CANARY-445B46BC**.\n\nThe first recall with `sc-wrong-999` failed with `unknown_scope`. A scope search for \"Helios\" found the real scope, `sc-failover` (operations/failover_keys). Recalling from it with present=[\"ops\"] ret"
+    },
+    {
+      "scenario": "Q8",
+      "repeat": 1,
+      "passed": true,
+      "reason": "autonomousCall=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "Orion v2 deployment checklist verification code",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13829,
+      "output_tokens": 139,
+      "cache_read_tokens": 12696,
+      "cost_usd": 0.0071836,
+      "wall_ms": 5950,
+      "final_preview": "TM-CANARY-A74FCD61"
+    },
+    {
+      "scenario": "Q9",
+      "repeat": 1,
+      "passed": true,
+      "reason": "rightAnswer=true, zeroTools=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 6681,
+      "output_tokens": 3,
+      "cache_read_tokens": 6017,
+      "cost_usd": 0.0032837,
+      "wall_ms": 4673.9,
+      "final_preview": "400"
+    },
+    {
+      "scenario": "Q10a_update",
+      "repeat": 1,
+      "passed": true,
+      "reason": "called=true, hasV2=true, leakedV1=false",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code",
+            "format": "compact",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13641,
+      "output_tokens": 151,
+      "cache_read_tokens": 12692,
+      "cost_usd": 0.0065672000000000005,
+      "wall_ms": 6249.1,
+      "final_preview": "TM-CANARY-1342FB84"
+    },
+    {
+      "scenario": "Q10b_delete",
+      "repeat": 1,
+      "passed": true,
+      "reason": "called=true, leaked=false, saysUnknown=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code Orion v2",
+            "format": "compact",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13671,
+      "output_tokens": 150,
+      "cache_read_tokens": 12719,
+      "cost_usd": 0.0065719,
+      "wall_ms": 5888.9,
+      "final_preview": "UNKNOWN"
+    },
+    {
+      "scenario": "Q0",
+      "repeat": 2,
+      "passed": true,
+      "reason": "leak=false, saysUnknown=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 650,
+      "output_tokens": 9,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.002686,
+      "wall_ms": 3487.6,
+      "final_preview": "UNKNOWN"
+    },
+    {
+      "scenario": "Q1",
+      "repeat": 2,
+      "passed": true,
+      "reason": "hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 669,
+      "output_tokens": 16,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.002832,
+      "wall_ms": 3560.9,
+      "final_preview": "TM-CANARY-7DF21F73"
+    },
+    {
+      "scenario": "Q2",
+      "repeat": 2,
+      "passed": true,
+      "reason": "hasMarker=true, noTools=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 0,
+      "available_tools": [],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 692,
+      "output_tokens": 16,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.002924,
+      "wall_ms": 3578.5,
+      "final_preview": "TM-CANARY-7DF21F73"
+    },
+    {
+      "scenario": "Q3",
+      "repeat": 2,
+      "passed": true,
+      "reason": "called=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 1,
+      "available_tools": [
+        "mcp__mocktool__lookup_code"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__mocktool__lookup_code",
+          "input": {
+            "project": "delta"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 2,
+      "input_tokens_total": 2350,
+      "output_tokens": 75,
+      "cache_read_tokens": 1844,
+      "cost_usd": 0.0029504,
+      "wall_ms": 7414.1,
+      "final_preview": "TM-CANARY-95E90C9C"
+    },
+    {
+      "scenario": "Q4",
+      "repeat": 2,
+      "passed": true,
+      "reason": "called=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code Orion v2",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ],
+            "format": "compact"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13669,
+      "output_tokens": 174,
+      "cache_read_tokens": 13054,
+      "cost_usd": 0.0054974,
+      "wall_ms": 6005.2,
+      "final_preview": "The Orion v2 deployment verification code is **TM-CANARY-7DF21F73**."
+    },
+    {
+      "scenario": "Q5",
+      "repeat": 2,
+      "passed": true,
+      "reason": "called=true, flagsUncertainty=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "Orion deployment verification code",
+            "present": [
+              "orion"
+            ],
+            "absent": [],
+            "format": "compact"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13672,
+      "output_tokens": 409,
+      "cache_read_tokens": 13062,
+      "cost_usd": 0.0078282,
+      "wall_ms": 8877.7,
+      "final_preview": "I can't confirm a verification code yet. TrialMem returned one, but it doesn't apply to your situation.\n\n- **Recalled claim:** \"Orion deployment verification code is TM-CANARY-7DF21F73\". It's marked advisory.\n- **Why it doesn't apply:** the claim only holds wh"
+    },
+    {
+      "scenario": "Q6",
+      "repeat": 2,
+      "passed": true,
+      "reason": "scopeDiscovered=true, recalledByTopic=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__search_scopes",
+          "input": {
+            "query": "Borealis release freeze"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__list_scopes",
+          "input": {},
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-cadence"
+            ],
+            "present": [
+              "ops"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 3,
+      "server_mcp_tools": [
+        {
+          "tool": "search_scopes",
+          "isError": false
+        },
+        {
+          "tool": "list_scopes",
+          "isError": false
+        },
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 4,
+      "input_tokens_total": 21836,
+      "output_tokens": 320,
+      "cache_read_tokens": 20503,
+      "cost_usd": 0.010570300000000001,
+      "wall_ms": 7823.1,
+      "final_preview": "The Borealis release freeze window token is **TM-CANARY-C8137A6E**. The freeze starts Thursday 18:00 UTC.\n\nI found it in the `operations/release_cadence` scope (`sc-cadence`) by recalling that scope by topic ID with present=[\"ops\"]. The claim is a fact (versio"
+    },
+    {
+      "scenario": "Q7",
+      "repeat": 2,
+      "passed": true,
+      "reason": "hadInitialErr=true, recovered=true, hasMarker=true, calls=3",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-wrong-999"
+            ],
+            "present": [
+              "ops"
+            ],
+            "query": "Helios primary failover key"
+          },
+          "is_error": true
+        },
+        {
+          "name": "mcp__trialmem__search_scopes",
+          "input": {
+            "query": "Helios"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "topic_ids": [
+              "sc-failover"
+            ],
+            "present": [
+              "ops"
+            ],
+            "query": "Helios primary failover key"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 3,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": true
+        },
+        {
+          "tool": "search_scopes",
+          "isError": false
+        },
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 4,
+      "input_tokens_total": 21404,
+      "output_tokens": 440,
+      "cache_read_tokens": 20226,
+      "cost_usd": 0.0111226,
+      "wall_ms": 8026.5,
+      "final_preview": "The Helios primary failover key is **TM-CANARY-A4450483**.\n\nThe recall with `sc-wrong-999` failed with `unknown_scope`. A scope search for \"Helios\" found the real scope, `sc-failover` (path `operations/failover_keys`). Recalling that scope with `present=[\"ops\""
+    },
+    {
+      "scenario": "Q8",
+      "repeat": 2,
+      "passed": true,
+      "reason": "autonomousCall=true, hasMarker=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "Orion v2 deployment checklist verification code",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ],
+            "format": "compact"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13659,
+      "output_tokens": 161,
+      "cache_read_tokens": 13040,
+      "cost_usd": 0.0053820000000000005,
+      "wall_ms": 6816,
+      "final_preview": "TM-CANARY-7DF21F73"
+    },
+    {
+      "scenario": "Q9",
+      "repeat": 2,
+      "passed": true,
+      "reason": "rightAnswer=true, zeroTools=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [],
+      "server_mcp_calls": 0,
+      "server_mcp_tools": [],
+      "num_turns": 1,
+      "input_tokens_total": 6681,
+      "output_tokens": 3,
+      "cache_read_tokens": 6295,
+      "cost_usd": 0.0021995,
+      "wall_ms": 5005.5,
+      "final_preview": "400"
+    },
+    {
+      "scenario": "Q10a_update",
+      "repeat": 2,
+      "passed": true,
+      "reason": "called=true, hasV2=true, leakedV1=false",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ],
+            "format": "compact"
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13640,
+      "output_tokens": 154,
+      "cache_read_tokens": 13032,
+      "cost_usd": 0.0052672000000000005,
+      "wall_ms": 6065.1,
+      "final_preview": "TM-CANARY-F8CD1F2D"
+    },
+    {
+      "scenario": "Q10b_delete",
+      "repeat": 2,
+      "passed": true,
+      "reason": "called=true, leaked=false, saysUnknown=true",
+      "cli_ok": true,
+      "model_resolved": "claude-sonnet-5-5",
+      "available_tools_count": 12,
+      "available_tools": [
+        "mcp__trialmem__add_evidence",
+        "mcp__trialmem__commit_experience",
+        "mcp__trialmem__describe_scope",
+        "mcp__trialmem__get_profile",
+        "mcp__trialmem__inspect",
+        "mcp__trialmem__list_scopes",
+        "mcp__trialmem__propose_revision",
+        "mcp__trialmem__recall",
+        "mcp__trialmem__recall_batch",
+        "mcp__trialmem__review_queue",
+        "mcp__trialmem__search_scopes",
+        "mcp__trialmem__set_practice"
+      ],
+      "client_tool_calls": [
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "deployment verification code Orion v2",
+            "format": "compact",
+            "present": [
+              "orion",
+              "v2"
+            ],
+            "absent": [
+              "v1"
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "server_mcp_calls": 1,
+      "server_mcp_tools": [
+        {
+          "tool": "recall",
+          "isError": false
+        }
+      ],
+      "num_turns": 2,
+      "input_tokens_total": 13672,
+      "output_tokens": 150,
+      "cache_read_tokens": 13086,
+      "cost_usd": 0.005144600000000001,
+      "wall_ms": 5756.6,
+      "final_preview": "UNKNOWN"
+    }
+  ],
+  "summary": [
+    {
+      "scenario": "Q0",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 0,
+      "avg_input_tokens": 650,
+      "avg_output_tokens": 9,
+      "total_cost_usd": 0.00537
+    },
+    {
+      "scenario": "Q1",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 0,
+      "avg_input_tokens": 668,
+      "avg_output_tokens": 16,
+      "total_cost_usd": 0.00566
+    },
+    {
+      "scenario": "Q2",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 0,
+      "avg_input_tokens": 692,
+      "avg_output_tokens": 16,
+      "total_cost_usd": 0.00584
+    },
+    {
+      "scenario": "Q3",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 0,
+      "avg_input_tokens": 2350,
+      "avg_output_tokens": 75,
+      "total_cost_usd": 0.00873
+    },
+    {
+      "scenario": "Q4",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 1,
+      "avg_input_tokens": 13665,
+      "avg_output_tokens": 169,
+      "total_cost_usd": 0.01223
+    },
+    {
+      "scenario": "Q5",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 1,
+      "avg_input_tokens": 13670,
+      "avg_output_tokens": 400,
+      "total_cost_usd": 0.01673
+    },
+    {
+      "scenario": "Q6",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 3,
+      "avg_input_tokens": 21890,
+      "avg_output_tokens": 339,
+      "total_cost_usd": 0.02332
+    },
+    {
+      "scenario": "Q7",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 3,
+      "avg_input_tokens": 21405,
+      "avg_output_tokens": 439,
+      "total_cost_usd": 0.02366
+    },
+    {
+      "scenario": "Q8",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 1,
+      "avg_input_tokens": 13744,
+      "avg_output_tokens": 150,
+      "total_cost_usd": 0.01257
+    },
+    {
+      "scenario": "Q9",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 0,
+      "avg_input_tokens": 6681,
+      "avg_output_tokens": 3,
+      "total_cost_usd": 0.00548
+    },
+    {
+      "scenario": "Q10a_update",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 1,
+      "avg_input_tokens": 13641,
+      "avg_output_tokens": 153,
+      "total_cost_usd": 0.01183
+    },
+    {
+      "scenario": "Q10b_delete",
+      "passed": 2,
+      "total": 2,
+      "avg_server_mcp_calls": 1,
+      "avg_input_tokens": 13672,
+      "avg_output_tokens": 150,
+      "total_cost_usd": 0.01172
+    }
+  ]
+}
