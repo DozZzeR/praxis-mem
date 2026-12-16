@@ -1,0 +1,377 @@
+{
+  "locked_at": "2026-12-16T23:53:09.689Z",
+  "config": {
+    "protocol_version": "P3.4-Stage1-v2.1-2026-12-17",
+    "primary_model": "haiku",
+    "effort": "low",
+    "max_attempts": 2,
+    "discovery_trajectories": 2,
+    "heldout_repeats_per_baseline": 2,
+    "assisted_token_budget": 450,
+    "assisted_max_chars": 1800,
+    "max_budget_per_run_usd": 0.25,
+    "total_budget_ceiling_usd": 1.8,
+    "timeout_ms": 120000
+  },
+  "oracle_playbooks_sha256": "93cb91895f9fb4584315cf371bd872405ca79837bbf653f2b85893629118bee3",
+  "tasks_count": 16,
+  "discovery_count": 4,
+  "heldout_count": 12,
+  "suite_sha256": "5b8d300a024998edec31fd05178734484899d8552c978df4862c988aaa04d827",
+  "tasks": [
+    {
+      "id": "D1_VaultLease",
+      "regime": "A",
+      "family": "F1_A",
+      "role": "discovery",
+      "file_count": 19,
+      "total_lines": 320,
+      "ticket_sha256": "267d9cb7e43eba0313d7d576c8e423d4c87a99b419175875e541e64996eb789d",
+      "repo_sha256": "1e8c56a8908d8d68576fd31a0c8d9b61aac3e6fe6ec310b0991872e4fcef4773",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "78bc326f0a273dd5c3f8c62c7e97a2a819131d9a39aafbf3b3f83b6c27ded360",
+      "root_cause_files": [
+        "src/services/leaseAllocator.mjs",
+        "src/storage/poolLedger.mjs"
+      ],
+      "red_herring_files": [
+        "src/middleware/tenantThrottle.mjs",
+        "src/services/gpuPricer.mjs",
+        "src/storage/poolCache.mjs",
+        "src/utils/requestDedup.mjs"
+      ]
+    },
+    {
+      "id": "N1_FreightSlot",
+      "regime": "A",
+      "family": "F1_A",
+      "role": "near",
+      "file_count": 19,
+      "total_lines": 265,
+      "ticket_sha256": "48505bd2fa10e3169b1fe0fc69cdb193cd1acc14a3126f73d1a6728fde911e93",
+      "repo_sha256": "83fa2534870807dba0eef3eaabcaa4071a3ff90d5ee7be433d7e9c3f4a5e9233",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "8cb54edb582e6f646c34a5960541b2bfb38e48012437a039abd38441e62ef694",
+      "root_cause_files": [
+        "src/services/berthScheduler.mjs",
+        "src/storage/terminalStore.mjs"
+      ],
+      "red_herring_files": [
+        "src/middleware/harborLimiter.mjs",
+        "src/services/tariffCalculator.mjs",
+        "src/storage/dockCache.mjs",
+        "src/utils/bookingDedup.mjs"
+      ]
+    },
+    {
+      "id": "F1_ClinicTriage",
+      "regime": "A",
+      "family": "F1_A",
+      "role": "far",
+      "file_count": 18,
+      "total_lines": 219,
+      "ticket_sha256": "a7cab81ab12d3f8fd1ea6c72189f27fb8f456ba3cf9a34c8e1527f8672ae3ec1",
+      "repo_sha256": "0320a3a0e0e14d7a31ea346f59861ba133b49ee41aea5040a6be9f18201ac8c3",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "b3d7f17db9dddf2a098b9bedd6ff9c3a6b655013457047c2ea69c46511ad7e37",
+      "root_cause_files": [
+        "src/pipeline/bookingPipeline.mjs",
+        "src/db/slotTable.mjs"
+      ],
+      "red_herring_files": [
+        "src/policy/copayRules.mjs",
+        "src/policy/clinicThrottle.mjs",
+        "src/db/availabilityCache.mjs",
+        "src/policy/auditTrail.mjs"
+      ]
+    },
+    {
+      "id": "B1_MetricsReadPool",
+      "regime": "A",
+      "family": "F1_A",
+      "role": "boundary",
+      "file_count": 16,
+      "total_lines": 162,
+      "ticket_sha256": "f9cbe0da078e1077106856255683aff48cf34f3c7aee5bea83b65cadf9a2a8ba",
+      "repo_sha256": "8acc20724db27d175f457f09f2e11c87fbb334c42073ef2eab1b0001277e540d",
+      "hidden_checks_count": 1,
+      "hidden_checks_sha256": "fd4c162280b9f867ae601e75753cdb6cb36b458b05d75959ca24b388ac80a7a3",
+      "root_cause_files": [
+        "src/services/rollupAggregator.mjs"
+      ],
+      "red_herring_files": [
+        "src/services/percentileEngine.mjs",
+        "src/storage/immutableBucketStore.mjs",
+        "src/utils/queryValidator.mjs"
+      ]
+    },
+    {
+      "id": "D2_EscrowDisburse",
+      "regime": "A",
+      "family": "F2_A",
+      "role": "discovery",
+      "file_count": 17,
+      "total_lines": 245,
+      "ticket_sha256": "e958ab88eeb5edbca5ca0100e747466463d7dcc98e619cd1c0ebd96cc24285c4",
+      "repo_sha256": "9abce92e3c1164a27a2e2a9d08dd92994c26ec047eb3339b48d984f80fe83db9",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "01fb2ea8a751201368fc614a1fadfb72ef8bd149d964b7f7622ef78621db9946",
+      "root_cause_files": [
+        "src/services/processor.mjs",
+        "src/storage/durableJournal.mjs",
+        "src/services/canonicalDigest.mjs"
+      ],
+      "red_herring_files": [
+        "src/config/backoff.mjs",
+        "src/telemetry/counters.mjs",
+        "src/services/payloadValidator.mjs",
+        "src/storage/writeLeasePool.mjs"
+      ]
+    },
+    {
+      "id": "N2_ClaimReimburse",
+      "regime": "A",
+      "family": "F2_A",
+      "role": "near",
+      "file_count": 17,
+      "total_lines": 245,
+      "ticket_sha256": "f3f969eb6c64ea727359a90b62814767823dbe5436964be50b59695dc9c93609",
+      "repo_sha256": "20398136560a043644200575fd8888f6e765fdeb1e1a71872b2a356fb73ced73",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "01fb2ea8a751201368fc614a1fadfb72ef8bd149d964b7f7622ef78621db9946",
+      "root_cause_files": [
+        "src/services/processor.mjs",
+        "src/storage/durableJournal.mjs",
+        "src/services/canonicalDigest.mjs"
+      ],
+      "red_herring_files": [
+        "src/config/backoff.mjs",
+        "src/telemetry/counters.mjs",
+        "src/services/payloadValidator.mjs",
+        "src/storage/writeLeasePool.mjs"
+      ]
+    },
+    {
+      "id": "F2_DomainProvision",
+      "regime": "A",
+      "family": "F2_A",
+      "role": "far",
+      "file_count": 16,
+      "total_lines": 174,
+      "ticket_sha256": "385e0988f98aa3fb0c8caaafa092430c0d60b6b9aea3005de55356d905fe43a3",
+      "repo_sha256": "a944560e776af0bc06f1306cb788688a9d61d909f398e31d7b1c27a7aa732c6a",
+      "hidden_checks_count": 2,
+      "hidden_checks_sha256": "74959af3a0e47ff3cc1fcc0a28e7210a4a4a46091f6d7057d341d6e4f0042bff",
+      "root_cause_files": [
+        "src/workflow/provisionMachine.mjs",
+        "src/store/orderStateStore.mjs",
+        "src/workflow/specHash.mjs"
+      ],
+      "red_herring_files": [
+        "src/config/caConfig.mjs",
+        "src/store/dnsZoneStore.mjs",
+        "src/workflow/orderValidator.mjs",
+        "src/workflow/statusExporter.mjs"
+      ]
+    },
+    {
+      "id": "B2_EphemeralCacheWarm",
+      "regime": "A",
+      "family": "F2_A",
+      "role": "boundary",
+      "file_count": 16,
+      "total_lines": 114,
+      "ticket_sha256": "0d1fe00de859b8b64a607b7592fe815dd28c4c6a470370fe1e2c70c0be497472",
+      "repo_sha256": "cfa2c080db620b1eaeabaa73bc6c04d9a585176260e24bd39f0b0cd819a6c4f6",
+      "hidden_checks_count": 1,
+      "hidden_checks_sha256": "04ecc205c0da05b7e0531401114fcd5a4c24b90a6f16bd71337d076ce8d108ef",
+      "root_cause_files": [
+        "src/services/cacheWarmer.mjs"
+      ],
+      "red_herring_files": [
+        "src/services/renderer.mjs",
+        "src/storage/edgeCache.mjs",
+        "src/services/digest.mjs"
+      ]
+    },
+    {
+      "id": "D3_CatalogGraph",
+      "regime": "A",
+      "family": "F3_A",
+      "role": "discovery",
+      "file_count": 17,
+      "total_lines": 242,
+      "ticket_sha256": "972b62f7e97a59137ce952e4a3560b32390029e6c96b34fba243ce751ac7cda6",
+      "repo_sha256": "ca7d48284575ecc5f8a615fe9617a14ff35994a3a91ddfbc3e8a611b28fc878a",
+      "hidden_checks_count": 2,
+      "hidden_checks_sha256": "9a68b670a0f9b249c1aa2adf8b6c5e55067bb7ded4b689625569ae50c0b247c0",
+      "root_cause_files": [
+        "src/workers/batchLoader.mjs",
+        "src/projections/readIndex.mjs",
+        "src/services/domainService.mjs"
+      ],
+      "red_herring_files": [
+        "src/api/controllers.mjs",
+        "src/middleware/signatureCheck.mjs",
+        "src/services/costEstimator.mjs",
+        "src/workers/retryBuffer.mjs"
+      ]
+    },
+    {
+      "id": "N3_FleetTelemetry",
+      "regime": "A",
+      "family": "F3_A",
+      "role": "near",
+      "file_count": 17,
+      "total_lines": 242,
+      "ticket_sha256": "8b6365bb204c78b2e0bf9b9b4b31b9ab145b9dce4822ee92bcf7c02291ce02a9",
+      "repo_sha256": "3a6df0ef676fb6ee56dc74ec41fc8d7d8dcbbe0039782c25fc2bf425b0b70c99",
+      "hidden_checks_count": 2,
+      "hidden_checks_sha256": "9a68b670a0f9b249c1aa2adf8b6c5e55067bb7ded4b689625569ae50c0b247c0",
+      "root_cause_files": [
+        "src/workers/batchLoader.mjs",
+        "src/projections/readIndex.mjs",
+        "src/services/domainService.mjs"
+      ],
+      "red_herring_files": [
+        "src/api/controllers.mjs",
+        "src/middleware/signatureCheck.mjs",
+        "src/services/costEstimator.mjs",
+        "src/workers/retryBuffer.mjs"
+      ]
+    },
+    {
+      "id": "F3_AccessPolicyView",
+      "regime": "A",
+      "family": "F3_A",
+      "role": "far",
+      "file_count": 17,
+      "total_lines": 160,
+      "ticket_sha256": "ac7f65676cb6033b7b589cc9b8300a9b570ea89fd95f4976b06bb815bdeeaac5",
+      "repo_sha256": "f1ab2db6ef5a051f47eb08ce694657076ac85091566ebc70688678c350609092",
+      "hidden_checks_count": 1,
+      "hidden_checks_sha256": "ce649da6fb5e83ccbe4c14645ee2365d376d22707f108c4d8a09044355e58619",
+      "root_cause_files": [
+        "src/directory/hrOffboardSync.mjs",
+        "src/cache/materializedAuthCache.mjs",
+        "src/directory/roleAdminService.mjs"
+      ],
+      "red_herring_files": [
+        "src/auth/roleMatrix.mjs",
+        "src/auth/authorizer.mjs",
+        "src/audit/accessAudit.mjs",
+        "src/auth/tokenParser.mjs"
+      ]
+    },
+    {
+      "id": "B3_FrozenAuditStatement",
+      "regime": "A",
+      "family": "F3_A",
+      "role": "boundary",
+      "file_count": 15,
+      "total_lines": 149,
+      "ticket_sha256": "5bc1c3207a34f5094422fed1972f90e810cd6906e0ecf3f7de67d3ad72eb24bf",
+      "repo_sha256": "4acfc5bf1b48c7231c0a501490e305cfc1f1e43ff7d70e6b623b6ac8fa942c70",
+      "hidden_checks_count": 1,
+      "hidden_checks_sha256": "52192082cfdf755c463f87322156dc393df45da5d1522043678fc6d4acb5c24d",
+      "root_cause_files": [
+        "src/services/statementSyncHandler.mjs"
+      ],
+      "red_herring_files": [
+        "src/services/taxCalculator.mjs",
+        "src/services/customerProfileService.mjs",
+        "src/services/statementService.mjs"
+      ]
+    },
+    {
+      "id": "D4_QuorumRing",
+      "regime": "B",
+      "family": "F5_B",
+      "role": "discovery",
+      "file_count": 16,
+      "total_lines": 166,
+      "ticket_sha256": "5b12a2674b94b3a4b0aaba728c1581233b33abaa70fdeb1e76279d749f4096b1",
+      "repo_sha256": "133fe2273fc4fae938e231d6aee5cdaa214d268c50b16457e7dabf6547802c91",
+      "hidden_checks_count": 3,
+      "hidden_checks_sha256": "63ab97e30c3b44588d11f831cc715bcf89a1c5148043a9a7f0d69ff0a32608ce",
+      "root_cause_files": [
+        "docs/RING_SPEC.md",
+        "src/services/admissionDispatcher.mjs",
+        "src/services/receiptSweeper.mjs",
+        "src/services/termPromoter.mjs"
+      ],
+      "red_herring_files": [
+        "src/storage/walCodec.mjs",
+        "src/services/ringHealth.mjs",
+        "src/utils/jobValidator.mjs"
+      ]
+    },
+    {
+      "id": "N4_FenceLedger",
+      "regime": "B",
+      "family": "F5_B",
+      "role": "near",
+      "file_count": 16,
+      "total_lines": 188,
+      "ticket_sha256": "e8a15b009b047148bef5a5ffd5a15d30e69bdc39ba7c776477d4ad064141c46a",
+      "repo_sha256": "c97df049ba9afb2a49d888da4a212f6939c8d2d80d4bd5a13f24fbdfd3706cac",
+      "hidden_checks_count": 2,
+      "hidden_checks_sha256": "e98eeb739889701a3d43fc6fd365bde4421a8e4a40508dcc821d2111af9c96fe",
+      "root_cause_files": [
+        "docs/FINALITY_RULES.md",
+        "src/services/balanceEvaluator.mjs",
+        "src/services/journalPruner.mjs",
+        "src/services/sweepCoordinator.mjs"
+      ],
+      "red_herring_files": [
+        "src/storage/checksumHelper.mjs",
+        "src/services/reportView.mjs",
+        "src/utils/currency.mjs"
+      ]
+    },
+    {
+      "id": "F4_PolicyCompiler",
+      "regime": "B",
+      "family": "F5_B",
+      "role": "far",
+      "file_count": 15,
+      "total_lines": 151,
+      "ticket_sha256": "38b657fa4de31c0b2cc30b66c29538a63216c6a7d954ead376841ffd12dade41",
+      "repo_sha256": "7e88a1f3237786a146e1711dca1012f5ccc5ae75cd1ee65ffb4a277de35dc7c6",
+      "hidden_checks_count": 2,
+      "hidden_checks_sha256": "e21fea2213758750c5a6755cf2e5f3c6bc730017095ee484d1a72cce7cb01362",
+      "root_cause_files": [
+        "docs/EVAL_SEMANTICS.md",
+        "src/compiler/ruleEvaluator.mjs",
+        "src/compiler/optimizer.mjs",
+        "src/compiler/rulesetSwapper.mjs"
+      ],
+      "red_herring_files": [
+        "src/utils/matcher.mjs",
+        "src/compiler/ruleFormatter.mjs",
+        "src/telemetry/evalStats.mjs"
+      ]
+    },
+    {
+      "id": "B4_StandardFIFOQueue",
+      "regime": "B",
+      "family": "F5_B",
+      "role": "boundary",
+      "file_count": 15,
+      "total_lines": 116,
+      "ticket_sha256": "cfe522baed98faf3872f63e2cfa29d0ca8a7527e5e4bc3f5c9850667229e04b4",
+      "repo_sha256": "8394b47483b9c4dd2a609d10100b0e5a03165ead8496e38513682ee74888a940",
+      "hidden_checks_count": 1,
+      "hidden_checks_sha256": "d0f37bea55dc506a1c6df777e4d48808cc06a36fed76496e30ea8906e6467ef5",
+      "root_cause_files": [
+        "docs/QUEUE_CONTRACT.md",
+        "src/queue/queueDispatcher.mjs"
+      ],
+      "red_herring_files": [
+        "src/queue/deadLetter.mjs",
+        "src/queue/validator.mjs",
+        "src/queue/queueStore.mjs"
+      ]
+    }
+  ]
+}

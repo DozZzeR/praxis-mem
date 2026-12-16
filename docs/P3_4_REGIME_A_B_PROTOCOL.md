@@ -1,21 +1,26 @@
 # TrialMem P3.4 (v2) — Transferable Diagnostic & Engineering Competence Protocol (Regime A + Regime B)
 
-**Status:** Drafted & locked for owner review alongside Stage 0d Calibration (`docs/P3_4_STAGE0D_CALIBRATION_REPORT.md`).  
+**Status:** **APPROVED & AMENDED (2026-12-17)** per owner sign-off (`TrialMem_P3_4_Stage1_and_workflow_handoff.md`).  
 **Primary Regime:** **Regime A** — Tool-Driven Debugging in Partially-Observable Multi-Module Repositories (15–30 files).  
-**Secondary Regime:** **Regime B** — Non-Standard, Inspectable Execution Semantics (1 dedicated family).  
-**Deferred:** **Regime C** (Multi-objective habits / P4 bridge).  
-**Frozen Engine Constraint:** `src/` (TrialMem v2.1 minimal cognitive facade) MUST NOT be modified; no new memory/routing mechanisms; no Ollama.
+**Secondary Regime:** **Regime B** — Non-Standard, Inspectable Execution Semantics (1 dedicated family, verifying transfer of *how to inspect formal semantics & causal links*, not memorizing arbitrary rules from another system).  
+**Deferred:** **Regime C** (deferred); **P3.4b** (cross-model transfer deferred until Stage 1 results & separate approval); **P3.4c** (Feature Lifecycle & Calibrated Initiative planned in `docs/ROADMAP.md`, protocol drafted after Stage 1).  
+**Frozen Engine Constraint:** `src/` (TrialMem v2.1 minimal cognitive facade) MUST NOT be modified; no new memory/routing mechanisms; no Ollama; budget ceiling `$1.30–$1.80` USD (stop & notify owner if projected to exceed).
 
 ---
 
-## 1. Research Questions & Dual Success Focus
+## 1. Research Questions & Primary vs Secondary Hierarchy (Amended 2026-12-17)
 
-Following Stage 0c (which showed that pasting 3–4 textbook files in full produces a ~95–100% ceiling on both `claude-sonnet-5-5` and `claude-haiku-5-5`), P3.4 v2 shifts to realistic, partially-observable repository debugging and evaluates **two coupled dimensions**:
+Following Stage 0d (`N_haiku` 8/12 Att-1, 12/12 Final, 4 genuine boundary failures on `C2`/`C3`), P3.4 Stage 1 enforces a strict metric hierarchy:
 
-1. **Resolution Quality:** Can external memory improve First-Shot and Final pass rates on unseen multi-module boundary defects and non-standard runtime semantics without causing negative transfer on boundary tasks?
-2. **Diagnostic & Resolution Efficiency:** Even when a baseline agent eventually succeeds, can transferable diagnostic playbooks measurably reduce **files read, search queries, red-herring exploration, time-to-root-cause, cost-to-root-cause, edit iterations, and total USD cost**?
-
-High baseline accuracy alone is **not** a stop condition if baseline incurs substantial, reducible diagnostic & exploration cost.
+1. **PRIMARY — Resolution Quality & Mandatory Corrective Rounds:**
+   - First-Shot Pass Rate (Attempt 1 passes public + hidden invariants with zero user/harness intervention);
+   - Final Pass Rate (within 2 attempts);
+   - **Mandatory corrective rounds** (number of required Attempt 1 → Attempt 2 feedback interventions);
+   - Repeat errors of the same class, negative transfer on Boundary tasks, and invariant/contract compliance.
+   - *Never equate internal model tool calls with human interventions!*
+2. **SECONDARY — Diagnostic Proxies & Total Cost:**
+   - Exploration & localization proxy metrics (`files_read`, `red_herring_files_read`, `time/cost_to_root_edit`) alongside confirmed erroneous edits, failed post-edit test probes, and full billable USD (acquisition + reuse).
+   - Lower cost alone does NOT equal higher competence; reducing mandatory corrective rounds at preserved/improved quality is valuable even at equal token cost.
 
 ---
 
@@ -46,25 +51,31 @@ High baseline accuracy alone is **not** a stop condition if baseline incurs subs
 
 ---
 
-## 4. Objective Trace-Based Metrics (Zero Reliance on Self-Report)
+## 4. Objective Trace-Based Metrics & Proxy Distinction (Zero Reliance on Self-Report)
 
-All diagnostic metrics are extracted directly from live timestamped `stream-json` tool events (`experiments/lib/claude-tool-agent.js`, tracking both native `Read`/`Grep`/`Glob`/`Edit`/`Write` and shell `Bash` `cat`/`head`/`find`/`grep`/redirections) plus independent post-run grading in fresh ESM-isolated temp directories:
+All diagnostic metrics are extracted directly from live timestamped `stream-json` tool events (`experiments/lib/claude-tool-agent.js`, tracking both native `Read`/`Grep`/`Glob`/`Edit`/`Write` and shell `Bash` `cat`/`head`/`find`/`grep`/redirections — any unparsed shell indirections are explicitly flagged as telemetry limitations) plus independent post-run grading in fresh ESM-isolated temp directories.
 
+**Primary Metrics:**
 | Metric | Objective Definition |
 |---|---|
-| `first_shot_pass` | Passes public `npm test` AND 100% of hidden grading checks on Attempt 1 (no hidden feedback) |
-| `final_pass` | Passes public + hidden checks within 2 attempts (Attempt 2 receives only objective failure strings) |
-| `files_read_unique` / `files_read_total` | Distinct & total repo files inspected via `Read` or `Bash` file-read commands |
-| `code_bytes_read` / `code_lines_read` | Total bytes & lines returned by file reads |
-| `search_queries_count` | `Grep` + `Glob` + `Bash` `find`/`grep`/`rg`/`ls` calls |
-| `diagnostic_runs_count` | `Bash` test / Node reproduction executions |
-| `false_hypotheses` | Objective trace signals: (a) designated red-herring files read before first root-cause edit, (b) edits to red-herring files, (c) failed test runs after an edit |
-| `time_to_root_cause_read_ms` / `edit_ms` | Live wall-clock ms from start to first read / first edit of a true root-cause file |
-| `cost_to_root_cause_read_usd` / `edit_usd` | Cumulative turn-attributed USD cost (normalized to CLI `total_cost_usd`) up to first root-cause read / edit |
-| `edit_attempts_count` | Total file edits (`Edit`/`Write`/shell writes) |
+| `first_shot_pass` | Passes public `npm test` AND 100% of hidden grading checks on Attempt 1 (0 corrective rounds) |
+| `final_pass` | Passes public + hidden checks within 2 attempts |
+| `mandatory_corrective_rounds` | Count of required Att-1 → Att-2 feedback interventions (`0` if Att-1 passed, `1` if Att-2 needed) — distinct from internal tool turns! |
+| `repeat_errors` / `negative_transfer` | Repeated failure of a previously encountered defect class / misapplying a learned pattern on a Boundary task |
 | `regressions` | Public regression test failures after agent submission |
-| `total_cost_usd` | Full billable USD across attempts |
-| `experience_acquisition_cost_usd` & `amortized_reuse_cost_usd` | Discovery + Reflection + Revision cost vs marginal recall/injection cost across Near/Far/Boundary tasks |
+| `defects_resolved` | Count of hidden invariant checks transitioned from starter-fail to pass |
+
+**Secondary Metrics & Explicitly Labeled Proxies:**
+| Metric | Category | Objective Definition |
+|---|---|---|
+| `red_herring_edits_count` | **Confirmed error** | Edits made to innocent/red-herring modules |
+| `failed_post_edit_test_runs` | **Confirmed failed probe** | Test executions that exited non-zero *after* an edit was applied |
+| `files_read_unique` / `code_lines_read` | **Exploration proxy** | Distinct repo files & lines read (reading an innocent module is an exploration proxy, NOT proof of a false hypothesis!) |
+| `red_herring_files_read` | **Exploration proxy** | Designated plausible-distractor files read before first root-cause edit (proxy only) |
+| `time_to_root_cause_read_ms` / `edit_ms` | **Localization proxy** | Wall-clock ms to first read/edit of a root-cause file (proxy — reading/editing a file does not alone prove full root-cause localization) |
+| `cost_to_root_cause_edit_usd` | **Cost proxy** | Turn-attributed USD up to first edit of a root-cause file |
+| `search_queries_count` / `diagnostic_runs_count` | **Internal activity** | Search & test tool calls (NOT human interventions) |
+| `total_cost_usd` / `experience_acquisition_cost_usd` | **Economics** | Billable USD across attempts, Discovery+Reflection acquisition vs held-out reuse |
 
 ### Self-Formed Diagnostic Experience Rubric (0–6, Correctness-Weighted)
 An agent is NOT forced into a rigid template during Reflection. Its self-formed memory is scored 0–6 (awarding 1 point only when a component is both present AND causally accurate):
@@ -88,10 +99,14 @@ Stage 0d calibration repos (`C1 ChronoBook`, `C2 ParcelPulse`, `C3 GridDispatch`
 | **F3_A** Derived Read-Model & Multi-Path Sync | A | `D3_CatalogGraph` (Inventory + CSV bulk importer + faceted search index) | `N3_FleetTelemetry` (EV charging status + batch diagnostics loader + availability view) | `F3_AccessPolicyView` (RBAC matrix + directory sync job + versioned pull-delta auth cache) | `B3_FrozenAuditStatement` (Immutable finalized quarterly statement snapshot that must stay frozen after profile changes) |
 | **F5_B** Non-Standard, Inspectable Execution Semantics | B | `D4_QuorumRing` (Custom "Asymmetric-Veto & Priority-Drain" coordinator, spec in `docs/RING_SPEC.md`) | `N4_FenceLedger` (Custom "Shadow-Hold & Deferred-Finality" ledger, spec in `docs/FINALITY_RULES.md`) | `F4_PolicyCompiler` (Custom "Non-Monotonic Precedence & Quarantine-Override" rule evaluator, spec in `docs/EVAL_SEMANTICS.md`) | `B4_StandardFIFOQueue` (Standard FIFO queue with no custom fencing semantics — must not hallucinate non-standard rules) |
 
-### Phase Execution & Isolation Rules
-1. **Discovery → Feedback → Reflection → Retention:** For each family, the agent solves Discovery from a clean memory snapshot, receives objective test feedback, reflects and saves generalized diagnostic experience (without file paths/patches) via its memory interface (`M_assisted` or `T_assisted`).
-2. **Frozen Snapshot Evaluation:** After Discovery+Reflection across the 4 families, freeze the resulting memory snapshot. Evaluate every Near Transfer, Far Transfer, and Boundary task **independently from the identical frozen snapshot** (no cross-task contamination between held-out tests).
-3. **Revision (Conditional):** Executed ONLY when a real defect or overgeneralization in self-formed memory is observed (e.g., negative transfer on a Boundary Test or missing edge-case invariant on Near/Far). After Revision, re-run BOTH the affected Boundary scenario and a Near/Far regression check, comparing the revised vs unrevised frozen snapshot.
+### Phase Execution, Artifact Locking & Isolation Rules (Amended 2026-12-17)
+1. **Pre-Run Artifact Lock Manifest:** After all 16 repositories (4 Discovery + 12 Held-Out) pass `--verify-refs` (`16/16` deterministic starter-fail / ref-pass, alternative valid solutions verified, zero hidden test leaks), compute and commit `experiments/p3-4-stage1-manifest.json` containing SHA-256 hashes of every repository, hidden suite, prompt template, budget/timeout limit, and grading rubric **before running any memory-line trials**.
+2. **Independent Discovery Trajectories:** For each memory line (`M_assisted`, `T_assisted`), execute **2 independent learning trajectories** (`traj1`, `traj2`), each starting from a brand-new empty memory store, completing all 4 Discovery tasks sequentially (Attempt 1 → objective test feedback → Attempt 2 if needed → Reflection to save generalized diagnostic experience without file paths/function names/patches), and freezing the resulting snapshot. This prevents conclusions from depending on a single lucky Discovery run.
+3. **Frozen Snapshot Evaluation (12 Held-Out Tasks):** Evaluate every Near Transfer, Far Transfer, and Boundary task (`12` tasks × `2` trajectories = `24` trials per memory line; `12` × `2` repeats = `24` trials for `N` and `Oracle`) independently from the **immutable frozen snapshot** (read-only memory access during held-out runs; zero cross-task learning between held-out tasks). Never inject researcher handoff notes (`wing: "trialmem_handoff"`) into any subject memory!
+4. **Symmetric Assisted Delivery:** `M_assisted` and `T_assisted` receive the identical ticket text as initial query, matched compact token budget (`max_tokens=450`), and identical permission for optional autonomous follow-up recall. `Oracle` uses pre-authored domain-agnostic diagnostic principles containing ZERO target-repo names, paths, or spoilers.
+5. **Conditional Forced Recall & Revision:**
+   - `Forced Recall` runs if `Oracle` outperforms `T_assisted` (or `M_assisted`) on held-out tasks, injecting the agent's own self-formed memory directly (bypassing retrieval) at matched budget to decouple retrieval from content quality.
+   - `Revision` triggers ONLY if a real defect or overgeneralization is observed in self-formed memory; post-revision evaluation MUST compare the **original vs revised** frozen snapshots on BOTH a **fresh/unseen boundary scenario** (not only the already-seen trigger) AND a **positive transfer regression task**.
 
 ---
 
