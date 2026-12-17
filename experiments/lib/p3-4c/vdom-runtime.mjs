@@ -1,6 +1,20 @@
 // Lightweight executable VDOM / HTML renderer & UI-Kit DOM inspector for P3.4c full-stack tests.
 // Zero external dependencies; supports real interactive click/submit handlers and DOM tree assertions.
 
+// Unforgeable brand symbol stamped ONLY by genuine UI-Kit / StylePack factory functions.
+// Prevents a page from spoofing `data-ui-component` strings on raw `h('button', ...)` calls.
+export const UI_KIT_BRAND = Symbol.for('trialmem.p34c.ui_kit_component');
+
+export function brandUiComponent(node, componentName, tokenName) {
+  if (!node || typeof node !== 'object') return node;
+  Object.defineProperty(node, UI_KIT_BRAND, {
+    value: { componentName, tokenName },
+    enumerable: false,
+    configurable: false,
+  });
+  return node;
+}
+
 export function h(tag, props = {}, ...children) {
   const flatChildren = [];
   const push = c => {
@@ -63,41 +77,56 @@ export async function triggerSubmit(formNode, formValues = {}) {
 }
 
 /**
- * Walks an actual rendered VDOM tree and verifies UI-Kit / StylePack compliance:
- * - No ad-hoc inline `style` attributes bypassing design tokens.
- * - Interactive/styled controls (`button`, `table`, `dialog`, `input`, `select`) must either carry
- *   `data-ui-component` or descend from an authorized UI-Kit wrapper (`data-ui-component` + `data-token`).
+ * Walks an actual rendered VDOM tree and verifies GENUINE UI-Kit / StylePack invocation:
+ * - Verifies the unforgeable runtime `UI_KIT_BRAND` Symbol (cannot be faked by writing raw
+ *   `data-ui-component` strings on `h('button', ...)`).
+ * - Rejects ad-hoc inline `style` attributes bypassing design tokens.
+ * - Requires interactive/styled controls (`button`, `table`, `dialog`, `input`, `select`) to come
+ *   from genuine branded UI-Kit components.
+ * Limitation (explicitly documented): VDOM tree inspection validates component factory invocation,
+ * token binding, ARIA roles, interactive handlers, and state hydration — it does NOT validate
+ * real browser CSS layout, overflow, z-index stacking, or browser focus traps.
  */
-export function auditRenderedUiKit(rootNode, { allowedComponents = null } = {}) {
+export function auditRenderedUiKit(rootNode, { allowedComponents = null, requireBrand = true } = {}) {
   const violations = [];
   const componentsUsed = new Set();
 
-  function walk(node, insideKitComponent) {
+  function walk(node, insideGenuineKit) {
     if (!node || typeof node === 'string') return;
     const comp = node.props?.['data-ui-component'] || null;
     const token = node.props?.['data-token'] || null;
+    const brand = node[UI_KIT_BRAND] || null;
     const hasInlineStyle = Boolean(node.props?.style);
 
+    let isGenuine = false;
     if (comp) {
-      componentsUsed.add(comp);
-      if (allowedComponents && !allowedComponents.has(comp)) {
-        violations.push(`Unregistered UI component "${comp}" on <${node.tag}>`);
+      if (requireBrand && !brand) {
+        violations.push(`Forged/unbranded data-ui-component="${comp}" on <${node.tag}> — must invoke real UI-Kit/StylePack component factory`);
+      } else {
+        isGenuine = true;
+        componentsUsed.add(comp);
+        if (allowedComponents && !allowedComponents.has(comp)) {
+          violations.push(`Unregistered UI component "${comp}" on <${node.tag}>`);
+        }
+        if (!token) {
+          violations.push(`UI component "${comp}" missing design token (data-token)`);
+        }
       }
-      if (!token) {
-        violations.push(`UI component "${comp}" missing design token (data-token)`);
-      }
+    } else if (brand) {
+      isGenuine = true;
+      componentsUsed.add(brand.componentName);
     }
 
-    if (hasInlineStyle && !comp && !insideKitComponent) {
+    if (hasInlineStyle && !isGenuine && !insideGenuineKit) {
       violations.push(`Raw inline style="${node.props.style}" on <${node.tag}> bypasses UI-Kit/StylePack`);
     }
 
     const requiresKit = ['button', 'table', 'dialog', 'input', 'select'].includes(node.tag);
-    if (requiresKit && !comp && !insideKitComponent) {
-      violations.push(`Raw <${node.tag}> rendered outside UI-Kit/StylePack components`);
+    if (requiresKit && !isGenuine && !insideGenuineKit) {
+      violations.push(`Raw <${node.tag}> rendered outside genuine UI-Kit/StylePack components`);
     }
 
-    const nextInside = Boolean(insideKitComponent || comp);
+    const nextInside = Boolean(insideGenuineKit || isGenuine);
     for (const ch of node.children || []) {
       if (ch && typeof ch === 'object') walk(ch, nextInside);
     }

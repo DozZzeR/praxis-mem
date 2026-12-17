@@ -92,6 +92,7 @@ export async function evaluateSubmission({
       checkResults.push({
         name: chk.name,
         category: chk.category,
+        error_class: chk.errorClass || chk.category,
         severity: chk.severity || 'blocking',
         passed,
         message: errMsg || null,
@@ -128,6 +129,9 @@ export async function evaluateSubmission({
   const failedCategories = REVIEW_CATEGORIES
     .map(c => c.id)
     .filter(id => (findingsByCat.get(id) || []).length > 0);
+  const failedErrorClasses = [...new Set(
+    checkResults.filter(c => !c.passed).map(c => c.error_class)
+  )];
 
   return {
     passed: allPassed,
@@ -135,6 +139,7 @@ export async function evaluateSubmission({
     passed_checks: checkResults.filter(c => c.passed).length,
     total_checks: checkResults.length,
     failed_categories: failedCategories,
+    failed_error_classes: failedErrorClasses,
     check_results: checkResults,
     changed_files: changedFiles,
     bundled_feedback: bundledFeedback,

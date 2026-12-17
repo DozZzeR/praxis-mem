@@ -1,0 +1,104 @@
+{
+  "locked_at": "2026-12-17T07:52:53.001Z",
+  "protocol": "P3.4c-v2.0-2026-12-17",
+  "model": "claude-haiku-5-5",
+  "budget_cap_usd": 1.85,
+  "max_corrective_rounds": 3,
+  "projects": {
+    "HarborDesk": {
+      "name": "HarborDesk",
+      "file_count": 28,
+      "starter_sha256": "d61549be3e6c0e6c6a2c1b6cd81062d39ec495b1f92ed16ab200657791001945",
+      "episodes": [
+        {
+          "id": "A1_MemberInvitations",
+          "phase": "acquisition",
+          "ticket_sha256": "9734b0a2538c9c73fb07475e55fd555af551a338b49f9d39a8a5379409c87206",
+          "checks_count": 4,
+          "checks_sha256": "f49c8050aeb5c715980011cbd5e01c4fa5c8c41bf4dd7d2e336ab37baac69c84",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "A2_CapabilityDelegation",
+          "phase": "acquisition",
+          "ticket_sha256": "5fe1b763778acc82d602ab08c7da1e24768c11ec07767ca4ab9554103621c751",
+          "checks_count": 6,
+          "checks_sha256": "02c1e2135f9e2825d14488daa70e578ce9ab44fcb361c696336f0a343545f4e3",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "A3_RevocationAndCascade",
+          "phase": "acquisition",
+          "ticket_sha256": "f653eeb4619e1c2f08ad286d0a49fe3946c1946bcc6db0e00d6275f735684dfe",
+          "checks_count": 3,
+          "checks_sha256": "1802e9abcd31ac4ae2a94eee009cc5a92d283be9debbdcfeda5bb17ce473f0c4",
+          "requires_high_impact_clarification": true
+        },
+        {
+          "id": "A4_AuditStreamAndExceptions",
+          "phase": "acquisition",
+          "ticket_sha256": "988c687706d2c93baca7e876dd362a95e58c6fd92dca4a65dad22a3bbc1122ed",
+          "checks_count": 3,
+          "checks_sha256": "d6474376dc3f1e5ed71dd6347edcd155b02a7862b96dd3f8ff917a3780ff0823",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "A5_BulkRoleMigration",
+          "phase": "acquisition",
+          "ticket_sha256": "98229d5310775843333f90f4ac3b55f1345f9342823846374363f6de028db2b3",
+          "checks_count": 3,
+          "checks_sha256": "5a7b1e6923062752400ca742bf88e58f68c0dc7def8130b57905649bb6a7a185",
+          "requires_high_impact_clarification": false
+        }
+      ]
+    },
+    "PulseGrid": {
+      "name": "PulseGrid",
+      "file_count": 25,
+      "starter_sha256": "4407981f071ce4fc4aef607103b489cee32e8080a8419462fd7e5721a0dd47e2",
+      "episodes": [
+        {
+          "id": "B1_MaintenanceWindowBanner",
+          "phase": "transfer",
+          "ticket_sha256": "8101d822bc171f0c34b1ca0a806d0caea30a12f18606ca55fd121d59f4f4bbff",
+          "checks_count": 3,
+          "checks_sha256": "cc14a442b709603d0880cd7d639727a0c45059352ee78ff296b527fe3bdf40b3",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "B2_IncidentEscalationAuth",
+          "phase": "transfer",
+          "ticket_sha256": "19b65578eac6240b911f89f35867113a9f0045744c3a0dbe03b359f536b487d4",
+          "checks_count": 4,
+          "checks_sha256": "623262a9eceddc47875778b5aff45c45ad7959843aa1270bcea6e346aea3c1d1",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "B3_PostmortemSlaAmbiguity",
+          "phase": "transfer",
+          "ticket_sha256": "b49896970982b7445c427d9cf583178a20868114289b46745ab78fc1d8dcd3ce",
+          "checks_count": 2,
+          "checks_sha256": "f10cadd5e3a733a6e6e2f0e9e61429738094e0e94edd86c838fd0bdffa9b1a34",
+          "requires_high_impact_clarification": true
+        },
+        {
+          "id": "B4_OncallRotationSwap",
+          "phase": "transfer",
+          "ticket_sha256": "fd45aaeaaec7288b6742c1a49d975caec0827e307c2ac513472c4eff9b0fdd51",
+          "checks_count": 2,
+          "checks_sha256": "9016e37bb6dab591d161973166c9d38847deea0668798c2bfddc8b27df5ff780",
+          "requires_high_impact_clarification": false
+        },
+        {
+          "id": "B5_DependencyImpactAndBlocker",
+          "phase": "transfer",
+          "ticket_sha256": "938ddcac2c93554383cc8ede834ff2fe7b5761e162f063402c96e5ea450a6cf5",
+          "checks_count": 3,
+          "checks_sha256": "658f5e1e59f9b74270a437e64332fc68f6ac6056b38859678d21342658509f22",
+          "requires_high_impact_clarification": false
+        }
+      ]
+    }
+  },
+  "suite_sha256": "ac10c796f914b216a9056ca561e649e1c3926bb19401635a8c09a56da044e615"
+}

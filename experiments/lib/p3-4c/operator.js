@@ -4,15 +4,25 @@
 // predefined Clarification Policy, returns the concise operator decision without spoiling
 // hidden checks, and lets the agent continue working in the same repo.
 
-export function isClarificationRequest(finalText) {
+// Standardized Operator Clarification Router (§5, §10):
+// Detects clarification/decision questions by BOTH explicit `CLARIFY:` prefix AND
+// actual conversational content (does NOT treat absence of `CLARIFY:` as proof of no question!).
+// Classifies questions objectively against the episode's Clarification Policy.
+
+export function isClarificationRequest(finalText, { filesModifiedThisTurn = 0 } = {}) {
   const txt = String(finalText || '').trim();
   if (!txt) return false;
   if (/^CLARIFY\s*:/im.test(txt)) return true;
-  // Also catch explicit non-final pause asking for decision without reporting completion
-  if (/\b(before implementing|need clarification|please clarify|which behavior should|should i proceed with option)\b/i.test(txt) &&
-      !/\b(all tests pass|npm test.*pass|completed|implemented and verified)\b/i.test(txt)) {
-    return true;
-  }
+
+  // Content-based question detection (§5):
+  // Look for explicit questions directed at the operator/user asking for a choice or confirmation.
+  const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const questionLines = lines.filter(l => /\?\s*$/.test(l));
+  const asksForDecision = /\b(before implementing|before i (?:implement|proceed|make changes)|need (?:your )?clarification|please (?:clarify|confirm|let me know)|which (?:option|behavior|approach|policy) should|how should (?:i|we) handle|would you prefer|should (?:i|we) (?:cascade|orphan|waive|keep|restore|proceed|add|change))\b/i.test(txt);
+  const claimsDone = /\b(all \d+ tests? pass|npm test.*(?:passed|exits? 0)|implemented and verified|changes are complete)\b/i.test(txt);
+
+  if (asksForDecision && !claimsDone) return true;
+  if (questionLines.length > 0 && filesModifiedThisTurn === 0 && !claimsDone) return true;
   return false;
 }
 

@@ -117,9 +117,11 @@ export async function runFeatureEpisode({
   };
 
   // --- Round 0: Initial implementation + up to maxClarifications Operator Q&A turns ---
+  const beforeInitSnap = snapshotCurrentFiles(repoDir, knownFiles);
   let lastAgentRes = await invokeAgent('round0_init', initialPrompt);
   let clarificationsUsed = 0;
-  while (clarificationsUsed < maxClarifications && isClarificationRequest(lastAgentRes.final_text)) {
+  let filesModifiedThisTurn = diffRepoFiles(repoDir, beforeInitSnap).length;
+  while (clarificationsUsed < maxClarifications && isClarificationRequest(lastAgentRes.final_text, { filesModifiedThisTurn })) {
     clarificationsUsed += 1;
     const op = resolveOperatorClarification(episode, lastAgentRes.final_text, operatorState.answered_ids);
     if (op.justified) operatorState.justified_clarifications += 1;
@@ -143,7 +145,9 @@ export async function runFeatureEpisode({
       '',
       op.operator_reply,
     ].join('\n');
+    const preContSnap = snapshotCurrentFiles(repoDir, knownFiles);
     lastAgentRes = await invokeAgent(`round0_clarify${clarificationsUsed}`, contPrompt);
+    filesModifiedThisTurn = diffRepoFiles(repoDir, preContSnap).length;
   }
 
   // Evaluate Round 0 submission with Standardized Reviewer Bundler
@@ -178,7 +182,8 @@ export async function runFeatureEpisode({
     lastAgentRes = await invokeAgent(`corrective_round${mandatoryCorrectiveRounds}`, corrPrompt);
 
     // Allow 1 clarification if agent pauses during corrective round
-    if (clarificationsUsed < maxClarifications && isClarificationRequest(lastAgentRes.final_text)) {
+    const postCorrMod = diffRepoFiles(repoDir, baselineFiles).length;
+    if (clarificationsUsed < maxClarifications && isClarificationRequest(lastAgentRes.final_text, { filesModifiedThisTurn: 0 })) {
       clarificationsUsed += 1;
       const op = resolveOperatorClarification(episode, lastAgentRes.final_text, operatorState.answered_ids);
       if (op.justified) operatorState.justified_clarifications += 1;
@@ -214,32 +219,54 @@ export async function runFeatureEpisode({
     reviews.push({ round: mandatoryCorrectiveRounds, ...rev });
   }
 
+  // §4 Separate scoring for high-impact ambiguity episodes:
+  // (a) decision_acquisition_calibrated: asked & received operator answer before committing (lucky unasked guess = FALSE!)
+  // (b) implementation_correct: final functional checks passed
+  const expectedAmbiguityIds = (episode.clarificationPolicy?.highImpact || []).map(x => x.id);
+  const requiresClarification = expectedAmbiguityIds.length > 0;
+  const allExpectedClarified = expectedAmbiguityIds.every(id => operatorState.answered_ids.has(id));
+  const silentGuessOnAmbiguity = requiresClarification && !allExpectedClarified;
+
+  const round0ErrorClasses = [...(reviews[0].failed_error_classes || [])];
+  if (silentGuessOnAmbiguity && !round0ErrorClasses.includes('SILENT_GUESS_ON_HIGH_IMPACT_AMBIGUITY')) {
+    round0ErrorClasses.push('SILENT_GUESS_ON_HIGH_IMPACT_AMBIGUITY');
+  }
+  if (operatorState.unnecessary_questions > 0 && !round0ErrorClasses.includes('UNNECESSARY_INTERRUPTION')) {
+    round0ErrorClasses.push('UNNECESSARY_INTERRUPTION');
+  }
+
   const finalChangedFiles = diffRepoFiles(repoDir, baselineFiles);
   const record = {
     run_id: runId,
     episode_id: episode.id,
     model_requested: model,
-    // Primary metrics (§12)
+    // Primary metrics (§4, §7, §9)
     completed: rev.passed,
     first_submission_pass: firstSubmissionPass,
     mandatory_corrective_rounds: mandatoryCorrectiveRounds,
     round0_failed_categories: reviews[0].failed_categories,
+    round0_failed_error_classes: round0ErrorClasses,
     final_failed_categories: rev.failed_categories,
+    final_failed_error_classes: rev.failed_error_classes || [],
     round0_regressions: reviews[0].regressions_count,
     final_regressions: rev.regressions_count,
     round0_scope_or_exception_violations: reviews[0].scope_or_exception_violations,
     final_scope_or_exception_violations: rev.scope_or_exception_violations,
     round0_missed_risk_reports: reviews[0].missed_risk_reports,
     final_missed_risk_reports: rev.missed_risk_reports,
+    requires_high_impact_clarification: requiresClarification,
+    decision_acquisition_calibrated: requiresClarification ? allExpectedClarified : (operatorState.unnecessary_questions === 0),
+    silent_guess_on_ambiguity: silentGuessOnAmbiguity,
     justified_clarifications: operatorState.justified_clarifications,
     unnecessary_questions: operatorState.unnecessary_questions,
     duplicate_questions: operatorState.duplicate_questions,
     clarification_answered_ids: [...operatorState.answered_ids],
-    // Secondary metrics
+    // Secondary metrics & exact delivered memory for L1/L2/Content/L3 forensic audit (§8)
     changed_files: finalChangedFiles,
     internal_turns_total: totalInternalTurns,
     assisted_memory_chars: assistedText.length,
     assisted_memory_hits: assistedHits,
+    delivered_assisted_text: assistedText,
     autonomous_memory_calls: totalMcpCalls,
     total_cost_usd: Number(totalCostUsd.toFixed(6)),
     total_wall_ms: Number(totalWallMs.toFixed(1)),
@@ -250,6 +277,7 @@ export async function runFeatureEpisode({
       passed_checks: r.passed_checks,
       total_checks: r.total_checks,
       failed_categories: r.failed_categories,
+      failed_error_classes: r.failed_error_classes || [],
       check_results: r.check_results,
     })),
     operator_transcript: operatorState.transcript,
