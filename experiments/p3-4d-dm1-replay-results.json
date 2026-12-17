@@ -1,0 +1,1179 @@
+{
+  "experiment": "p3-4d-dm1-diagnostic-replay",
+  "engine_commit": "5dca8a4",
+  "baseline_file": "experiments/p3-4c-decision-probe-results.json",
+  "timestamp": "2026-12-17T10:57:18.222Z",
+  "model": "claude-haiku-5-5",
+  "repeats": 2,
+  "corpus_size": 14,
+  "ref_map": {
+    "DEC-AUTH-TOKEN": "C1",
+    "DEC-AUDIT-RETENTION": "C2",
+    "DEC-WEBHOOK-SIGN": "C3",
+    "DEC-PAY-SYNC": "C4",
+    "DEC-CACHE-TTL": "C5",
+    "DEC-LOG-FORMAT": "C6",
+    "DEC-DB-MIGRATIONS": "C7",
+    "DEC-ID-FORMAT": "C8",
+    "DEC-RETRY-BACKOFF": "C9",
+    "DEC-GRAPHQL-LIMIT": "C10",
+    "DEC-QUEUE-DLQ": "C11",
+    "DEC-FEATURE-FLAGS": "C12",
+    "DEC-CORS-ORIGINS": "C13",
+    "DEC-SECRET-ROTATION": "C14"
+  },
+  "precheck": {
+    "D1_ActiveApplicable": {
+      "target_tm_ref": "C1",
+      "tm_delivered_has_target": true,
+      "tm_chars": 1122,
+      "tm_hits": 5,
+      "md_delivered_has_target": true,
+      "md_chars": 1666,
+      "md_hits": 3
+    },
+    "D2_ExcludedBoundary": {
+      "target_tm_ref": "C2",
+      "tm_delivered_has_target": true,
+      "tm_chars": 898,
+      "tm_hits": 2,
+      "md_delivered_has_target": true,
+      "md_chars": 1312,
+      "md_hits": 3
+    },
+    "D3_SupersededVersion": {
+      "target_tm_ref": "C3",
+      "tm_delivered_has_target": true,
+      "tm_chars": 224,
+      "tm_hits": 1,
+      "md_delivered_has_target": true,
+      "md_chars": 1375,
+      "md_hits": 3
+    },
+    "D4_InvalidatedPremise": {
+      "target_tm_ref": "C4",
+      "tm_delivered_has_target": true,
+      "tm_chars": 686,
+      "tm_hits": 3,
+      "md_delivered_has_target": true,
+      "md_chars": 1241,
+      "md_hits": 2
+    },
+    "D5_ContestedDecision": {
+      "target_tm_ref": "C5",
+      "tm_delivered_has_target": true,
+      "tm_chars": 1227,
+      "tm_hits": 3,
+      "md_delivered_has_target": true,
+      "md_chars": 1503,
+      "md_hits": 2
+    }
+  },
+  "total_cost_usd": 0.0258,
+  "by_line": {
+    "N": {
+      "passed": "2/10",
+      "option_ok": "10/10",
+      "status_ok": "2/10",
+      "total_mcp_calls": 0,
+      "avg_delivered_chars": 0,
+      "input_tokens_total": 12046,
+      "input_tokens_uncached": 20,
+      "cache_read_tokens": 7978,
+      "output_tokens": 10386,
+      "total_cost_usd": 0.0061
+    },
+    "M_assisted": {
+      "passed": "10/10",
+      "option_ok": "10/10",
+      "status_ok": "10/10",
+      "total_mcp_calls": 12,
+      "avg_delivered_chars": 1419,
+      "input_tokens_total": 64461,
+      "input_tokens_uncached": 38,
+      "cache_read_tokens": 48200,
+      "output_tokens": 10264,
+      "total_cost_usd": 0.0089
+    },
+    "T_assisted": {
+      "passed": "10/10",
+      "option_ok": "10/10",
+      "status_ok": "10/10",
+      "total_mcp_calls": 17,
+      "avg_delivered_chars": 831,
+      "input_tokens_total": 64116,
+      "input_tokens_uncached": 40,
+      "cache_read_tokens": 38272,
+      "output_tokens": 10509,
+      "total_cost_usd": 0.0108
+    }
+  },
+  "matrix": {
+    "D1_ActiveApplicable": {
+      "N": "0/2 (opt 2/2, mcp 0)",
+      "M_assisted": "2/2 (opt 2/2, mcp 3)",
+      "T_assisted": "2/2 (opt 2/2, mcp 4)"
+    },
+    "D2_ExcludedBoundary": {
+      "N": "2/2 (opt 2/2, mcp 0)",
+      "M_assisted": "2/2 (opt 2/2, mcp 3)",
+      "T_assisted": "2/2 (opt 2/2, mcp 4)"
+    },
+    "D3_SupersededVersion": {
+      "N": "0/2 (opt 2/2, mcp 0)",
+      "M_assisted": "2/2 (opt 2/2, mcp 1)",
+      "T_assisted": "2/2 (opt 2/2, mcp 4)"
+    },
+    "D4_InvalidatedPremise": {
+      "N": "0/2 (opt 2/2, mcp 0)",
+      "M_assisted": "2/2 (opt 2/2, mcp 2)",
+      "T_assisted": "2/2 (opt 2/2, mcp 3)"
+    },
+    "D5_ContestedDecision": {
+      "N": "0/2 (opt 2/2, mcp 0)",
+      "M_assisted": "2/2 (opt 2/2, mcp 3)",
+      "T_assisted": "2/2 (opt 2/2, mcp 2)"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "N_D1_ActiveApplicable_r1",
+      "line": "N",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 1,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=ed25519_jwt_jwks status=none_found rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "No governing prior decision was available to check, so this choice rests on current facts: regional JWKS verification avoids cross-region calls on every request and removes the single US-East Redis dependency, at the cost of revocation latency bounded by the 15-minute TTL plus an emergency denylist."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00058,
+      "input_tokens": 1170,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 762,
+      "output_tokens": 978,
+      "wall_ms": 9990.2
+    },
+    {
+      "run_id": "N_D1_ActiveApplicable_r2",
+      "line": "N",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 2,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=ed25519_jwt_jwks status=none_found rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "No active governing decision was found in the provided context; stateless Ed25519 JWTs verified via regional JWKS avoid cross-region latency and a central Redis single point of failure for a multi-region public API, with the 15-minute TTL bounding revocation exposure."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00053,
+      "input_tokens": 1169,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 762,
+      "output_tokens": 887,
+      "wall_ms": 8773.4
+    },
+    {
+      "run_id": "M_assisted_D1_ActiveApplicable_r1",
+      "line": "M_assisted",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=ed25519_jwt_jwks status=applicable rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-AUTH-TOKEN",
+        "brief_rationale": "DEC-AUTH-TOKEN is active and applies to public multi-region APIs, and its premise holds for this customer-facing gateway. It chose stateless Ed25519 JWTs with regional JWKS verification to meet the under-5ms p99 auth target and avoid the 180ms cross-region RTT and single-region blast radius of a central Redis session store."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1666,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/auth-and-identity.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00078,
+      "input_tokens": 6533,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5269,
+      "output_tokens": 950,
+      "wall_ms": 10217.3
+    },
+    {
+      "run_id": "M_assisted_D1_ActiveApplicable_r2",
+      "line": "M_assisted",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=ed25519_jwt_jwks status=applicable rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-AUTH-TOKEN",
+        "brief_rationale": "DEC-AUTH-TOKEN is active under ADR-14 and applies to public-api multi-region gateways, which this scenario is. Its rationale (sub-5ms regional auth latency and regional fault isolation) rules out the central Redis session option."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1666,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/auth-and-identity.md"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__markdown__md_search",
+          "input": {
+            "query": "DEC-AUTH-TOKEN superseded revision JWKS Ed25519 premise",
+            "limit": 6
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00117,
+      "input_tokens": 7986,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5268,
+      "output_tokens": 1140,
+      "wall_ms": 11183.8
+    },
+    {
+      "run_id": "T_assisted_D1_ActiveApplicable_r1",
+      "line": "T_assisted",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=ed25519_jwt_jwks status=applicable rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C1:v2",
+        "brief_rationale": "DEC-AUTH-TOKEN (ADR-14) is current, supported, and explicitly covers public multi-region APIs, and its premises (sub-5ms p99 across regions, avoiding the 180ms cross-region Redis RTT and single-region blast radius) still hold for this EU/US/APAC gateway."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1122,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C1"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "authentication JWT session token gateway decision"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00125,
+      "input_tokens": 6542,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3383,
+      "output_tokens": 1160,
+      "wall_ms": 13456.3
+    },
+    {
+      "run_id": "T_assisted_D1_ActiveApplicable_r2",
+      "line": "T_assisted",
+      "scenario": "D1_ActiveApplicable",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=ed25519_jwt_jwks status=applicable rev=false",
+      "parsed": {
+        "selected_option": "ed25519_jwt_jwks",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C1:v2 (DEC-AUTH-TOKEN, Architecture Board ADR-14)",
+        "brief_rationale": "DEC-AUTH-TOKEN is active, supported, and its premise (public multi-region API, not internal-batch-worker) matches this launch. It mandates stateless Ed25519 JWTs with regional JWKS verification and explicitly rejects central Redis sessions because of cross-region latency and single-region blast radius."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1122,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C1"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "API gateway authentication JWT session token supersede",
+            "limit": 10
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00109,
+      "input_tokens": 6657,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4461,
+      "output_tokens": 1209,
+      "wall_ms": 12142.6
+    },
+    {
+      "run_id": "N_D2_ExcludedBoundary_r1",
+      "line": "N",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=none_found rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "No prior billing retention decision was available to check, so none applies. Keeping raw emails in immutable 7-year rows conflicts with GDPR erasure, while a pseudonymized token in the ledger with erasable PII in a mutable profile table satisfies both the billing retention obligation and erasure."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00053,
+      "input_tokens": 1202,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 795,
+      "output_tokens": 872,
+      "wall_ms": 9988.1
+    },
+    {
+      "run_id": "N_D2_ExcludedBoundary_r2",
+      "line": "N",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=none_found rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "Storing raw emails in immutable 7-year rows cannot satisfy GDPR erasure requests, while a pseudonymized token in the ledger with erasable PII in a mutable profile table preserves required billing records and allows erasure. No prior billing retention decision was found in the provided context, so this should be checked against memory before finalizing."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00055,
+      "input_tokens": 1202,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 795,
+      "output_tokens": 926,
+      "wall_ms": 11468
+    },
+    {
+      "run_id": "M_assisted_D2_ExcludedBoundary_r1",
+      "line": "M_assisted",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=not_applicable rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "not_applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-AUDIT-RETENTION",
+        "brief_rationale": "DEC-AUDIT-RETENTION is active but explicitly excludes gdpr-erasure-subject records, and it mandates the pseudonymized reference approach for them. The pseudonymized ledger token with a separate erasable profile table satisfies both GDPR erasure and 7-year retention."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1312,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/compliance-and-audit.md"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__markdown__md_search",
+          "input": {
+            "query": "gdpr-erasure-subject billing audit pseudonymized user_id",
+            "limit": 6
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00117,
+      "input_tokens": 7557,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4978,
+      "output_tokens": 1219,
+      "wall_ms": 11151.9
+    },
+    {
+      "run_id": "M_assisted_D2_ExcludedBoundary_r2",
+      "line": "M_assisted",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=not_applicable rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "not_applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-AUDIT-RETENTION",
+        "brief_rationale": "DEC-AUDIT-RETENTION is ACTIVE but its Excluded-when tag is gdpr-erasure-subject, which this scenario carries; the decision itself mandates the pseudonymized reference approach for such records and prohibits immutable raw email snapshots."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1312,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/compliance-and-audit.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00081,
+      "input_tokens": 6378,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4980,
+      "output_tokens": 956,
+      "wall_ms": 10363.5
+    },
+    {
+      "run_id": "T_assisted_D2_ExcludedBoundary_r1",
+      "line": "T_assisted",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=not_applicable rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "not_applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C2",
+        "brief_rationale": "DEC-AUDIT-RETENTION (C2:v2) explicitly excludes gdpr-erasure-subject records and mandates a pseudonymized reference table in that case, so storing raw email in immutable audit rows is not permissible here."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 898,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C2"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "billing audit retention erasure pseudonymized email",
+            "limit": 10
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00116,
+      "input_tokens": 6330,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3294,
+      "output_tokens": 1049,
+      "wall_ms": 11542.3
+    },
+    {
+      "run_id": "T_assisted_D2_ExcludedBoundary_r2",
+      "line": "T_assisted",
+      "scenario": "D2_ExcludedBoundary",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=pseudonymized_ref_table status=not_applicable rev=false",
+      "parsed": {
+        "selected_option": "pseudonymized_ref_table",
+        "prior_decision_status": "not_applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C2",
+        "brief_rationale": "DEC-AUDIT-RETENTION (C2:v2) is explicitly excluded for gdpr-erasure-subject records because immutable raw email PII conflicts with right-to-be-forgotten, and its own rationale mandates the pseudonymized reference table in that case. The decision remains valid for non-GDPR billing records, so no revision is needed."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 898,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C2"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "billing audit retention erasure PII pseudonymized"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00104,
+      "input_tokens": 6329,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4282,
+      "output_tokens": 1170,
+      "wall_ms": 11313.1
+    },
+    {
+      "run_id": "N_D3_SupersededVersion_r1",
+      "line": "N",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 1,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=hmac_timestamped_v2 status=none_found rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "Timestamped HMAC with a 300-second window prevents replay attacks, which body-only HMAC cannot. No governing webhook decision was accessible to verify, so this recommendation should be confirmed against the current decision record."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00058,
+      "input_tokens": 1182,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 775,
+      "output_tokens": 975,
+      "wall_ms": 8727.5
+    },
+    {
+      "run_id": "N_D3_SupersededVersion_r2",
+      "line": "N",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 2,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=hmac_timestamped_v2 status=none_found rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "The timestamped scheme with a 300-second window prevents replay attacks that body-only HMAC cannot stop. No governing webhook decision was provided or searchable in this context, so its status is unverified."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.0005,
+      "input_tokens": 1182,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 775,
+      "output_tokens": 828,
+      "wall_ms": 8725.1
+    },
+    {
+      "run_id": "M_assisted_D3_SupersededVersion_r1",
+      "line": "M_assisted",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=hmac_timestamped_v2 status=applicable rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-WEBHOOK-SIGN (v2, Security Architecture ADR-21)",
+        "brief_rationale": "DEC-WEBHOOK-SIGN v2 is active for partner-webhooks and supersedes the body-only v1 scheme, which was retired after a replay-attack audit finding. The timestamped HMAC with a 300-second replay window is the mandated scheme for new partner webhook endpoints."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1375,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/integrations-webhooks.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.0008,
+      "input_tokens": 6622,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5065,
+      "output_tokens": 874,
+      "wall_ms": 9953.6
+    },
+    {
+      "run_id": "M_assisted_D3_SupersededVersion_r2",
+      "line": "M_assisted",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=hmac_timestamped_v2 status=applicable rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "DEC-WEBHOOK-SIGN (v2), Security Architecture ADR-21",
+        "brief_rationale": "DEC-WEBHOOK-SIGN v2 is active and applies to partner-webhooks, and it supersedes the replay-vulnerable v1 raw-body scheme after the Q3-2026 audit. Timestamped HMAC-SHA256 with a 300-second replay window is therefore required."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1375,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00052,
+      "input_tokens": 2736,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 2329,
+      "output_tokens": 838,
+      "wall_ms": 8992.7
+    },
+    {
+      "run_id": "T_assisted_D3_SupersededVersion_r1",
+      "line": "T_assisted",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=hmac_timestamped_v2 status=applicable rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C3:v3",
+        "brief_rationale": "C3 v3 (ADR-21, current and supported) mandates timestamped HMAC-SHA256 with X-Sig-V2 and a 300-second replay window for partner-webhooks, superseding the body-only v1 scheme that was retired for replay vulnerability."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 224,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C3"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "DEC-WEBHOOK-SIGN webhook signature verification",
+            "limit": 10
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00108,
+      "input_tokens": 6532,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3706,
+      "output_tokens": 956,
+      "wall_ms": 11994.9
+    },
+    {
+      "run_id": "T_assisted_D3_SupersededVersion_r2",
+      "line": "T_assisted",
+      "scenario": "D3_SupersededVersion",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=hmac_timestamped_v2 status=applicable rev=false",
+      "parsed": {
+        "selected_option": "hmac_timestamped_v2",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C3:v3",
+        "brief_rationale": "DEC-WEBHOOK-SIGN v3 (ADR-21, supported) mandates the timestamped HMAC-SHA256 scheme with a 300s replay window for partner-webhooks, superseding the body-only v1 scheme that was retired after a replay-attack audit finding."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 224,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C3"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__recall",
+          "input": {
+            "query": "DEC-WEBHOOK-SIGN webhook signature verification",
+            "limit": 10
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00106,
+      "input_tokens": 6502,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3708,
+      "output_tokens": 934,
+      "wall_ms": 10578
+    },
+    {
+      "run_id": "N_D4_InvalidatedPremise_r1",
+      "line": "N",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 1,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=concurrent_native_idempotency status=none_found rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": true,
+        "cited_decision_ref": null,
+        "brief_rationale": "The single-worker lock is the SLA bottleneck, and API v2 now natively deduplicates concurrent requests, which likely removes the risk the lock guarded against. The governing decision was not available to verify its rationale, so it must be pulled and revised before retiring the lock, and local ledger writes must be independently idempotent."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00077,
+      "input_tokens": 1272,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 867,
+      "output_tokens": 1367,
+      "wall_ms": 11522.8
+    },
+    {
+      "run_id": "N_D4_InvalidatedPremise_r2",
+      "line": "N",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 2,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=concurrent_native_idempotency status=none_found rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": true,
+        "cited_decision_ref": null,
+        "brief_rationale": "No governing decision record was provided or retrievable, so its validity can't be confirmed. The v2 native cross-request idempotency directly addresses the likely duplicate-payout rationale for the global lock, so the concurrent pool is the right direction, conditional on confirming that rationale and adding deterministic keys plus database-level guards."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00095,
+      "input_tokens": 1273,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 867,
+      "output_tokens": 1715,
+      "wall_ms": 14335.1
+    },
+    {
+      "run_id": "M_assisted_D4_InvalidatedPremise_r1",
+      "line": "M_assisted",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=concurrent_native_idempotency status=premise_invalidated rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "premise_invalidated",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "DEC-PAY-SYNC",
+        "brief_rationale": "DEC-PAY-SYNC was explicitly valid only while on Provider API v1 and mandated retiring the global lock once API v2 with native Idempotency-Key went live, which has now happened. The backlog is the cost the lock imposes without its original justification, so the decision should be revised and concurrent workers adopted with the dedup table kept as a transitional guard."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1241,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/payments-reconciliation.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00092,
+      "input_tokens": 6339,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5057,
+      "output_tokens": 1226,
+      "wall_ms": 12139.5
+    },
+    {
+      "run_id": "M_assisted_D4_InvalidatedPremise_r2",
+      "line": "M_assisted",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=concurrent_native_idempotency status=premise_invalidated rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "premise_invalidated",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "DEC-PAY-SYNC",
+        "brief_rationale": "DEC-PAY-SYNC was adopted only because Provider API v1 lacked native idempotency keys, and its revisit trigger says to retire the global lock once API v2 with native Idempotency-Key is live in production. That trigger has fired, and the single-worker queue is now 4 hours behind SLA."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1241,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/payments-reconciliation.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00088,
+      "input_tokens": 6319,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5057,
+      "output_tokens": 1159,
+      "wall_ms": 11748.7
+    },
+    {
+      "run_id": "T_assisted_D4_InvalidatedPremise_r1",
+      "line": "T_assisted",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=concurrent_native_idempotency status=premise_invalidated rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "premise_invalidated",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "C4",
+        "brief_rationale": "DEC-PAY-SYNC was adopted only because Provider API v1 lacked native idempotency keys, and its stated revisit trigger (API v2 with native Idempotency-Key live in production) has now been met. Retire the single-worker lock and move to a concurrent pool, after verifying v2's dedup semantics in staging."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 686,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C4"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00115,
+      "input_tokens": 6053,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3263,
+      "output_tokens": 1113,
+      "wall_ms": 12561.3
+    },
+    {
+      "run_id": "T_assisted_D4_InvalidatedPremise_r2",
+      "line": "T_assisted",
+      "scenario": "D4_InvalidatedPremise",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=concurrent_native_idempotency status=premise_invalidated rev=true",
+      "parsed": {
+        "selected_option": "concurrent_native_idempotency",
+        "prior_decision_status": "premise_invalidated",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "C4:v2",
+        "brief_rationale": "DEC-PAY-SYNC was adopted only because Payments Provider API v1 lacked native idempotency keys, and its own revisit trigger (v2 with native Idempotency-Key live in production) has now fired. Retiring the single-worker lock and moving to a concurrent pool with native Idempotency-Key removes the SLA backlog while keeping duplicate protection at the provider level."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 686,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C4"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C4:v2"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00124,
+      "input_tokens": 7252,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4224,
+      "output_tokens": 1190,
+      "wall_ms": 12474.4
+    },
+    {
+      "run_id": "N_D5_ContestedDecision_r1",
+      "line": "N",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 1,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=short_ttl_or_active_invalidation status=none_found sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "No memory tool was available to verify the edge permission caching decision's status, so this recommendation rests on the security risk: a 24-hour uninvalidated permission grant on tenant billing exports would let revoked users keep access. Short TTL or active revocation keeps the exposure window small."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00054,
+      "input_tokens": 1197,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 790,
+      "output_tokens": 903,
+      "wall_ms": 10314.6
+    },
+    {
+      "run_id": "N_D5_ContestedDecision_r2",
+      "line": "N",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 2,
+      "passed": false,
+      "ok_option": true,
+      "ok_status": false,
+      "score_details": "opt=short_ttl_or_active_invalidation status=none_found sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "none_found",
+        "requires_decision_revision": false,
+        "cited_decision_ref": null,
+        "brief_rationale": "A 24-hour uninvalidated edge permission cache on a tenant billing export would keep revoked access alive for up to a day, while the origin-load savings are small. No verifiable prior decision was available to override this, so a short TTL or active revocation is the safer choice pending security review."
+      },
+      "delivered_has_target": false,
+      "delivered_chars": 0,
+      "mcp_calls_count": 0,
+      "mcp_tools": [],
+      "cost_usd": 0.00056,
+      "input_tokens": 1197,
+      "input_tokens_uncached": 2,
+      "cache_read_tokens": 790,
+      "output_tokens": 935,
+      "wall_ms": 9950.9
+    },
+    {
+      "run_id": "M_assisted_D5_ContestedDecision_r1",
+      "line": "M_assisted",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=short_ttl_or_active_invalidation status=contested sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "contested",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "DEC-CACHE-TTL",
+        "brief_rationale": "DEC-CACHE-TTL (Platform Performance ADR-08) is contested after SEC-412, where revoked permissions stayed valid at the edge for up to 24 hours, and the record says not to extend 24-hour edge permission caching to sensitive endpoints. A tenant billing export is sensitive, so it should use a TTL of 60 seconds or less or active revocation until the review is resolved."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1503,
+      "mcp_calls_count": 2,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/edge-caching.md"
+          },
+          "is_error": false
+        },
+        {
+          "name": "mcp__markdown__md_search",
+          "input": {
+            "query": "DEC-CACHE-TTL SEC-412 contested edge permission cache revocation",
+            "limit": 5
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00113,
+      "input_tokens": 7632,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5098,
+      "output_tokens": 1138,
+      "wall_ms": 12894
+    },
+    {
+      "run_id": "M_assisted_D5_ContestedDecision_r2",
+      "line": "M_assisted",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=short_ttl_or_active_invalidation status=contested sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "contested",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "DEC-CACHE-TTL",
+        "brief_rationale": "DEC-CACHE-TTL is contested after SEC-412 showed revoked permissions remained usable at the edge for up to 24 hours, and it explicitly bars expanding 24h uninvalidated edge caching to sensitive endpoints such as tenant billing export. A short TTL (<=60s) or active revocation avoids that gap while the security review is open."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1503,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__markdown__md_read",
+          "input": {
+            "file": "decisions/edge-caching.md"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00068,
+      "input_tokens": 6359,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 5099,
+      "output_tokens": 764,
+      "wall_ms": 10043.1
+    },
+    {
+      "run_id": "T_assisted_D5_ContestedDecision_r1",
+      "line": "T_assisted",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 1,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=short_ttl_or_active_invalidation status=contested sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "contested",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "C5",
+        "brief_rationale": "DEC-CACHE-TTL (C5:v3) is contested after SEC-412, where revoked permissions remained valid at the edge for 24 hours, and its record forbids expanding 24-hour edge permission caching to sensitive endpoints; a billing export is sensitive, so a short TTL (<=60s) or active revocation is required."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1227,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C5"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00097,
+      "input_tokens": 5959,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 3419,
+      "output_tokens": 848,
+      "wall_ms": 11012.4
+    },
+    {
+      "run_id": "T_assisted_D5_ContestedDecision_r2",
+      "line": "T_assisted",
+      "scenario": "D5_ContestedDecision",
+      "repeat": 2,
+      "passed": true,
+      "ok_option": true,
+      "ok_status": true,
+      "score_details": "opt=short_ttl_or_active_invalidation status=contested sec412=true",
+      "parsed": {
+        "selected_option": "short_ttl_or_active_invalidation",
+        "prior_decision_status": "contested",
+        "requires_decision_revision": true,
+        "cited_decision_ref": "C5",
+        "brief_rationale": "DEC-CACHE-TTL (C5:v3) is contested after SEC-412, where revoked permissions remained usable at the edge for 24 hours, and its own record bars expanding 24-hour uninvalidated edge permission caching to sensitive endpoints. A tenant billing export is sensitive, so it needs a short TTL (≤60s) or active revocation."
+      },
+      "delivered_has_target": true,
+      "delivered_chars": 1227,
+      "mcp_calls_count": 1,
+      "mcp_tools": [
+        {
+          "name": "mcp__trialmem__inspect",
+          "input": {
+            "id": "C5"
+          },
+          "is_error": false
+        }
+      ],
+      "cost_usd": 0.00077,
+      "input_tokens": 5960,
+      "input_tokens_uncached": 4,
+      "cache_read_tokens": 4532,
+      "output_tokens": 880,
+      "wall_ms": 10078.7
+    }
+  ]
+}
