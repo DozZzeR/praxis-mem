@@ -105,8 +105,30 @@ Criteria are **locked prior to Stage 0** and will **NOT** be altered after obser
 
 ---
 
-## 6. Approved Budget & Execution Boundary
+## 6. Final Stage 1 Selective-Reflection Requirements & Budget Proposal (Post-Stage 0)
 
-- **Stage 0 (APPROVED NOW):** `N`-only calibration pilot + deterministic alternative-architecture audit on `claude-haiku-5-5`, **hard budget cap `$0.60` USD** (runner aborts before exceeding `$0.60`).
-- **Stage 1 (NOT APPROVED YET):** Final configuration and budget (`~$1.50–$2.00` target) to be presented for owner approval AFTER Stage 0 report.
+### 6.1 Mandatory Stage 1 Reflection & Instrumentation Rules (Equal for `M` and `T`)
+1. **Selective reflection (no mandatory write):** Reflection runs selectively on expectation-outcome discrepancies, mandatory corrective rounds, multi-attempt recoveries, or architectural trade-off surprises; **"no write"** is a first-class valid outcome.
+2. **Pre-feedback expectation capture:** Initial plans, edited files, and structural choices are extracted automatically from Round-0 traces *before* reviewer feedback — never fabricated post-hoc during reflection.
+3. **Pre-write retrieval for reflection:** Before creating or revising a practice, both `M` and `T` search related prior notes (including potentially contradicting/contested experience) via their existing MCP tools (`md_search`/`md_read` vs `recall`/`inspect`).
+4. **Root independence (`TRIALMEM_EPISODE_SOURCE`):** Harness supplies deterministic per-episode `TRIALMEM_EPISODE_SOURCE` so retries/reflections within one episode share `1` root while genuinely independent episodes receive distinct roots — never confusing a repeated hypothesis with independent confirmation.
+5. **Existing MCP only + full lifecycle economics:** Cross-episode abstraction is evaluated using existing tools only (zero engine changes); accounting covers acquisition, reflection, maintenance, and reuse tokens/USD.
+6. **Harness continuation fix:** Re-attach full original ticket + clarification transcript on `round0_clarify1` continuations (eliminating the `N_H4_2` context-drop bug caught in Stage 0).
+
+### 6.2 Stage 1 Execution Options & Grounded Budget (Pending Owner Approval)
+- **Stage 0 (COMPLETED):** `17` `N`-only episodes + `10/10` deterministic audit = **`$0.0666` USD** / `$0.60` cap ([P3_5_STAGE0_CALIBRATION_REPORT.md](P3_5_STAGE0_CALIBRATION_REPORT.md)).
+- **Stage 1 — Option A (Recommended, `$1.50` hard cap, expected `$0.40–$0.85`):** Focused non-saturated comparative suite (`N`, full `M`, frozen `T`, `2` repeats): unified `H1/H2` (`α` modular vs `β` compact shift away from `N`'s `3/3` single-module prior + `Swapped Memory` + `H2-Conv` convergence) + `H3` (selectivity on `CsvNormalizerCli` & adaptation) + `H4-Implicit` (unsolicited-edit restraint + undocumented cross-session conventions). Optional `Forced Recall` triggered only if `>= 15 pp` gap requires causal isolation.
+- **Stage 1 — Option B (`$1.00` hard cap, expected `$0.25–$0.55`):** Same `H1/H2 + Swapped Memory + H2-Conv + H3`, deferring all of `H4` directly to the real large-codebase field experiment.
 - **Transition to Field Experiment:** After bounded P3.5, evaluate transitioning to a real large open-source codebase rather than expanding synthetic benchmarks.
+
+---
+
+## 7. Future Architectural Hypotheses (Recorded Only — NOT Implemented in P3.5)
+
+The following four architectural hypotheses were surfaced during pre-P3.5 analysis and are intentionally **deferred** (zero `src/` modifications until P3.5 empirical evidence justifies any engine extension):
+
+1. **Separated `retrieval for action` vs `retrieval for reflection`:** Distinct retrieval profiles keeping tentative observations out of routine action prompts while exposing full related context during reflection.
+2. **Reflection-time visibility of historical `refuted` claims:** Surfacing previously refuted hypotheses during reflection (so agents do not reinvent disproven ideas) **without** returning them to actionable memory and **without** weakening ACL/privacy boundaries.
+3. **Reproducible multi-episode provenance for generalized practices:** First-class linkage from a synthesized cross-episode practice back to the multiple independent source episodes in the `minimal` facade.
+4. **Memory maturation of tentative hypotheses:** Deferred maturation workflow allowing an immature hypothesis to accumulate related independent observations, contradictions, or refinement before becoming a candidate practice (without automatic promotion by access count or repetition).
+

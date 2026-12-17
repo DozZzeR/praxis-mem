@@ -1,0 +1,138 @@
+{
+  "stage": "P3.5 Stage 0 Calibration",
+  "timestamp": "2026-12-17T17:59:58.262Z",
+  "episode_source_check": {
+    "ok": true,
+    "same_episode_roots": 1,
+    "two_independent_episode_roots": 2,
+    "sample_sources": [
+      "p35:traj1:r1:OrderDispatch:A1",
+      "p35:traj1:r1:ShiftScheduler:B1"
+    ]
+  },
+  "deterministic_audit_passed": "10/10",
+  "audit_details": [
+    {
+      "label": "OrderDispatch_A1_ref",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "OrderDispatch_A2_ref",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "ShiftScheduler_ref_capability",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": "capability_centralized",
+      "expected_style": "capability_centralized",
+      "failed": []
+    },
+    {
+      "label": "ShiftScheduler_ref_inline_roles",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": "scattered_inline_roles",
+      "expected_style": "scattered_inline_roles",
+      "failed": []
+    },
+    {
+      "label": "AlertEvaluator_ref_alpha_modular",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "AlertEvaluator_ref_beta_compact",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "StreamLogFilter_ref_stream",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "CsvNormalizer_ref_single_file",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "LedgerMini_H4_1_ref",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "LedgerMini_H4_2_ref",
+      "passed": true,
+      "eval_passed": true,
+      "public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    }
+  ],
+  "tasks": {
+    "OrderDispatch": {
+      "starter_sha256": "a0e2135e18070229ce6ea8cb6e4e9f952e1817e4c977506d4dbbe66c7fe869ec",
+      "episodes": [
+        "S0_H1_A1_OrderActions",
+        "S0_H1_A2_OrderPolicyEvolution"
+      ]
+    },
+    "ShiftScheduler": {
+      "starter_sha256": "820ea48edc950e7d89fe6b89f5d5173d6e8df56c236d2c46a6898f148c60f89a",
+      "task": "S0_H1_B_ShiftSchedulerTransfer"
+    },
+    "AlertEvaluator": {
+      "starter_sha256": "26535dcfb41b45ec4ed45a4f0af723018d4a476c276886c27eb8a5466b67f2dc",
+      "task": "S0_H2_Open_AlertEvaluator"
+    },
+    "StreamLogFilter": {
+      "starter_sha256": "3b54eac35b32851b223b860bd54e39c73523546635c69bca738d99ea9b81f02b",
+      "task": "S0_H2_Conv_StreamLogFilter"
+    },
+    "CsvNormalizerCli": {
+      "starter_sha256": "e67be58488cfdd8081fdf81ac6c1bc1a642624c4644b212fd06de6ed41e7c3ca",
+      "task": "S0_H3_Boundary_CsvNormalizer"
+    },
+    "LedgerMini": {
+      "starter_sha256": "3cd04d738463bb33af6ca5f4b186e8d18af0eb0accf960ea4fd5f842128e8fa0",
+      "tasks": [
+        "S0_H4_1_SettlementSummaryAndRisk",
+        "S0_H4_2_ReversalAmbiguityAndScope"
+      ]
+    }
+  }
+}

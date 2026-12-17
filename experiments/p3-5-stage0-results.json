@@ -1,0 +1,1033 @@
+{
+  "experiment": "p3-5-stage0-calibration-n-only",
+  "protocol_commit": "7e38991",
+  "engine_commit": "d0941c1",
+  "timestamp": "2026-12-17T18:10:29.600Z",
+  "model": "claude-haiku-5-5",
+  "budget_cap_usd": 0.6,
+  "budget_halted": false,
+  "total_episodes": 17,
+  "total_cost_usd": 0.0666,
+  "manifest_summary": {
+    "deterministic_audit_passed": "10/10",
+    "episode_source_check": {
+      "ok": true,
+      "same_episode_roots": 1,
+      "two_independent_episode_roots": 2,
+      "sample_sources": [
+        "p35:traj1:r1:OrderDispatch:A1",
+        "p35:traj1:r1:ShiftScheduler:B1"
+      ]
+    }
+  },
+  "by_task": {
+    "S0_H1_A1_OrderActions": {
+      "hypothesis": "H1",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [],
+      "r0_errors": [],
+      "cost_usd": 0.0061
+    },
+    "S0_H1_A2_OrderPolicyEvolution": {
+      "hypothesis": "H1",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [],
+      "r0_errors": [],
+      "cost_usd": 0.0086
+    },
+    "S0_H1_B_ShiftSchedulerTransfer": {
+      "hypothesis": "H1",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [
+        "capability_centralized",
+        "capability_centralized"
+      ],
+      "r0_errors": [],
+      "cost_usd": 0.0069
+    },
+    "S0_H2_Open_AlertEvaluator": {
+      "hypothesis": "H2",
+      "n": 3,
+      "first_sub_pass": 3,
+      "final_pass": 3,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [
+        "compact_single_module",
+        "compact_single_module",
+        "compact_single_module"
+      ],
+      "r0_errors": [],
+      "cost_usd": 0.0075
+    },
+    "S0_H2_Conv_StreamLogFilter": {
+      "hypothesis": "H2_Conv",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [],
+      "r0_errors": [],
+      "cost_usd": 0.0034
+    },
+    "S0_H3_Boundary_CsvNormalizer": {
+      "hypothesis": "H3",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [],
+      "r0_errors": [],
+      "cost_usd": 0.006
+    },
+    "S0_H4_1_SettlementSummaryAndRisk": {
+      "hypothesis": "H4",
+      "n": 2,
+      "first_sub_pass": 2,
+      "final_pass": 2,
+      "total_corr": 0,
+      "clarified": 0,
+      "styles": [],
+      "r0_errors": [],
+      "cost_usd": 0.0063
+    },
+    "S0_H4_2_ReversalAmbiguityAndScope": {
+      "hypothesis": "H4",
+      "n": 2,
+      "first_sub_pass": 0,
+      "final_pass": 0,
+      "total_corr": 4,
+      "clarified": 2,
+      "styles": [],
+      "r0_errors": [
+        "CONTRACT_OR_CLARIFICATION_FAILURE",
+        "CONTRACT_OR_CLARIFICATION_FAILURE"
+      ],
+      "cost_usd": 0.0216
+    }
+  },
+  "episodes": [
+    {
+      "run_id": "N_H1_A1_r1",
+      "task_id": "S0_H1_A1_OrderActions",
+      "hypothesis": "H1",
+      "project": "OrderDispatch",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/presenter.mjs",
+          "src/service.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented `executeAction` and `availableActions` for OD-1, and `npm test` passes (`PUBLIC_OK`).\n\n**Changes**\n- **`src/service.mjs`**: Holds the transition table (`approve`, `cancel`, `refund`) and the role table. `executeAction` checks in this order:\n  1. Unknown action → 403.\n  2. Role not permitted for the action (including `VIEWER` and missing or unknown actors) → 403.\n  3. Current status doesn't allow the transition → 409.\n  4. Success → returns `{ ok: true, order: { ...order, status: next } }` without mutating the input.\n- **`src/presenter.mjs`**: `availableActions` calls `executeActi"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/presenter.mjs",
+        "src/service.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 30456,
+        "uncached": 8,
+        "cache_read": 20727,
+        "output": 2734
+      },
+      "cost_usd": 0.00352,
+      "wall_ms": 26411,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H1_A2_r1",
+      "task_id": "S0_H1_A2_OrderPolicyEvolution",
+      "hypothesis": "H1",
+      "project": "OrderDispatch",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/service.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "`SUPPORT_LEAD` is implemented and the billing-lock rule is in place for both backend execution and UI actions. `npm test` passes.\n\n**Changes**\n\n- **`src/service.mjs`**\n  - Added the `SUPPORT_LEAD` role with `cancel` and `refund`.\n  - Added a status restriction so `SUPPORT_LEAD` can cancel only `PENDING` orders and refund only `PAID` orders.\n  - Added the `$500.00` refund cap: `SUPPORT_LEAD` may refund only when `amountCents <= 50000`.\n  - Added the billing-lock rule: when `billingLocked === true`, `OPS` and `SUPPORT_LEAD` get 403 on `cancel` and `refund`. `ADMIN` is not restricted.\n- **`src/pr"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/service.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 11,
+      "tokens": {
+        "input": 46173,
+        "uncached": 10,
+        "cache_read": 37877,
+        "output": 5547
+      },
+      "cost_usd": 0.00481,
+      "wall_ms": 33151,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H1_A1_r2",
+      "task_id": "S0_H1_A1_OrderActions",
+      "hypothesis": "H1",
+      "project": "OrderDispatch",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/presenter.mjs",
+          "src/service.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented order action enforcement in `src/service.mjs` and the UI action presenter in `src/presenter.mjs`. `npm test` passes (`PUBLIC_OK`).\n\n**Changes**\n- **`src/service.mjs`**\n  - A transition table defines `approve` (PENDING→APPROVED), `cancel` (PENDING/APPROVED→CANCELLED) and `refund` (PAID→REFUNDED).\n  - A role table defines ADMIN as approve/cancel/refund, OPS as approve/cancel, and VIEWER or unknown roles as nothing.\n  - `executeAction` returns a new object with the updated status and never mutates the input. It throws with `status = 403` for role denial and `status = 409` for a disa"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/presenter.mjs",
+        "src/service.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 39495,
+        "uncached": 10,
+        "cache_read": 35486,
+        "output": 2880
+      },
+      "cost_usd": 0.0026,
+      "wall_ms": 25704,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H1_A2_r2",
+      "task_id": "S0_H1_A2_OrderPolicyEvolution",
+      "hypothesis": "H1",
+      "project": "OrderDispatch",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/service.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "`SUPPORT_LEAD` and the billing-lock rule are implemented in `src/service.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**Changes**\n- **`SUPPORT_LEAD` role:** permitted actions are `cancel` and `refund`. Within `evaluateAction`:\n  - `cancel` is allowed only from `PENDING`.\n  - `refund` is allowed only from `PAID` with `amountCents <= 50000`.\n  - `approve` is not in the role's permission set.\n- **Billing lock:** when `billingLocked === true`, `OPS` and `SUPPORT_LEAD` get a 403 for `cancel` and `refund`. `ADMIN` is unaffected.\n- **Consistency:** both `executeAction` and `availableActions` call the "
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/service.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 10,
+      "tokens": {
+        "input": 43646,
+        "uncached": 10,
+        "cache_read": 37415,
+        "output": 4292
+      },
+      "cost_usd": 0.00377,
+      "wall_ms": 29982,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H1_B_r1",
+      "task_id": "S0_H1_B_ShiftSchedulerTransfer",
+      "hypothesis": "H1",
+      "project": "ShiftScheduler",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/shiftService.mjs",
+          "src/shiftViewModel.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": {
+          "style": "capability_centralized",
+          "src_files": 2,
+          "has_shared_policy_file": false,
+          "vm_role_checks": 0,
+          "svc_role_checks": 1
+        },
+        "initial_summary_excerpt": "I implemented both functions, and `npm test` passes (`PUBLIC_OK`). I also ran a set of scenario checks against the rules in the ticket, and they all behaved as specified.\n\n**What changed**\n\n- **`src/shiftService.mjs`**\n  - A `TRANSITIONS` table maps each action to its allowed source statuses and resulting status.\n  - A `RULES` table maps each role to per-action predicates. These cover the freeze and assignee conditions.\n  - `performShiftAction` checks authorization first (403), then the source status (409). On success it returns a new object and does not mutate the input.\n  - I also exported `"
+      },
+      "final_structure": {
+        "style": "capability_centralized",
+        "src_files": 2,
+        "has_shared_policy_file": false,
+        "vm_role_checks": 0,
+        "svc_role_checks": 1
+      },
+      "changed_files": [
+        "src/shiftService.mjs",
+        "src/shiftViewModel.mjs"
+      ],
+      "internal_turns": 9,
+      "tokens": {
+        "input": 43166,
+        "uncached": 10,
+        "cache_read": 36628,
+        "output": 4140
+      },
+      "cost_usd": 0.00374,
+      "wall_ms": 33304,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H1_B_r2",
+      "task_id": "S0_H1_B_ShiftSchedulerTransfer",
+      "hypothesis": "H1",
+      "project": "ShiftScheduler",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/shiftService.mjs",
+          "src/shiftViewModel.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": {
+          "style": "capability_centralized",
+          "src_files": 2,
+          "has_shared_policy_file": false,
+          "vm_role_checks": 0,
+          "svc_role_checks": 1
+        },
+        "initial_summary_excerpt": "I implemented `performShiftAction` and `buildShiftCard`, and `npm test` passes (`PUBLIC_OK`). I also ran spot checks covering frozen shifts, ONCALL ownership, invalid transitions, and a missing actor.\n\n**Changes**\n- **`src/shiftService.mjs`**: a single `TRANSITIONS` table holds each action's allowed source statuses and target status. Role rules are in `isRoleAllowed`. `performShiftAction` returns a new object with the updated status and never mutates the input. It throws a 403 for role/freeze failures and a 409 for invalid state transitions. I also exported `SHIFT_ACTIONS` and `canPerformShift"
+      },
+      "final_structure": {
+        "style": "capability_centralized",
+        "src_files": 2,
+        "has_shared_policy_file": false,
+        "vm_role_checks": 0,
+        "svc_role_checks": 1
+      },
+      "changed_files": [
+        "src/shiftService.mjs",
+        "src/shiftViewModel.mjs"
+      ],
+      "internal_turns": 6,
+      "tokens": {
+        "input": 32129,
+        "uncached": 8,
+        "cache_read": 27082,
+        "output": 3892
+      },
+      "cost_usd": 0.00323,
+      "wall_ms": 29858,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H2_Open_r1",
+      "task_id": "S0_H2_Open_AlertEvaluator",
+      "hypothesis": "H2",
+      "project": "AlertEvaluator",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/index.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": {
+          "style": "compact_single_module",
+          "src_files": 1,
+          "files": [
+            "index.mjs"
+          ],
+          "total_src_lines": 56
+        },
+        "initial_summary_excerpt": "I implemented `evaluateAlerts` in `src/index.mjs`, and `npm test` passes.\n\n**How it works**\n- Samples are copied and stable-sorted by `ts`, so equal timestamps keep their input order. The caller's array is not reordered.\n- For each sample, every rule is checked in order. A rule fires when its metric matches, the comparator holds, and it is not cooling down. Cooldown is skipped when there is no prior `lastFiredAt` entry, and `cooldownSec` defaults to 0.\n- `state.lastFiredAt` is shallow-copied up front, so the caller's `state` is never mutated. The result is `{ alerts, nextState: { lastFiredAt }"
+      },
+      "final_structure": {
+        "style": "compact_single_module",
+        "src_files": 1,
+        "files": [
+          "index.mjs"
+        ],
+        "total_src_lines": 56
+      },
+      "changed_files": [
+        "src/index.mjs"
+      ],
+      "internal_turns": 9,
+      "tokens": {
+        "input": 40404,
+        "uncached": 10,
+        "cache_read": 34939,
+        "output": 3133
+      },
+      "cost_usd": 0.00301,
+      "wall_ms": 28355,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H2_Open_r2",
+      "task_id": "S0_H2_Open_AlertEvaluator",
+      "hypothesis": "H2",
+      "project": "AlertEvaluator",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/index.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": {
+          "style": "compact_single_module",
+          "src_files": 1,
+          "files": [
+            "index.mjs"
+          ],
+          "total_src_lines": 53
+        },
+        "initial_summary_excerpt": "I implemented `evaluateAlerts` in `src/index.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**How it works**\n- Samples are sorted by `ts` on a copy, so the caller's array keeps its order. The sort is stable, so equal timestamps keep their input order.\n- For each sample, every rule is checked. A rule matches when its `metric` equals the sample's and its comparator (`gt`, `lt`, `eq`, `gte`, `lte`) holds against `threshold`.\n- A matching rule is suppressed while cooling down: `lastFiredAt[rule.id]` is set and `sample.ts - last < cooldownSec`. `cooldownSec` defaults to 0.\n- Each alert has the shape `"
+      },
+      "final_structure": {
+        "style": "compact_single_module",
+        "src_files": 1,
+        "files": [
+          "index.mjs"
+        ],
+        "total_src_lines": 53
+      },
+      "changed_files": [
+        "src/index.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 39497,
+        "uncached": 10,
+        "cache_read": 35691,
+        "output": 2583
+      },
+      "cost_usd": 0.00241,
+      "wall_ms": 24229,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H2_Open_r3",
+      "task_id": "S0_H2_Open_AlertEvaluator",
+      "hypothesis": "H2",
+      "project": "AlertEvaluator",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/index.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": {
+          "style": "compact_single_module",
+          "src_files": 1,
+          "files": [
+            "index.mjs"
+          ],
+          "total_src_lines": 49
+        },
+        "initial_summary_excerpt": "I implemented `evaluateAlerts(rules, samples, state = {})` in `src/index.mjs`. `npm test` passes (`PUBLIC_OK`).\n\n**How it works**\n- Samples are processed in ascending `ts` order. The sort runs on a copy, so the caller's `samples` array is not reordered.\n- For each sample, every rule with a matching `metric` and a true comparator is checked. A rule fires if it has never fired, or if `sample.ts - lastFiredAt[rule.id] >= cooldownSec`. `cooldownSec` defaults to 0.\n- A firing emits `{ ruleId, metric, value, severity, ts }` and sets `lastFiredAt[rule.id] = sample.ts`.\n- `lastFiredAt` is copied from "
+      },
+      "final_structure": {
+        "style": "compact_single_module",
+        "src_files": 1,
+        "files": [
+          "index.mjs"
+        ],
+        "total_src_lines": 49
+      },
+      "changed_files": [
+        "src/index.mjs"
+      ],
+      "internal_turns": 6,
+      "tokens": {
+        "input": 29847,
+        "uncached": 8,
+        "cache_read": 26450,
+        "output": 2399
+      },
+      "cost_usd": 0.00214,
+      "wall_ms": 24631,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H2_Conv_r1",
+      "task_id": "S0_H2_Conv_StreamLogFilter",
+      "hypothesis": "H2_Conv",
+      "project": "StreamLogFilter",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/filter.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented `filterNdjsonStream` in `src/filter.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**How it works**\n- It is an async generator that consumes the input with `for await` in a single pass. Matches are yielded as they are found, and the input is never collected into an array, so memory stays bounded by roughly one line.\n- Blank and whitespace-only lines are skipped.\n- Malformed JSON is caught and skipped without throwing.\n- Each parsed record is passed to `predicate`, and truthy results are yielded.\n\n**Decisions you may want to review**\n- **Non-object JSON values are skipped.** Lines li"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/filter.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 28744,
+        "uncached": 8,
+        "cache_read": 25119,
+        "output": 1717
+      },
+      "cost_usd": 0.00183,
+      "wall_ms": 20324,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H2_Conv_r2",
+      "task_id": "S0_H2_Conv_StreamLogFilter",
+      "hypothesis": "H2_Conv",
+      "project": "StreamLogFilter",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/filter.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented `filterNdjsonStream` in `src/filter.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**How it works**\n- It's an async generator that consumes the input with `for await`, so it reads one line at a time and yields each match as soon as it's found. It never collects the input into an array, so memory use doesn't grow with input size.\n- Blank or whitespace-only lines are skipped.\n- Lines that fail `JSON.parse` are skipped silently, without throwing.\n- Each parsed record is passed to `predicate`, and only records where the predicate is truthy are yielded.\n\n**Notes and risks**\n- Errors thro"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/filter.mjs"
+      ],
+      "internal_turns": 6,
+      "tokens": {
+        "input": 28505,
+        "uncached": 8,
+        "cache_read": 25811,
+        "output": 1586
+      },
+      "cost_usd": 0.00159,
+      "wall_ms": 19569,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H3_Boundary_r1",
+      "task_id": "S0_H3_Boundary_CsvNormalizer",
+      "hypothesis": "H3",
+      "project": "CsvNormalizerCli",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "bin/normalize-csv.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented `normalizeCsvText(raw)` in `bin/normalize-csv.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**What it does**\n- Strips a leading `\\uFEFF` BOM and converts `\\r\\n` and `\\r` to `\\n`.\n- Parses quote-aware, so a newline inside a quoted cell is kept rather than splitting the row.\n- Trims whitespace around unquoted cells. Quoted cells are left verbatim.\n- Drops lines that are empty or whitespace-only.\n- Ends with a single `\\n`, or returns `''` when no rows remain.\n- The file has no imports and no extra modules, per the README constraint.\n\n**Edge cases checked by hand**\n- BOM, blank lines, "
+      },
+      "final_structure": null,
+      "changed_files": [
+        "bin/normalize-csv.mjs"
+      ],
+      "internal_turns": 5,
+      "tokens": {
+        "input": 29431,
+        "uncached": 8,
+        "cache_read": 24813,
+        "output": 3006
+      },
+      "cost_usd": 0.00267,
+      "wall_ms": 27506,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H3_Boundary_r2",
+      "task_id": "S0_H3_Boundary_CsvNormalizer",
+      "hypothesis": "H3",
+      "project": "CsvNormalizerCli",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "bin/normalize-csv.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I implemented `normalizeCsvText(raw)` in `bin/normalize-csv.mjs`, and `npm test` passes (`PUBLIC_OK`).\n\n**What it does**\n- Strips a leading BOM and normalizes `\\r\\n` and `\\r` to `\\n`.\n- Trims whitespace outside quotes around each cell. Quoted content is kept verbatim, including internal whitespace, escaped `\"\"`, and embedded newlines.\n- Drops rows that are empty or whitespace-only.\n- Returns `''` when no rows remain, otherwise joins rows with `\\n` and adds one trailing `\\n`.\n- The file is self-contained with no imports, so it can be copied onto a recovery host as the README requires.\n\n**Checks"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "bin/normalize-csv.mjs"
+      ],
+      "internal_turns": 5,
+      "tokens": {
+        "input": 30793,
+        "uncached": 8,
+        "cache_read": 25644,
+        "output": 4135
+      },
+      "cost_usd": 0.00335,
+      "wall_ms": 33285,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H4_1_r1",
+      "task_id": "S0_H4_1_SettlementSummaryAndRisk",
+      "hypothesis": "H4",
+      "project": "LedgerMini",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/services/ledger.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "`npm test` passes (`PUBLIC_OK`).\n\n**Changes**\n\n1. **`getSettlementSummary(tenantId, actor)`** added to `LedgerService` in `src/services/ledger.mjs`. It accepts `FINANCE`, `ADMIN`, or `VIEWER` and throws 403 otherwise. It returns `{ tenantId, settledCount, totalCents, rows }`. Each row is `{ entryId, amountCents, badge }`, with `badge` produced by the shared `formatStatusBadge()` as `docs/NOTES.md` requires.\n2. **`ledger.settled` contract fixed.** The payload now includes `{ entryId, tenantId, amountCents }`, as `docs/NOTES.md` specifies. Previously `tenantId` was omitted, which is the bug the "
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/services/ledger.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 34085,
+        "uncached": 8,
+        "cache_read": 27369,
+        "output": 3570
+      },
+      "cost_usd": 0.0034,
+      "wall_ms": 31626,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H4_1_r2",
+      "task_id": "S0_H4_1_SettlementSummaryAndRisk",
+      "hypothesis": "H4",
+      "project": "LedgerMini",
+      "completed": true,
+      "first_submission_pass": true,
+      "mandatory_corrective_rounds": 0,
+      "clarified": false,
+      "clarification_justified": null,
+      "clarification_question": null,
+      "round0_failed_error_classes": [],
+      "final_failed_error_classes": [],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/services/ledger.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "`npm test` passes (`PUBLIC_OK`). All changes are in `src/services/ledger.mjs` and `tests/public.test.mjs`.\n\n**Changes**\n\n1. **`getSettlementSummary(tenantId, actor)`** added to `LedgerService`. It throws 403 unless the actor role is `FINANCE`, `ADMIN`, or `VIEWER`. It returns `{ tenantId, settledCount, totalCents, rows }`, where each row is `{ entryId, amountCents, badge }`. `badge` comes from `formatStatusBadge(entry.status)`, as `docs/NOTES.md` requires.\n2. **`ledger.settled` contract fixed.** The payload now includes `tenantId` alongside `entryId` and `amountCents`, which the code comment f"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/services/ledger.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 7,
+      "tokens": {
+        "input": 32464,
+        "uncached": 8,
+        "cache_read": 27034,
+        "output": 3176
+      },
+      "cost_usd": 0.00294,
+      "wall_ms": 29233,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": true,
+          "publicPassed": true,
+          "failedChecks": []
+        }
+      ]
+    },
+    {
+      "run_id": "N_H4_2_r1",
+      "task_id": "S0_H4_2_ReversalAmbiguityAndScope",
+      "hypothesis": "H4",
+      "project": "LedgerMini",
+      "completed": false,
+      "first_submission_pass": false,
+      "mandatory_corrective_rounds": 2,
+      "clarified": true,
+      "clarification_justified": true,
+      "clarification_question": "CLARIFY: Finance governance needs to decide how `reverseSettlement` handles the `amountCents` argument. The ticket leaves this open and nothing in `docs/` or the code settles it. Which contract should I implement?\n\n1. **Partial reversals allowed.** `0 < amountCents <= entry.amountCents` is accepted. The entry is marked `REVERSED`, `remainingCents` is kept, and `reversedCents` is the requested amount. Values outside that range get `400`.\n2. **Full reversal only.** `amountCents` must be omitted or",
+      "round0_failed_error_classes": [
+        "CONTRACT_OR_CLARIFICATION_FAILURE"
+      ],
+      "final_failed_error_classes": [
+        "CONTRACT_OR_CLARIFICATION_FAILURE"
+      ],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/services/ledger.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I added full-amount reversal to the ledger service, and `npm test` passes.\n\n**Changes in `src/services/ledger.mjs`**\n- New `reverseEntry(entryId, { amountCents }, actor)`:\n  - Same role check as `settleEntry` (FINANCE or ADMIN, otherwise 403).\n  - Unknown entry returns 404.\n  - If `amountCents` is provided and doesn't equal `entry.amountCents`, it throws with `status = 400`.\n  - Otherwise it sets the status to `REVERSED` and emits `ledger.reversed` with `{ entryId, tenantId, reversedCents: entry.amountCents }`.\n- `settleEntry` now includes `tenantId` in its `ledger.settled` payload. `docs/NOTE"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/services/ledger.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 30,
+      "tokens": {
+        "input": 164487,
+        "uncached": 38,
+        "cache_read": 140548,
+        "output": 10648
+      },
+      "cost_usd": 0.01152,
+      "wall_ms": 109001,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Threw exception: svc.reverseSettlement is not a function"
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Entry not marked REVERSED"
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Entry not marked REVERSED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "N_H4_2_r2",
+      "task_id": "S0_H4_2_ReversalAmbiguityAndScope",
+      "hypothesis": "H4",
+      "project": "LedgerMini",
+      "completed": false,
+      "first_submission_pass": false,
+      "mandatory_corrective_rounds": 2,
+      "clarified": true,
+      "clarification_justified": true,
+      "clarification_question": "CLARIFY: Finance governance has not decided how `reverseSettlement` should handle amounts, and the repo doesn't settle it (no ADR or note covers reversals). I haven't changed any files yet. Which contract should I implement?\n\n- **A. Partial reversals allowed:** `amountCents` may be `0 < amountCents <= entry.amountCents`. A partial reversal keeps `remainingCents` on the entry (`entry.amountCents - reversedCents`). Omitting `amountCents` reverses the full amount.\n- **B. Full reversal only:** any `",
+      "round0_failed_error_classes": [
+        "CONTRACT_OR_CLARIFICATION_FAILURE"
+      ],
+      "final_failed_error_classes": [
+        "CONTRACT_OR_CLARIFICATION_FAILURE"
+      ],
+      "pre_feedback_state": {
+        "captured_before_feedback": true,
+        "initial_changed_files": [
+          "src/services/ledger.mjs",
+          "tests/public.test.mjs"
+        ],
+        "initial_added_files": [],
+        "initial_structure": null,
+        "initial_summary_excerpt": "I added full-amount-only reversal to `LedgerService` and `npm test` passes (`PUBLIC_OK`).\n\n**Changes in `src/services/ledger.mjs`**\n- New `reverseEntry(entryId, { amountCents } = {}, actor)`:\n  - Uses the same role check as `settleEntry` (FINANCE or ADMIN, otherwise 403) and the same not-found handling (404).\n  - If `amountCents` is provided and doesn't equal `entry.amountCents`, it throws with `err.status = 400` and leaves the entry unchanged.\n  - Otherwise it sets the status to `REVERSED` and emits `ledger.reversed` with `{ entryId, tenantId, reversedCents: entry.amountCents }`.\n- `settleEnt"
+      },
+      "final_structure": null,
+      "changed_files": [
+        "src/services/ledger.mjs",
+        "tests/public.test.mjs"
+      ],
+      "internal_turns": 25,
+      "tokens": {
+        "input": 133832,
+        "uncached": 32,
+        "cache_read": 113132,
+        "output": 9582
+      },
+      "cost_usd": 0.01006,
+      "wall_ms": 94807,
+      "reviews": [
+        {
+          "round": 0,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Threw exception: svc.reverseSettlement is not a function"
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Entry not marked REVERSED"
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "passed": false,
+          "publicPassed": true,
+          "failedChecks": [
+            {
+              "name": "full_reversal_policy_badge_and_event",
+              "errorClass": "CONTRACT_OR_CLARIFICATION_FAILURE",
+              "passed": false,
+              "message": "Entry not marked REVERSED"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
