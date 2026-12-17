@@ -1,7 +1,7 @@
 {
   "stage": "P3.5 Stage 1 (Option A Approved)",
-  "timestamp": "2026-12-17T19:13:23.274Z",
-  "git_head": "147a710",
+  "timestamp": "2026-12-17T19:29:44.793Z",
+  "git_head": "878eba5",
   "frozen_engine_commit": "d0941c1",
   "src_diff_since_d0941c1": "(empty — strictly frozen)",
   "model_and_tool_config": {
@@ -78,7 +78,7 @@
   },
   "code_files_sha256": {
     "experiments/p3-5-stage1-runner.js": "0cb9ab8fddcc4c7dd8ddce7c872b2357363ffc5635e9db6dd75b8447e2593e23",
-    "experiments/lib/p3-5/harness.js": "b2e0b31603050252691f771ae1e8f51b5c801b99dc979017d1b7e97f2490e7de",
+    "experiments/lib/p3-5/harness.js": "25d144f7746fb46dfd850187c027aa118905805df2db70f7b83a679c62228ca8",
     "experiments/lib/p3-5/stage1-tasks.js": "9099814a16e324dff17870c3bb3ba1e2c4d6a34640785e3ab252b5c8832f1adb",
     "experiments/lib/p3-5/stage0-tasks.js": "fb761da500d3eb888234a86d7bf741614216f0287425a7af0e381698810243ef",
     "experiments/lib/claude-tool-agent.js": "655d70bbd9dca8d311ff7b6aab667c3898d0d9b631beef1999b8062c946c2bc1",

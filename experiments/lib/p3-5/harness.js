@@ -571,9 +571,12 @@ export function snapshotMemoryState({ line, mdDir, dbPath, outDir, label }) {
           WHERE e.id = ? AND e.rev = ?
         `).all(r.id, r.rev);
         const topics = store.db.prepare(`
-          SELECT t.path FROM claim_topics ct JOIN topic_scopes t ON t.id = ct.topic_id
+          SELECT t.slug, p.slug AS parent_slug
+          FROM claim_topics ct
+          JOIN topic_scopes t ON t.id = ct.scope_id
+          LEFT JOIN topic_scopes p ON p.id = t.parent_id
           WHERE ct.claim_id = ?
-        `).all(r.id).map(x => x.path);
+        `).all(r.id).map(x => (x.parent_slug ? `${x.parent_slug}/${x.slug}` : x.slug));
         return { short_ref: ref, claim_id: r.id, version: r.rev, status: r.status, reason: r.reason, owner_agent: r.owner_agent, topics, body, evidence: ev, created: r.created };
       });
       const episodes = store.db.prepare('SELECT id, source, root, origin, text, created FROM episode ORDER BY created').all();
