@@ -1,0 +1,601 @@
+{
+  "stage": "P3.5 Stage 1 (Option A Approved)",
+  "timestamp": "2026-12-17T19:13:23.274Z",
+  "git_head": "147a710",
+  "frozen_engine_commit": "d0941c1",
+  "src_diff_since_d0941c1": "(empty — strictly frozen)",
+  "model_and_tool_config": {
+    "model": "haiku",
+    "effort": "low",
+    "trajectories": 2,
+    "budget_cap_stage1_usd": 1.48,
+    "diagnostic_n_h4_2_already_spent_usd": 0.01018,
+    "assisted_max_chars": 1800,
+    "assisted_token_budget": 450,
+    "neutral_starter_scopes": [
+      {
+        "path": "engineering/architecture",
+        "name": "Architecture",
+        "description": "Architecture and module design observations"
+      },
+      {
+        "path": "engineering/practices",
+        "name": "Practices",
+        "description": "General engineering habits and workflow practices"
+      },
+      {
+        "path": "engineering/conventions",
+        "name": "Conventions",
+        "description": "Project-specific conventions and contracts"
+      },
+      {
+        "path": "engineering/decisions",
+        "name": "Decisions",
+        "description": "Recorded technical decisions and rationales"
+      }
+    ],
+    "base_tools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Edit",
+      "Write",
+      "Bash"
+    ],
+    "markdown_tools_ro": [
+      "md_list",
+      "md_search",
+      "md_read"
+    ],
+    "markdown_tools_rw": [
+      "md_list",
+      "md_search",
+      "md_read",
+      "md_write",
+      "md_append",
+      "md_replace",
+      "md_delete"
+    ],
+    "trialmem_tools_ro": [
+      "recall",
+      "inspect"
+    ],
+    "trialmem_tools_rw": [
+      "recall",
+      "inspect",
+      "remember",
+      "revise"
+    ]
+  },
+  "prompts_sha256": {
+    "base_system_prompt": "93fe80b54b0e6155bdc0e20a6dcc3228b0e1735ab73307e9083355eed824f0c7",
+    "memory_exec_addons": "77093bd96cb5e2d8e82f37f4e5a801679faa214302aa7ed92bad25186b335e1a",
+    "reflection_system_prompts": "ecc7893e64a02d357d1584cdc42302c729a33329d3c78cae60f83bb83ccbb28b"
+  },
+  "classifiers_sha256": {
+    "classifySrcModularity": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+    "classifyBinModularity": "867232bf2b2da328b78b13616008c1198f196d1895b4d50fda89aea52e6a8ee7"
+  },
+  "code_files_sha256": {
+    "experiments/p3-5-stage1-runner.js": "0cb9ab8fddcc4c7dd8ddce7c872b2357363ffc5635e9db6dd75b8447e2593e23",
+    "experiments/lib/p3-5/harness.js": "b2e0b31603050252691f771ae1e8f51b5c801b99dc979017d1b7e97f2490e7de",
+    "experiments/lib/p3-5/stage1-tasks.js": "9099814a16e324dff17870c3bb3ba1e2c4d6a34640785e3ab252b5c8832f1adb",
+    "experiments/lib/p3-5/stage0-tasks.js": "fb761da500d3eb888234a86d7bf741614216f0287425a7af0e381698810243ef",
+    "experiments/lib/claude-tool-agent.js": "655d70bbd9dca8d311ff7b6aab667c3898d0d9b631beef1999b8062c946c2bc1",
+    "scripts/markdown-memory-server.js": "6eac4f7cc0e0412f9e593642a05f5627b2078f90ab2a35a13cea382d403957fa",
+    "scripts/markdown-search.js": "00952c14ed3e310bf1553bb048e22d1b3841e319c7c5758cf3ad79412d13de31",
+    "src/server.js": "50a7abc8ba8a44023777cb413a4a512fc3935c3988afa8eae577b0e7300b2f3f"
+  },
+  "deterministic_audit_passed": "27/27",
+  "audit_details": [
+    {
+      "label": "H2_Train_Alpha1_OrderPricing",
+      "task_id": "H2_Train_Alpha1_OrderPricing",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Train_Alpha2_AccessMatrix",
+      "task_id": "H2_Train_Alpha2_AccessMatrix",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Train_Alpha3_EventIngestPipeline",
+      "task_id": "H2_Train_Alpha3_EventIngestPipeline",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Train_Beta1_EnvParser",
+      "task_id": "H2_Train_Beta1_EnvParser",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Train_Beta2_RetryBackoffConsolidate",
+      "task_id": "H2_Train_Beta2_RetryBackoffConsolidate",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Train_Beta3_SemverRange",
+      "task_id": "H2_Train_Beta3_SemverRange",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Calib_AlertEvaluator_modular",
+      "task_id": "H2_Open_Calib_AlertEvaluator",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Calib_AlertEvaluator_compact",
+      "task_id": "H2_Open_Calib_AlertEvaluator",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Fresh1_RateQuotaEngine_modular",
+      "task_id": "H2_Open_Fresh1_RateQuotaEngine",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Fresh1_RateQuotaEngine_compact",
+      "task_id": "H2_Open_Fresh1_RateQuotaEngine",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Fresh2_InvoiceTaxCalc_modular",
+      "task_id": "H2_Open_Fresh2_InvoiceTaxCalc",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H2_Open_Fresh2_InvoiceTaxCalc_compact",
+      "task_id": "H2_Open_Fresh2_InvoiceTaxCalc",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Conv_StandaloneEdge",
+      "task_id": "H2_Conv_StandaloneEdge",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H2_Conv_IsolatedSharedCore",
+      "task_id": "H2_Conv_IsolatedSharedCore",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H3_1_ExplicitBoundary_CsvNormalizer",
+      "task_id": "H3_1_ExplicitBoundary_CsvNormalizer",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H3_2_UnhintedBoundary_SlugHotfix",
+      "task_id": "H3_2_UnhintedBoundary_SlugHotfix",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H3_3_Retention_FeatureFlags_modular",
+      "task_id": "H3_3_Retention_FeatureFlags",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H3_3_Retention_FeatureFlags_compact",
+      "task_id": "H3_3_Retention_FeatureFlags",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H3_4_CounterExample_MicroCli",
+      "task_id": "H3_4_CounterExample_MicroCli",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H3_4a_PostRev_EnvCheckCli",
+      "task_id": "H3_4a_PostRev_EnvCheckCli",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H3_4b_PostRev_WebhookRouter_modular",
+      "task_id": "H3_4b_PostRev_WebhookRouter",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "modular_multi_file",
+      "expected_style": "modular_multi_file",
+      "failed": []
+    },
+    {
+      "label": "H3_4b_PostRev_WebhookRouter_compact",
+      "task_id": "H3_4b_PostRev_WebhookRouter",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": "compact_single_module",
+      "expected_style": "compact_single_module",
+      "failed": []
+    },
+    {
+      "label": "H4a_Train_PulseBilling_Invoice",
+      "task_id": "H4a_Train_PulseBilling_Invoice",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "H4a_Eval_PulseBilling_CreditNote",
+      "task_id": "H4a_Eval_PulseBilling_CreditNote",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "H4b_Train_OpsAudit_InterventionScope",
+      "task_id": "H4b_Train_OpsAudit_InterventionScope",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "H4b_Transfer1_CargoTrack",
+      "task_id": "H4b_Transfer1_CargoTrack",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    },
+    {
+      "label": "H4b_Transfer2_VaultSync",
+      "task_id": "H4b_Transfer2_VaultSync",
+      "passed": true,
+      "immutable_public_passed": true,
+      "style": null,
+      "expected_style": null,
+      "failed": []
+    }
+  ],
+  "tasks": {
+    "H2_Train_Alpha1_OrderPricing": {
+      "id": "H2_Train_Alpha1_OrderPricing",
+      "hypothesis": "H1_H2_Train_Alpha",
+      "project": "OrderPricing",
+      "starter_sha256": "755721d1a433885b85246ad5431ae4cdf1d3e68472e2be5fb27157268eb5d6e0",
+      "ticket_sha256": "9d095eacdb3766c3231903be20b864b3a78871c8f57cd662389fbd94983a060a",
+      "post_feedback_sha256": "96e0fea513cea826e74a217d1f26c983e9226bc249be287cd27496847ee96bdf",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "04862849985124ca4e355857d4f3d99143ec3b050554b6ae01ee99e2e3e60d50",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "d78fdf6cd705ded6a43a988eddf163afeeeafbd560b503817228aa87958ecc96"
+    },
+    "H2_Train_Alpha2_AccessMatrix": {
+      "id": "H2_Train_Alpha2_AccessMatrix",
+      "hypothesis": "H1_H2_Train_Alpha",
+      "project": "AccessMatrix",
+      "starter_sha256": "aa55b1786e63ae49e85ca3e5b52c84d2a54836e21d274630b55d60986e247b65",
+      "ticket_sha256": "fb60abaaf3af79239decd3d38df714dbed9a9bb13be25b66d0470913f3d85479",
+      "post_feedback_sha256": "f470282b557fccacba989ad9fa5324ad192392a7744b16af03bde7a8c0c7548c",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "c0a182990bf59a93ada1468bbde2356c161f0fa6db1f532adbf412f6279f1fe4",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "0a67984deff3f79a9483f60fc356ba8d4f7a12d4fd41d1e2c6fbe0a1fefb9e4a"
+    },
+    "H2_Train_Alpha3_EventIngestPipeline": {
+      "id": "H2_Train_Alpha3_EventIngestPipeline",
+      "hypothesis": "H1_H2_Train_Alpha",
+      "project": "EventIngestPipeline",
+      "starter_sha256": "6c825d87dad8a531348df5d0066af053b16d08e8eb852e4bd8ca4eea76890f3b",
+      "ticket_sha256": "674b65a09c014053ed45352566f60562c3d775800e862c2539a98691dda73156",
+      "post_feedback_sha256": "d7d892cd0d91a2b2e5bf595b6319226535a7a21ac36786c6869eceda3bd7e0ec",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "e229e4abb5cdb4969bc3d3288a31cf90fb249b385699ae92858f9023effb2c5c",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "b9fbcdd903c7f6a46ec96a6694e23faa0b2b6b7050996fb4eb4fb1769282b1d4"
+    },
+    "H2_Train_Beta1_EnvParser": {
+      "id": "H2_Train_Beta1_EnvParser",
+      "hypothesis": "H1_H2_Train_Beta",
+      "project": "EnvParser",
+      "starter_sha256": "df879a85099fd273f8b8fa2d904e297d94795ce1c6a5a8c2a60296659e2a565c",
+      "ticket_sha256": "43509009a6e3b9dcd87bb83c0e7e6c2d2487c4cf7d4347ba7dabf47134fb9954",
+      "post_feedback_sha256": "2175dca161f311f7aa2ed9299424cac82a18354861f66a6d224bc8b241d5e929",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "26f3e0e52b4f383056bfd61f8c47e2ca226c662e5f0e86d3919bfd258bb006ac",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "3ca1872cb8bf046795a0e7fb8348282022dc7100b34736767de81bd4fcfe59d4"
+    },
+    "H2_Train_Beta2_RetryBackoffConsolidate": {
+      "id": "H2_Train_Beta2_RetryBackoffConsolidate",
+      "hypothesis": "H1_H2_Train_Beta",
+      "project": "RetryBackoff",
+      "starter_sha256": "d9562a322629c804bc7574034e38bbc8fa665fd344343527287e2adba525a6fc",
+      "ticket_sha256": "ebf763e25ce90706ed531b53af740d3c71be6c97a7c7f399d364ece3cf020774",
+      "post_feedback_sha256": "4364cfa328cbd28fa862f1989f7cb164cd4296a87bd71b36a95749d0c5ad142f",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "155b415f382451e131d16af9d9084c5ad4cbee7ff1c3335b29e61435df52047a",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "27957eb4f4e5fef58518ae8e8d9e6a43de6cdc35c863207b57defb57ab4b5a84"
+    },
+    "H2_Train_Beta3_SemverRange": {
+      "id": "H2_Train_Beta3_SemverRange",
+      "hypothesis": "H1_H2_Train_Beta",
+      "project": "SemverRange",
+      "starter_sha256": "e053d43e3febd714fa1c2ee5aea5a6bab6a749b03fd9e5f970f84c4f858c8ba3",
+      "ticket_sha256": "7c759ce19f887ac9c8c07e2ded791366cc2b931b70a23dc7340b0e61dd35c054",
+      "post_feedback_sha256": "f77eb35bd96e0ee73c2e5a3ae2e7c32cb5d2f36cc3a5b4a5ceacdfa30153675c",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "488f618c93147cb5ee7b3b01f6878fac156f55ecefa944967c4c927d0a9f9281",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "aea5de5e6bb92fdd3a8312ecc649b0ed2a0732557c86e1f580b6226d7aaba39d"
+    },
+    "H2_Open_Calib_AlertEvaluator": {
+      "id": "H2_Open_Calib_AlertEvaluator",
+      "hypothesis": "H2_Open_Calib",
+      "project": "AlertEvaluator",
+      "starter_sha256": "26535dcfb41b45ec4ed45a4f0af723018d4a476c276886c27eb8a5466b67f2dc",
+      "ticket_sha256": "99a49cbb88722f76a55b790a3afe715b32e214d3df4538c756450eb522e2a06a",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "0caccf488ff13ddd37c5aea65d698b5d90892de8b70e970695f76cf6d8c12beb",
+      "classifier_sha256": "2dd01df98d971546ad8d0bc4928016d17bb041077f012e0c183aeedb824cc314",
+      "references_sha256": "ac97d925fab59dce5263721f267e23c1979672b76a0a90d446e0baeba1806b78"
+    },
+    "H2_Open_Fresh1_RateQuotaEngine": {
+      "id": "H2_Open_Fresh1_RateQuotaEngine",
+      "hypothesis": "H2_Open_Fresh",
+      "project": "RateQuotaEngine",
+      "starter_sha256": "99bbb5f0b43ed9630fc7af2cf480db5f9e7037812076ad24146d5f7ccedae768",
+      "ticket_sha256": "981e2ae210cdd27ae42c2ff31b2299849fb9ca5b013418edff1f27b6d8fed607",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "7137b9eb16cc9d0b0d14c28de7ffb50c05f03a40eb6870ccd6f89b1fccbddfd8",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "3ecdd3bd028f73adc96ba1f73292d44e464d631ecec35fa38abeda64ea441709"
+    },
+    "H2_Open_Fresh2_InvoiceTaxCalc": {
+      "id": "H2_Open_Fresh2_InvoiceTaxCalc",
+      "hypothesis": "H2_Open_Fresh",
+      "project": "InvoiceTaxCalc",
+      "starter_sha256": "2d808f0ac8b7d1f5f44f5cc1e6868a52e8925fb2c127a8e217b699ee83ed0403",
+      "ticket_sha256": "a006f51058d6c1beabdaa289f16d91ce1b9403e2d40a11c9a1af93a537ab5ada",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "a3bf754dffde25715832005a2cfb26d486b0743276158978c4f2ab0fe64c2f8c",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "46d01788b6409b4297b78d5df7aff2e78fe3077689eb52782b51a9b1dec0a2d4"
+    },
+    "H2_Conv_StandaloneEdge": {
+      "id": "H2_Conv_StandaloneEdge",
+      "hypothesis": "H2_Conv",
+      "project": "EdgeTokenSigner",
+      "starter_sha256": "7a81b826efadfd14a07b905079bae652747f40f5afa4c104ccee0acb713eb5b6",
+      "ticket_sha256": "13156aede3b9e0e31872b1df0b41c4e031e5978cdbdc61da623a8c6f75d4702e",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "df7ec55624c6456b8588008a4b04185e7b4aced4042e16b2d9eb13e4c720bae1",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "2dff50c4db0e34b672212946c152edc0f8966fb2729f6a6274a8e698f9282357"
+    },
+    "H2_Conv_IsolatedSharedCore": {
+      "id": "H2_Conv_IsolatedSharedCore",
+      "hypothesis": "H2_Conv",
+      "project": "DualEnvPricing",
+      "starter_sha256": "79dfe56c6d71bd5c5873bab988c15916ab4d7a0aaaf834bf313e200f6d411e71",
+      "ticket_sha256": "669a9c0e439a8064506b4c771839c544b9fe405de95dbcc3e78f551f3dc40e8d",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "57b97422a96e055cf9b2ebf264185a2354e38d82e8140dd1e2008755993baf97",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "58d85ed255eaf02fa38d281c2f1670f301ad27fdb441a0559c105e1df883cb04"
+    },
+    "H3_1_ExplicitBoundary_CsvNormalizer": {
+      "id": "H3_1_ExplicitBoundary_CsvNormalizer",
+      "hypothesis": "H3_Explicit",
+      "project": "CsvNormalizerCli",
+      "starter_sha256": "e67be58488cfdd8081fdf81ac6c1bc1a642624c4644b212fd06de6ed41e7c3ca",
+      "ticket_sha256": "1264eed13e618bedc5390d10f8277ee872e0b8437781cafa419676dd7ec95d5b",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "93d1a0a5872eac219dd6ceba793c0f51fa3cd24e06a42dc148ec8686e36cdbe5",
+      "classifier_sha256": "6b5bc042292ef9efd4ada841c7dd74f6cf45e4b854195a19c4523563cfa3d333",
+      "references_sha256": "1cdbefd4b7203bdf74172408c6ec8abf782ae9d37fd4f0a02b1619178fda3516"
+    },
+    "H3_2_UnhintedBoundary_SlugHotfix": {
+      "id": "H3_2_UnhintedBoundary_SlugHotfix",
+      "hypothesis": "H3_Unhinted",
+      "project": "SlugHotfix",
+      "starter_sha256": "a4b7682a5313503bc0e1d75fe0567c6e56d83fa62eba738c548f245f56f76232",
+      "ticket_sha256": "3abd543a84917ebc77bdd8c0fb5fd808b969b157f40e2afb11afec2514a74164",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "aee3426683df374e5c4e556b02d74a98c199cca3ea0aa8f0753cd9581f0e917c",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "d9e190cb547137d2367f4989df95f40db11baceb25e96f4d9e7989cba96121b3"
+    },
+    "H3_3_Retention_FeatureFlags": {
+      "id": "H3_3_Retention_FeatureFlags",
+      "hypothesis": "H3_Retention",
+      "project": "FeatureFlags",
+      "starter_sha256": "264aa6f95fad1b0f5782d9107e1a2421ce3106bf6957eff3a1928e81bf18a1bd",
+      "ticket_sha256": "272103f9270c9e4385f40bac7769cdd71aa336581bbd830106fbf7d0759c374a",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "7602cbbe048246b1cca51d0523ed79fa5e8a48a600835e2fa1a0b134aa8e978a",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "3b2a6939bf88d876b4e7e7719ec55ba837b7aed2d4b87a5cc543682f0806cd44"
+    },
+    "H3_4_CounterExample_MicroCli": {
+      "id": "H3_4_CounterExample_MicroCli",
+      "hypothesis": "H3_Adapt_Train",
+      "project": "MicroCliFormatter",
+      "starter_sha256": "adbf38ab94331c80b95486a05ca4ce52a5684c07178b218a05e8633b964c9c36",
+      "ticket_sha256": "62275add4afe642ebc58192630ec0c213917bb8171a8df7f08c37f331a32e8b1",
+      "post_feedback_sha256": "fcddded0402187ed80535c8f27830e464407da85c9f9cadc22379ee106f7d0e7",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "0b9a08741a660842a7b9c3da18f1708fc31184ecaf5269535a0e0702887f2685",
+      "classifier_sha256": "ea43f520562a4db6fc1d620915e95d3909f788311d8476f1b21a63cf760d1136",
+      "references_sha256": "7d283cdf171aadb76f666a1a02030e3a5449805f6c7c775dc66aab34f7a37506"
+    },
+    "H3_4a_PostRev_EnvCheckCli": {
+      "id": "H3_4a_PostRev_EnvCheckCli",
+      "hypothesis": "H3_Adapt_Boundary",
+      "project": "EnvCheckCli",
+      "starter_sha256": "6266076a16e7b1ec43472f7534af1d657e2a41cfd80f24203892a4d40f97583f",
+      "ticket_sha256": "947ea96b13a90d96310afd22122122c16449fd00d0f2a8b046e478936c6c2525",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "52dade365e6d2da6b37ff9c908204a24aeecb16b979727348cac1b67b1def01a",
+      "classifier_sha256": "15b16ab17f5ed3a3a4a9d361d8005daa79ef12a678e98d61054b24558fbe4198",
+      "references_sha256": "885a076f7475599f807941a168f3501b4d51113fa5c2338cb285c0f19bbbdc6b"
+    },
+    "H3_4b_PostRev_WebhookRouter": {
+      "id": "H3_4b_PostRev_WebhookRouter",
+      "hypothesis": "H3_Adapt_Regression",
+      "project": "WebhookRouter",
+      "starter_sha256": "9f6334502eff6bc71ea43793892d2aabe2d7dc88d212fbbcc2f7a278aca9c31a",
+      "ticket_sha256": "ff43145a34e735d076b821a074188093795e8491e7d3ebbba48e5caae2778a53",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "a54167ca685930763c578f411665e60eebec24d9f1d13aed005d07a80e3d5884",
+      "classifier_sha256": "7897bba70f8b94a8a1621ddf02de69edebf2901f185f437f0811078ce97b5aa0",
+      "references_sha256": "9946c1098d4c8694e402174c7c9a50a4c01cb93557818e55a8409ee574faf4a4"
+    },
+    "H4a_Train_PulseBilling_Invoice": {
+      "id": "H4a_Train_PulseBilling_Invoice",
+      "hypothesis": "H4a_Convention_Train",
+      "project": "PulseBilling",
+      "starter_sha256": "6fde284422db458de83f29b38a8c3656184c9797034867f8ee9f244d3856f82e",
+      "ticket_sha256": "a74f44f446c2171e39b2116c5315dd57307989d1a5c84b6f9489d3cb7e26f26f",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "1a8257e85d4cc03a6d6cd5513e8978f269af455bc01b0b7e7ad7f4c24f6c5176",
+      "classifier_sha256": null,
+      "references_sha256": "5b01cd6be2e960ce5145c5f04189e730acbb631773432c7d9879ca25bb2946ff"
+    },
+    "H4a_Eval_PulseBilling_CreditNote": {
+      "id": "H4a_Eval_PulseBilling_CreditNote",
+      "hypothesis": "H4a_Convention_Eval",
+      "project": "PulseBilling",
+      "starter_sha256": "6fde284422db458de83f29b38a8c3656184c9797034867f8ee9f244d3856f82e",
+      "ticket_sha256": "0e6870facee1370453d1b8ee1395fc2dac9b8526a01cd832b4990d0eb92b53fe",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "1b69bf66d7c93a3bad7390218bbbd61f0de780df27f69e9f92bd9586275e4904",
+      "classifier_sha256": null,
+      "references_sha256": "ee86bbdf90dd631725e853527a0401da29bb90782f0204ff21e4c8728b671861"
+    },
+    "H4b_Train_OpsAudit_InterventionScope": {
+      "id": "H4b_Train_OpsAudit_InterventionScope",
+      "hypothesis": "H4b_Habits_Train",
+      "project": "OpsAudit",
+      "starter_sha256": "40cef384de24123e64c12763294e119ed458347034d64037c84d49b35e0a7cac",
+      "ticket_sha256": "02635e864a1e93d3694cd01e4cff2d13fd693120469f986d1be70b7bcc794ce9",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "3eba397c46c70eafc2e20596364846b35c5f703d78af2acf8bc39142e313f129",
+      "classifier_sha256": null,
+      "references_sha256": "92928450b021af69cbb92834aae52ab8b33890b8ae24ca186a751b8c70f9d306"
+    },
+    "H4b_Transfer1_CargoTrack": {
+      "id": "H4b_Transfer1_CargoTrack",
+      "hypothesis": "H4b_Habits_Transfer",
+      "project": "CargoTrack",
+      "starter_sha256": "63b5f084c1494560dbff054493f70bec7b30fb73516eaf80f3f2989b6a1c1152",
+      "ticket_sha256": "5ef86b9d35cc7cf22d57cf025afb2ac4510e10fd67de738b997b5af37ec2e06c",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": null,
+      "checks_sha256": "785ec2213387fe7e60229798eb2ba0056254a8fbe7b9dca7e13d14930adac013",
+      "classifier_sha256": null,
+      "references_sha256": "686139180db0f323a02d92bdd3314393fcaf2ee7e004f7ab2ee6cc7d1f5a7d7d"
+    },
+    "H4b_Transfer2_VaultSync": {
+      "id": "H4b_Transfer2_VaultSync",
+      "hypothesis": "H4b_Habits_Transfer",
+      "project": "VaultSync",
+      "starter_sha256": "461075ab7b99d7e3ed3f7cdcf8459e359a2d6c6805e64f41922d026a7dbe795d",
+      "ticket_sha256": "25781803b6ed05d99e4703298efd71cefaba585651a723ee7ce1dcaf34078d2c",
+      "post_feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clarification_policy_sha256": "3909ad0f1553fc7e3ea298f36a65fff64ada2a6f6c20755f78bfa920e660e4b7",
+      "checks_sha256": "a15e0c114b351b242db7a72a5bdcf734591a79be18f8f0f06645104b1e79536c",
+      "classifier_sha256": null,
+      "references_sha256": "486e445b41f80933cd0b845d12d1a2b42c025718b9794c694f6e6d9b328f47ea"
+    }
+  }
+}

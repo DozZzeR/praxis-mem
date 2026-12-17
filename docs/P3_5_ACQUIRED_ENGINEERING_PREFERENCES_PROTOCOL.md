@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-17  
 **Branch:** `retrieval-v2`  
-**Status:** **STAGE 0 APPROVED & LOCKED** (`$0.60` USD hard cap, `N` baseline calibration + deterministic acceptance audit). **Stage 1 must NOT start until Stage 0 results and final Stage 1 config are reviewed and approved by the owner.**  
+**Status:** **STAGE 1 (OPTION A) APPROVED & LOCKED** (`$1.50` USD total hard cap including `$0.01018` `N_H4_2` diagnostic check; `claude-haiku-5-5`, `effort: low`, `2` independent trajectories).  
 **Guardrails:** TrialMem `src/` strictly frozen (`49/49` tests, `minimal` `1,761B`, `read-only` `590B`), zero new MCP tools or subsystems, no Ollama, no `passw_share` edits, no cross-model transfer without separate approval, no `git push`, zero handoff contamination in subject stores.
 
 ---
