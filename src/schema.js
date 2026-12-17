@@ -5,14 +5,22 @@ const short = z.string().trim().min(1).max(800);
 const tag = z.string().regex(/^[\p{L}\p{N}_./-]{1,64}$/u);
 const tags = z.array(tag).max(20).default([]);
 const claim = z.object({
-  kind: z.enum(['fact', 'preference', 'heuristic', 'practice']),
+  kind: z.enum(['fact', 'preference', 'heuristic', 'practice', 'decision']),
   statement: short,
   required: tags,
   excluded: tags,
+  authority: z.string().trim().min(1).max(200).optional(),
+  alternatives: z.string().trim().min(1).max(400).optional(),
+  premise: z.string().trim().min(1).max(400).optional(),
 }).strict().refine(c => !c.required.some(t => c.excluded.includes(t)), 'Conflicting scopes');
 const link = z.object({ episode: id, polarity: z.enum(['pro', 'contra']), why: short }).strict();
 const revision = z.number().int().positive();
-const observation = z.object({text:short,source:short,derived_from:id.optional()}).strict();
+const observation = z.object({
+  text: short,
+  source: short,
+  derived_from: id.optional(),
+  origin: z.enum(['agent_report', 'agent_hypothesis']).optional(),
+}).strict();
 const context = z.object({present:tags,absent:tags}).strict()
   .refine(v => !v.present.some(t => v.absent.includes(t)), 'Conflicting context');
 export const schemas = {
@@ -47,6 +55,7 @@ export const schemas = {
     claim, evidence: z.array(link).min(1).max(20),
     topic_ids: z.array(id).max(20).optional(),
     action: z.enum(['revise', 'contest', 'retire']).default('revise'),
+    carry_evidence: z.boolean().default(false),
   }).strict(),
   recall: z.object({
     agent_id:id.optional(),

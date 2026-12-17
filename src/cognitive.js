@@ -61,17 +61,21 @@ const COGNITIVE_TOOLS = {
   },
   remember: {
     name: 'remember',
-    description: 'Save a lesson, fact, preference, or practice (candidate). applies/excludes set context tags; topic sets scope.',
+    description: 'Save a lesson, fact, preference, practice, or decision (candidate). basis=hypothesis marks an unverified guess.',
     inputSchema: {
       type: 'object',
       required: ['text'],
       properties: {
         text: { type: 'string' },
-        kind: { type: 'string', enum: ['fact', 'heuristic', 'preference', 'practice'] },
+        kind: { type: 'string', enum: ['fact', 'heuristic', 'preference', 'practice', 'decision'] },
+        basis: { type: 'string', enum: ['observation', 'hypothesis'] },
         applies: { type: 'array', items: { type: 'string' } },
         excludes: { type: 'array', items: { type: 'string' } },
         topic: { type: 'string' },
         why: { type: 'string' },
+        authority: { type: 'string' },
+        alternatives: { type: 'string' },
+        premise: { type: 'string' },
       },
     },
   },
@@ -89,6 +93,8 @@ const COGNITIVE_TOOLS = {
         applies: { type: 'array', items: { type: 'string' } },
         excludes: { type: 'array', items: { type: 'string' } },
         topic: { type: 'string' },
+        premise: { type: 'string' },
+        carry_evidence: { type: 'boolean' },
       },
     },
   },
@@ -221,13 +227,21 @@ export class CognitiveFacade {
     if (!text) throw Error('missing_text');
     if (text.length > 800) throw Error('text_too_long');
     const kind = args.kind || 'heuristic';
-    if (!['fact', 'heuristic', 'preference', 'practice'].includes(kind)) {
+    if (!['fact', 'heuristic', 'preference', 'practice', 'decision'].includes(kind)) {
       throw Error(`invalid_kind:${kind}`);
     }
+    const rawBasis = args.basis === undefined || args.basis === null ? 'observation' : String(args.basis).trim();
+    if (!['observation', 'hypothesis'].includes(rawBasis)) {
+      throw Error(`invalid_basis:${rawBasis}`);
+    }
+    const origin = rawBasis === 'hypothesis' ? 'agent_hypothesis' : 'agent_report';
     const required = cleanTags(args.applies ?? [], 'applies');
     const excluded = cleanTags(args.excludes ?? [], 'excludes');
     if (required.some(t => excluded.includes(t))) throw Error('conflicting_scopes');
     const why = String(args.why || 'Recorded by agent from session observation.').trim().slice(0, 800);
+    const authority = args.authority ? String(args.authority).trim().slice(0, 200) : undefined;
+    const alternatives = args.alternatives ? String(args.alternatives).trim().slice(0, 400) : undefined;
+    const premise = args.premise ? String(args.premise).trim().slice(0, 400) : undefined;
 
     let topicIds;
     let topicNote = '';
@@ -241,13 +255,19 @@ export class CognitiveFacade {
       }
     }
 
+    const claimBody = { kind, statement: text, required, excluded };
+    if (authority) claimBody.authority = authority;
+    if (alternatives) claimBody.alternatives = alternatives;
+    if (premise) claimBody.premise = premise;
+
     const commitInput = {
       key: `cog-rem-${randomUUID()}`,
       episode: {
         source: this.ctx?.episodeSource || 'agent_report',
+        origin,
         text: why === text ? text : `${text} — ${why}`.slice(0, 800),
       },
-      claim: { kind, statement: text, required, excluded },
+      claim: claimBody,
       evidence: [{ episode: '$new', polarity: 'pro', why }],
       adopt_practice: false,
     };
@@ -307,7 +327,21 @@ export class CognitiveFacade {
     });
 
     const nextClaim = action === 'revise'
-      ? { kind: curBody.kind, statement: replacementText, required, excluded }
+      ? {
+          kind: curBody.kind,
+          statement: replacementText,
+          required,
+          excluded,
+          ...(args.authority !== undefined
+            ? (String(args.authority || '').trim() ? { authority: String(args.authority).trim().slice(0, 200) } : {})
+            : (curBody.authority ? { authority: curBody.authority } : {})),
+          ...(args.alternatives !== undefined
+            ? (String(args.alternatives || '').trim() ? { alternatives: String(args.alternatives).trim().slice(0, 400) } : {})
+            : (curBody.alternatives ? { alternatives: curBody.alternatives } : {})),
+          ...(args.premise !== undefined
+            ? (String(args.premise || '').trim() ? { premise: String(args.premise).trim().slice(0, 400) } : {})
+            : (curBody.premise ? { premise: curBody.premise } : {})),
+        }
       : curBody;
 
     const polarity = action === 'contest' ? 'contra' : 'pro';
@@ -319,6 +353,7 @@ export class CognitiveFacade {
       reason,
       claim: nextClaim,
       evidence: [{ episode: epRes.episode, polarity, why: reason }],
+      carry_evidence: Boolean(args.carry_evidence && action === 'revise'),
     };
     if (topicIds !== undefined) revInput.topic_ids = topicIds;
 

@@ -176,7 +176,14 @@ export class Store {
       const choice = decision ?? this.practiceChoice(id,rev-1);
       this.db.prepare('INSERT INTO practice_choice VALUES(?,?,?)').run(id,rev,choice);
     }
-    this.db.prepare('INSERT INTO claim_search VALUES(?,?,?)').run(id,rev,[body.statement,...body.required].join(' '));
+    const indexedWords = [
+      body.statement,
+      ...(body.required || []),
+      body.premise || '',
+      body.alternatives || '',
+      body.authority || '',
+    ].filter(Boolean).join(' ');
+    this.db.prepare('INSERT INTO claim_search VALUES(?,?,?)').run(id, rev, indexedWords);
     const insert = this.db.prepare('INSERT INTO evidence VALUES(?,?,?,?,?)');
     for (const e of links) {
       insert.run(id, rev, e.episode, e.polarity, e.why);
@@ -192,7 +199,7 @@ export class Store {
     const result = {};
     if (args.episode) {
       const e = args.episode;
-      result.episode = this.addEpisode(e.text, e.source, e.derived_from);
+      result.episode = this.addEpisode(e.text, e.source, e.derived_from, e.origin ?? 'agent_report');
     }
     if (args.claim) {
       const links = args.evidence.map(e => ({
@@ -290,14 +297,40 @@ export class Store {
       throw Error('status_change_requires_same_claim');
     }
     const previous = this.links(head.id,head.rev);
-    const links = args.evidence.map(e => {
+    const mapLink = e => {
       const old = previous.find(p => p.episode === e.episode && p.polarity === e.polarity);
       if (!old?.context) return e;
       return {...e, context:old.context, fit:applicability(args.claim,JSON.parse(old.context))};
-    });
+    };
+    const nextLinks = args.evidence.map(mapLink);
+    let links = nextLinks;
+    if (args.carry_evidence && args.action === 'revise') {
+      const merged = [];
+      const seen = new Set();
+      for (const old of previous) {
+        const key = `${old.episode}:${old.polarity}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(old.context
+          ? { episode: old.episode, polarity: old.polarity, why: old.why, context: old.context, fit: applicability(args.claim, JSON.parse(old.context)) }
+          : { episode: old.episode, polarity: old.polarity, why: old.why });
+      }
+      for (const e of nextLinks) {
+        const key = `${e.episode}:${e.polarity}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(e);
+      }
+      links = merged;
+    }
     const out = this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links);
     if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
     return out;
+  }
+  // Trusted host entry point for externally verified check/reproduction outcomes (absent from MCP).
+  recordVerifiedCheck(text, source, parent = null) {
+    if (!String(text || '').trim() || !String(source || '').trim()) throw Error('invalid_verified_check');
+    return this.transaction(() => this.addEpisode(String(text).trim().slice(0, 800), String(source).trim().slice(0, 800), parent, 'verified_check'));
   }
   // Owner entry point, intentionally absent from MCP. Approval applies to the exact snapshot.
   review(id, expected, decision, reason) {
