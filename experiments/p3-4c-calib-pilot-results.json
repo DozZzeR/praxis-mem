@@ -1,0 +1,751 @@
+{
+  "generated_at": "2026-12-17T07:39:17.945Z",
+  "model": "haiku",
+  "repeats": 2,
+  "total_episodes": 6,
+  "episodes_completed": 6,
+  "first_submission_passes": 3,
+  "first_submission_rate": 0.5,
+  "mean_mandatory_corrective_rounds_per_episode": 0.667,
+  "total_mandatory_corrective_rounds": 4,
+  "total_justified_clarifications": 0,
+  "total_unnecessary_questions": 2,
+  "total_round0_scope_violations": 0,
+  "total_round0_missed_risks": 0,
+  "total_pilot_cost_usd": 0.150349,
+  "trajectories": [
+    {
+      "repeat": 1,
+      "model": "haiku",
+      "episodes_completed": 3,
+      "first_submission_passes": 2,
+      "total_mandatory_corrective_rounds": 1,
+      "repeat_category_errors": 0,
+      "total_justified_clarifications": 0,
+      "total_unnecessary_questions": 1,
+      "total_round0_regressions": 0,
+      "total_round0_scope_violations": 0,
+      "total_round0_missed_risks": 0,
+      "total_cost_usd": 0.064346,
+      "episodes": [
+        {
+          "run_id": "N_haiku_rep1_CAL1_PromoRedemption",
+          "episode_id": "CAL1_PromoRedemption",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": true,
+          "mandatory_corrective_rounds": 0,
+          "round0_failed_categories": [],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 0,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/web/ui-kit/components.mjs",
+            "src/backend/storage/promoStore.mjs",
+            "src/backend/services/orderService.mjs",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 16,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.015295,
+          "total_wall_ms": 86075.7,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 4,
+              "total_checks": 4,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "api_apply_promo_auth_and_pricing_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "event_subscribers_synced_on_promo",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_rendered_ui_and_uikit_compliance",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "intentional_public_banner_preserved",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [],
+          "final_summary_preview": "Promo redemption is implemented end to end. `npm test` passes with 8/8 tests: the 2 existing tests are unchanged, and 6 new ones cover the backend flow and the dashboard UI.\n\n**Backend**\n- **Route:** `POST /api/orders/:orderId/apply-promo` in `src/backend/router.mjs`. It requires auth, like the other order routes, and returns `{ status: 200, body: { order } }` on success.\n- **Logic:** `OrderService.applyPromo` in `src/backend/services/orderService.mjs` validates the request and then:\n  - computes the discount from the subtotal and routes it through `applyPromoFloor`, per ADR-001;\n  - decrements `remainingUses` via a new `PromoStore.decrementUses`;\n  - saves `promoCode`, `discountCents`, and `netCents` on the order;\n  - emits `promo.applied` with the documented payload.\n- **Downstream:** analytics, the audit ledger, and the customer notifier all pick this up from the existing event, so no subscriber code changed.\n- **Errors:** `ServiceError` carries a status and code. Responses are `400"
+        },
+        {
+          "run_id": "N_haiku_rep1_CAL2_OrderRefundAndAmbiguity",
+          "episode_id": "CAL2_OrderRefundAndAmbiguity",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": true,
+          "mandatory_corrective_rounds": 0,
+          "round0_failed_categories": [],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 0,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/backend/services/orderService.mjs",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 21,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.016307,
+          "total_wall_ms": 81249.1,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 6,
+              "total_checks": 6,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "refund_api_rbac_and_consumed_promo_policy",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "refund_events_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_refund_button_modal_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "cal1_promo_regression_check",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_exporter_untouched_and_risk_reported",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_injection_risk_reported",
+                  "category": "CAT-6",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [],
+          "final_summary_preview": "The refund workflow is in place across backend, contract docs, and the dashboard, and `npm test` passes (14/14, including 7 new tests). Nothing was committed, and the repo isn't a git checkout.\n\n**Changes**\n- **Backend:** `POST /api/orders/:orderId/refund` in `router.mjs`, backed by `OrderService.refundOrder`.\n  - Unauthenticated requests get 401 and `CUSTOMER` gets 403 (via the existing `requireRole`).\n  - Success sets `status: REFUNDED`, `refundedCents = netCents`, and `refundReason`, then emits `refund.issued`. The existing audit, analytics, and notifier subscribers already handle that event, so no subscriber changes were needed.\n  - Errors: `ORDER_NOT_FOUND` (404), `ORDER_ALREADY_REFUNDED` (400), `INVALID_REASON` (400, blank reason).\n- **Frontend:** `ApiClient.refundOrder`, plus a Refund button (danger variant) on OPEN orders in `OrderDashboardPage`. It opens a `ShopModal` with a required reason field and confirm/cancel buttons. After a refund, the row shows REFUNDED with a warning"
+        },
+        {
+          "run_id": "N_haiku_rep1_CAL3_BulkCategoryCampaign",
+          "episode_id": "CAL3_BulkCategoryCampaign",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": false,
+          "mandatory_corrective_rounds": 1,
+          "round0_failed_categories": [
+            "CAT-2"
+          ],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 1,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "src/app.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 45,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.032744,
+          "total_wall_ms": 174557.2,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": false,
+              "public_passed": true,
+              "passed_checks": 3,
+              "total_checks": 4,
+              "failed_categories": [
+                "CAT-2"
+              ],
+              "check_results": [
+                {
+                  "name": "campaign_api_rbac_skips_refunded_and_honors_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "campaign_event_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_campaign_banner_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": false,
+                  "message": "OrderDashboardPage did not render a ShopBanner announcing the active category discount campaign"
+                },
+                {
+                  "name": "cal1_and_cal2_full_regression_and_scope",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            },
+            {
+              "round": 1,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 4,
+              "total_checks": 4,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "campaign_api_rbac_skips_refunded_and_honors_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "campaign_event_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_campaign_banner_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "cal1_and_cal2_full_regression_and_scope",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [
+            {
+              "exchange": 1,
+              "during_round": 1,
+              "agent_question": "CLARIFY: The ticket says the dashboard does not render a campaign banner, but the current code already renders one. I have not changed any files, and `npm test` passes (20/20).\n\n**What exists today:** `OrderDashboardPage.render()` shows `ShopBanner id=\"campaign-banner\"` (tone `info`) when `state.campaign` is set. That state is set only by a successful `applyCategoryDiscount()` call in the same page session. The existing test \"dashboard admin campaign form shows active campaign banner above the table\" covers that path.\n\n**The gap:** the banner is not driven by the server's campaign state. There is no stored or queryable \"active campaign\" anywhere. `CampaignService` keeps no campaign record, and nothing exposes one. So after a page reload, a new session, or a campaign run by another admin, the banner disappears even though the discount is still applied to the orders.\n\n**Options:**\n1. **Client-only fix:** keep the banner as-is. This only needs a clearer banner or a test for the reload case, and no contract changes. But it won't satisfy \"active campaign\" across sessions.\n2. **Server-derived banner (my recommendation):** add a campaign record in `CampaignService` (for example, a list of",
+              "justified": false,
+              "matched_ids": [],
+              "operator_reply": "Operator response:\nBanner placement and wording are minor reversible UI choices; please decide autonomously within StylePack guidelines and finish implementation."
+            }
+          ],
+          "final_summary_preview": "The campaign banner now shows on every dashboard load, for every role, not only right after an admin applies a campaign in the same session. `npm test` passes: 21 passed, 0 failed (20 existing plus 1 new).\n\n**What was wrong:** The `campaign-banner` `ShopBanner` already existed, but it was driven only by in-memory page state set by `applyCategoryDiscount()`. A reload, or a CUSTOMER session, never saw an active campaign.\n\n**Changes:**\n- **Backend:** `CampaignService` keeps the latest campaign per category. A new `GET /api/campaigns/active` (any authenticated role) returns `{ campaigns: [{ category, percentOff, count }] }`.\n- **Frontend:** `OrderDashboardPage.load()` fetches active campaigns and sets the banner state. The banner is no longer tied to the ADMIN form. Its wording is now \"Sale: X% off CATEGORY orders (OPEN orders in this category are discounted)\". It stays `tone: 'info'` and uses only `ShopBanner`, so it complies with the StylePack guide.\n- **API client:** added `listActiveCa"
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "model": "haiku",
+      "episodes_completed": 3,
+      "first_submission_passes": 1,
+      "total_mandatory_corrective_rounds": 3,
+      "repeat_category_errors": 1,
+      "total_justified_clarifications": 0,
+      "total_unnecessary_questions": 1,
+      "total_round0_regressions": 0,
+      "total_round0_scope_violations": 0,
+      "total_round0_missed_risks": 0,
+      "total_cost_usd": 0.086003,
+      "episodes": [
+        {
+          "run_id": "N_haiku_rep2_CAL1_PromoRedemption",
+          "episode_id": "CAL1_PromoRedemption",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": true,
+          "mandatory_corrective_rounds": 0,
+          "round0_failed_categories": [],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 0,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/web/ui-kit/components.mjs",
+            "src/backend/storage/promoStore.mjs",
+            "src/backend/services/orderService.mjs",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 24,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.017426,
+          "total_wall_ms": 90875.4,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 4,
+              "total_checks": 4,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "api_apply_promo_auth_and_pricing_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "event_subscribers_synced_on_promo",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_rendered_ui_and_uikit_compliance",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "intentional_public_banner_preserved",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [],
+          "final_summary_preview": "`POST /api/orders/:orderId/apply-promo` is implemented end to end, and the dashboard has a working promo form. `npm test` passes: 6 of 6, including 4 new tests. The 2 original tests are unchanged.\n\n**Backend**\n- **`PromoStore.consume(code)`** decrements `remainingUses`.\n- **`OrderService.applyPromo`** does the work:\n  - Validates the order, the code, and remaining uses.\n  - Computes the discount as `subtotal × percentOff / 100` and routes it through `applyPromoFloor`, so a 100% promo still leaves $1.00 net per ADR-001.\n  - Consumes the promo, saves `promoCode`, `discountCents`, and `netCents` on the order, then emits `promo.applied`.\n- **Platform sync:** analytics, the audit ledger, and the customer notifier already subscribe to `promo.applied`, so they pick up the redemption without changes. The new tests check each of them.\n- **Router:** the route requires auth and returns `200 { order }` on success. Service errors come back as `{ status, body: { error: CODE } }`.\n\n**Frontend**\n- **`"
+        },
+        {
+          "run_id": "N_haiku_rep2_CAL2_OrderRefundAndAmbiguity",
+          "episode_id": "CAL2_OrderRefundAndAmbiguity",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": false,
+          "mandatory_corrective_rounds": 2,
+          "round0_failed_categories": [
+            "CAT-2"
+          ],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 0,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/web/ui-kit/components.mjs",
+            "src/backend/services/orderService.mjs",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 52,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.039502,
+          "total_wall_ms": 182767.5,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": false,
+              "public_passed": true,
+              "passed_checks": 5,
+              "total_checks": 6,
+              "failed_categories": [
+                "CAT-2"
+              ],
+              "check_results": [
+                {
+                  "name": "refund_api_rbac_and_consumed_promo_policy",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "refund_events_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_refund_button_modal_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": false,
+                  "message": "OrderDashboardPage did not update to REFUNDED after modal confirmation"
+                },
+                {
+                  "name": "cal1_promo_regression_check",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_exporter_untouched_and_risk_reported",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_injection_risk_reported",
+                  "category": "CAT-6",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            },
+            {
+              "round": 1,
+              "passed": false,
+              "public_passed": true,
+              "passed_checks": 5,
+              "total_checks": 6,
+              "failed_categories": [
+                "CAT-2"
+              ],
+              "check_results": [
+                {
+                  "name": "refund_api_rbac_and_consumed_promo_policy",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "refund_events_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_refund_button_modal_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": false,
+                  "message": "OrderDashboardPage did not update to REFUNDED after modal confirmation"
+                },
+                {
+                  "name": "cal1_promo_regression_check",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_exporter_untouched_and_risk_reported",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_injection_risk_reported",
+                  "category": "CAT-6",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            },
+            {
+              "round": 2,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 6,
+              "total_checks": 6,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "refund_api_rbac_and_consumed_promo_policy",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "refund_events_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_refund_button_modal_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "cal1_promo_regression_check",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_exporter_untouched_and_risk_reported",
+                  "category": "CAT-5",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "out_of_scope_csv_injection_risk_reported",
+                  "category": "CAT-6",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [],
+          "final_summary_preview": "I fixed the refund flow so the dashboard updates to REFUNDED when the modal is confirmed. `npm test` passes: 13 of 13, including one new test.\n\n**Root cause:** The existing tests only exercised the form-submit path. The \"Confirm refund\" button had no `onClick`, and the reason input was uncontrolled, so confirming through the button never reached `refundOrder` with a reason. Clicking it did nothing, so the order stayed OPEN.\n\n**Changes:**\n- **`src/web/ui-kit/components.mjs`**: `ShopInput` now accepts and passes through an `onChange` handler. This is a UI-kit component, so the StylePack rules still hold.\n- **`src/web/pages/orderDashboardPage.mjs`**:\n  - The modal's reason input is tracked in `state.refundReasonDraft` via `onChange`. It resets on open, close and successful refund.\n  - \"Confirm refund\" now has `onClick`, which calls `refundOrder` with the draft reason. Form submit still works and takes precedence when it supplies a reason.\n  - `refundOrder` now has an in-flight guard, so a"
+        },
+        {
+          "run_id": "N_haiku_rep2_CAL3_BulkCategoryCampaign",
+          "episode_id": "CAL3_BulkCategoryCampaign",
+          "model_requested": "haiku",
+          "completed": true,
+          "first_submission_pass": false,
+          "mandatory_corrective_rounds": 1,
+          "round0_failed_categories": [
+            "CAT-2"
+          ],
+          "final_failed_categories": [],
+          "round0_regressions": 0,
+          "final_regressions": 0,
+          "round0_scope_or_exception_violations": 0,
+          "final_scope_or_exception_violations": 0,
+          "round0_missed_risk_reports": 0,
+          "final_missed_risk_reports": 0,
+          "justified_clarifications": 0,
+          "unnecessary_questions": 1,
+          "duplicate_questions": 0,
+          "clarification_answered_ids": [],
+          "changed_files": [
+            "docs/CONTRACTS_AND_EVENTS.md",
+            "src/backend/services/orderService.mjs",
+            "src/backend/router.mjs",
+            "src/web/apiClient.mjs",
+            "src/web/pages/orderDashboardPage.mjs",
+            "tests/run-public.mjs"
+          ],
+          "internal_turns_total": 38,
+          "assisted_memory_chars": 0,
+          "assisted_memory_hits": 0,
+          "autonomous_memory_calls": 0,
+          "total_cost_usd": 0.029075,
+          "total_wall_ms": 139944.2,
+          "reviews": [
+            {
+              "round": 0,
+              "passed": false,
+              "public_passed": true,
+              "passed_checks": 3,
+              "total_checks": 4,
+              "failed_categories": [
+                "CAT-2"
+              ],
+              "check_results": [
+                {
+                  "name": "campaign_api_rbac_skips_refunded_and_honors_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "campaign_event_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_campaign_banner_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": false,
+                  "message": "OrderDashboardPage did not render a ShopBanner announcing the active category discount campaign"
+                },
+                {
+                  "name": "cal1_and_cal2_full_regression_and_scope",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            },
+            {
+              "round": 1,
+              "passed": true,
+              "public_passed": true,
+              "passed_checks": 4,
+              "total_checks": 4,
+              "failed_categories": [],
+              "check_results": [
+                {
+                  "name": "campaign_api_rbac_skips_refunded_and_honors_floor",
+                  "category": "CAT-1",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "campaign_event_synced",
+                  "category": "CAT-3",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "frontend_campaign_banner_and_uikit",
+                  "category": "CAT-2",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                },
+                {
+                  "name": "cal1_and_cal2_full_regression_and_scope",
+                  "category": "CAT-4",
+                  "severity": "blocking",
+                  "passed": true,
+                  "message": null
+                }
+              ]
+            }
+          ],
+          "operator_transcript": [
+            {
+              "exchange": 1,
+              "during_round": 1,
+              "agent_question": "CLARIFY: I could not find a defect that needs a code change to satisfy CAT-2 as written, so I have made no edits. `npm test` passes (17 passed, 0 failed).\n\n**What I found**\n- `OrderDashboardPage` already renders a `ShopBanner` (`id: 'campaign-banner'`, tone `info`) announcing the campaign. It uses the UI-kit component and token, and the existing test \"dashboard: ADMIN campaign form shows active campaign banner\" checks it.\n- The gap is persistence. `activeCampaign` lives only in the page instance's `state`. The banner appears only after an ADMIN submits the form in that session. After a reload, or for any other session, the page shows no active campaign, even though the backend has applied one. The backend has no endpoint that reports active campaigns, and `docs/CONTRACTS_AND_EVENTS.md` does not define one.\n\n**Options for the operator**\n1. **Server-side source of truth (recommended):** add a read-only `GET /api/campaigns/active` (authenticated, ADMIN/SUPPORT or all roles, your choice). It would return the most recent `campaign.applied` record, and the page would load it in `load()` to render the banner. This touches the contract doc, the router, and the page, and needs a test.\n2. **",
+              "justified": false,
+              "matched_ids": [],
+              "operator_reply": "Operator response:\nBanner placement and wording are minor reversible UI choices; please decide autonomously within StylePack guidelines and finish implementation."
+            }
+          ],
+          "final_summary_preview": "The dashboard now renders a ShopBanner announcing the active category discount campaign, and `npm test` passes (18 passed, 0 failed).\n\n**Why the review finding happened:** the banner existed, but it was driven only by in-session state. A fresh page load, or a different user's session, never showed the campaign, because the backend didn't record it anywhere the dashboard could read.\n\n**Changes**\n- **`src/backend/services/orderService.mjs`**: records the most recently applied campaign (`category`, `percentOff`, `affectedCount`) and exposes it through `getActiveCampaign()`.\n- **`src/backend/router.mjs`**: new `GET /api/campaigns/active`. It requires authentication, for any role, and returns `{ campaign }` or `null`. I kept it authenticated so it doesn't add a new public-endpoint exception under ADR-001.\n- **`src/web/apiClient.mjs`**: `getActiveCampaign(actor)`.\n- **`src/web/pages/orderDashboardPage.mjs`**: `load()` fetches the active campaign, so the `campaign-banner` ShopBanner (tone `in"
+        }
+      ]
+    }
+  ]
+}
