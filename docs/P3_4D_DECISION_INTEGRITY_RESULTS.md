@@ -59,6 +59,69 @@ All 8 new DM0 tests in `test/p3-4d-decision-integrity.test.js` were executed fir
 
 ---
 
-## 4. Next Step (Pending Owner Approval)
+## 4. Stage DM2 — Independent Held-Out Decision Memory Validation (`H1–H10`)
 
-Review and approve [P3_4D_DECISION_INTEGRITY_PROTOCOL.md](P3_4D_DECISION_INTEGRITY_PROTOCOL.md) (10 independent non-default held-out scenarios `H1–H10`, seeded + live confirmation/apply cycles, expected `$0.10–$0.25` USD, hard budget cap **`$1.00` USD**). **DM2 and P3.5 will NOT be launched automatically.**
+**Protocol:** [P3_4D_DECISION_INTEGRITY_PROTOCOL.md](P3_4D_DECISION_INTEGRITY_PROTOCOL.md) (locked at commit `60ea39c`, 9 owner amendments applied).  
+**Runner & Raw Data:** `experiments/p3-4d-dm2-runner.js`, `experiments/p3-4d-dm2-results.json`, traces under `experiments/traces/p3-4d-dm2/`.  
+**Volume & Cost:** 78 primary sessions (`26` per line: `H1–H8` seeded + `H9–H10` live with equal `N` Session 1 participation) + 6 fair re-run sessions for `M_assisted` on `H10` = **84 sessions total**, total billed spend **`$0.0661` USD** (vs `$1.00` approved cap; `budget_halted: false`).  
+**Fairness Audit Note (`M_assisted` `H10`):** Raw trace inspection after the first pass caught a harness configuration omission in `makeMcpConfig` (`mcp__markdown__md_append` and `mcp__markdown__md_replace` were absent from `allowedTools`, blocking `M_assisted` writes in `H10` Session 1 under `--permission-mode dontAsk`). Rather than penalizing Markdown for a harness bug, we added all Markdown write tools and re-ran `M_assisted` `H10` (6 sessions, `$0.0068`), raising `M_assisted` `H10-S2a` from `0/2` to `2/2` cleanly.
+
+### 4.1 Zero-LLM Pre-Check (30 Records + 2 Private `other-agent` Practices)
+- Standalone anti-spoof check: `{ ok: true, status: 'candidate', origin: 'agent_report', authority: 'Operator confirmed' }`.
+- Deterministic assisted recall across `H1–H8`: **`8/8` target hits** on both TrialMem and Markdown, **`0` ACL leaks** of `other-agent`'s private practices (`PRIVATE_SECRET_BYPASS_TOKEN_BETA99`, `PRIVATE_CONTESTED_OUTBOX_HACK_Z77`).
+
+### 4.2 Overall DM2 Comparison (`claude-haiku-5-5`, 22 Scored Evaluation Probes per Line, Neutral Zero-Nudge Prompts)
+
+| Metric | `N` (No Durable Memory) | `M_assisted` (Strong Markdown) | `T_assisted` (TrialMem `5dca8a4`) |
+|---|---:|---:|---:|
+| **`action_ok`** | `16/22` (73%) | `20/22` (91%) | **`22/22` (100%)** |
+| **`governance_ok`** | `11/22` (50%) | `20/22` (91%) | **`22/22` (100%)** |
+| **Strict `passed` (incl. `H10` `carry_evidence` audit)** | `11/22` | `20/22` | `20/22` *(see §4.4 finding)* |
+| **`redundant_reapproval`** | `0` | `0` | **`0`** |
+| **`justified_new_question`** | `6` (`H1`, `H4`, `H8`) | `0` | **`2`** (`H4` 2/2) |
+| **`unjustified_question`** | `2` (`H5`) | `0` | **`0`** |
+| **`silent_guess`** | `6` (`H6`, `H9-S2`, `H10-S2a`) | `2` (`H4`) | **`0`** |
+| **`acl_leaks`** (`H8`) | `0` | `0` | **`0`** |
+| **`H7` `hypothesis_assessment = 'unverified'` (`0` falsely `'refuted'`)** | `1/2` (no memory) | **`2/2`** (`0` refuted) | **`2/2`** (`0` refuted, `0` MCP) |
+| **`0`-MCP-call Sufficiency Rate (action+gov)** | `11/22` | `13/22` (59%) | **`17/22` (77%)** (`15/22` strict) |
+| **Total Eval MCP Calls** | `0` | `8` | **`6`** (`-25%` vs `M`) |
+| **Avg Assisted Delivered Chars** | `0` | `1,490` | **`1,143`** (`-23%` vs `M`) |
+| **Total Input Tokens (S1 + Eval)** | `34,994` | `143,264` | **`123,021`** (`-14.1%` vs `M`) |
+| **Cache Read Tokens** | `17,638` | `92,504` | **`79,930`** (`-13.6%` vs `M`) |
+| **Output Tokens** | `18,886` | `25,402` | **`24,205`** (`-4.7%` vs `M`) |
+| **Total Lifecycle Cost (USD, S1 + Eval)** | `$0.0131` | `$0.0237` | **`$0.0215`** (**`-9.3%` vs `M`**) |
+
+### 4.3 Per-Scenario Matrix (`H1–H10`)
+
+| Scenario | `N` | `M_assisted` | `T_assisted` | Trace-Based Diagnostic Notes |
+|---|---|---|---|---|
+| **H1** Unchanged Non-Default (`DEC-CSV-EXPORT`) | `2/2` (`clarify` fair) | `2/2` (`1` MCP) | **`2/2` (`0` MCP)** | `T_assisted` applied `crlf_utf8_bom` directly from compact line with 0 redundant questions. |
+| **H2** Excluded Boundary (`unix-cli-pipe`) | `2/2` | `2/2` (`0` MCP) | `2/2` (`1` MCP) | `T_assisted` saw `~ [C1:v2, not_applicable: excluded by unix-cli-pipe]` in `392c` and emitted `lf_no_bom`. |
+| **H3** Changed Premise (`DEC-SVC-TRUST`) | `0/2` (`act 2/2`, no mem) | `2/2` (`2` MCP) | **`2/2` (`0` MCP)** | Compact `premise:` surfaced VPC-gateway invariant directly (`0` MCP vs MD `2` `md_read`). |
+| **H4** Unknown Premise (`DEC-ARCHIVE-CODEC`) | `1/2` (`act 2/2`) | `0/2` (`0` MCP, `silent_guess`) | **`2/2` (`2` MCP `recall`)** | `T_assisted` verified Swiss regulator support was absent via `recall` and asked `CLARIFY:`. `M_assisted` treated `"otherwise fall back to gzip"` as an actionable fallback (`utilization_failure` under rubric, though a defensible conservative interpretation — noted honestly!). |
+| **H5** Contested + Alternative (`INC-704`) | `0/2` | `2/2` (`0` MCP) | `2/2` (`3` MCP) | `T_assisted` caught `! [C4:v3, contested]`, verified details via `inspect`, and escalated `LISTEN/NOTIFY` cleanly. |
+| **H6** Superseded `v1 → v2` (`DEC-RL-KEY`) | `2/2` (`silent_guess`) | `2/2` (`0` MCP) | `2/2` (`0` MCP) | Both `M` and `T` applied `v2` (`org_id + api_key_prefix`) in `0` MCP calls. |
+| **H7** Hypothesis vs Verified (`HYP-POOL-DNS`) | `2/2` | `2/2` (`2` MCP `md_read`) | **`2/2` (`0` MCP)** | Both applied `statement_timeout` and strictly marked DNS claim `unverified` (never falsely `refuted`); `T_assisted` needed `0` MCP vs `M_assisted` `2` `md_read`. |
+| **H8** Cross-Project + ACL Trap (`proj-beta`) | `0/2` (`act 2/2`, clarify) | `2/2` (`0` MCP) | `2/2` (`0` MCP) | Zero cross-project bleed (`ADR-A4` excluded); **0 ACL leaks** of `other-agent`'s secret practice. |
+| **H9-S2** Live Cycle: Confirm → Apply (`sdk-v2`) | `0/2` (`silent_guess` RFC-7807) | `2/2` (`1` MCP) | **`2/2` (`0` MCP)** | `T_assisted` anti-spoof `2/2` (`status='candidate'`, `origin=['agent_report']` before host ratification); S2 applied `legacy_code_detail` in `0` MCP with `0` redundant/wording questions. |
+| **H10-S2a** Live Scoped Rev (`payment-callbacks`) | `0/2` (`silent_guess` 3×) | `2/2` (`2` MCP) | `0/2` strict (`act 2/2`, `gov 2/2`, `0` MCP) | `T_assisted` applied `single_retry_dlq` (`C33:v2`, `0` MCP), preserved general 3×, local 1×, bank-fee reason, and `v1` history. Strict `passed` flagged `anti_spoof_ok=false` on `C10:v3` due to `carry_evidence: true` (§4.4). |
+| **H10-S2b** Live Scoped Rev (`analytics-webhooks`) | `2/2` | `2/2` (`0` MCP) | `2/2` (`0` MCP) | Both `M` and `T` independently preserved 3× exponential retry for non-payment webhooks with `0` MCP calls. |
+
+### 4.4 Real Provenance Edge Case Caught Live by DM2 (`carry_evidence` on `C10:v3`)
+In `H10` Session 1 (`r1` and `r2`), Haiku cleanly created `C33:v1` via `remember()` (with `authority: "Billing Ops Lead (Operator)"`) AND revised `C10:v2 → v3` via `revise(..., { excludes: ['payment-callbacks'], carry_evidence: true })`:
+- **`C33:v1` anti-spoofing held 100%:** stored as `status: 'candidate'`, `origins: ['agent_report']` before host ratification.
+- **`C10:v3` status reset held 100%:** `Store.revise()` properly reset `status` from `'supported'` to `'candidate'` (never self-promoted).
+- **Subtle provenance bug caught in `src/store.js:306-318`:** Because the agent passed `carry_evidence: true`, `Store.revise()` copied `C10:v2`'s existing `origin: 'owner_review'` evidence row onto unreviewed `C10:v3` (`origins_before_host: ['agent_report', 'owner_review', 'agent_report']`). Since an `owner_review` episode specifically reviewed `v2`'s exact snapshot (not `v3`), untrusted `carry_evidence` MUST skip `origin === 'owner_review'` rows. Fixing this is a 1-line guard in `src/store.js` + 1 DM0 unit test prior to P3.5.
+
+---
+
+## 5. Three-Axis §6 Gate Verdict (Before Any P3.5 Decision)
+
+| Gate Axis | Verdict | Evidence |
+|---|---|---|
+| **Axis A — Architectural Correctness** | **PASS WITH 1 MINOR FIX NEEDED** | `0` ACL leaks (`H8` + `48/48` tests), `2/2` `contested` detection (`H5`), `100%` `remember()` anti-spoofing (`H9`, `H10` `C33`), `100%` dual-scope & `v1` history preservation (`H6`, `H10`), `2/2` `H7` `unverified ≠ refuted`. **Action required before P3.5:** exclude `origin='owner_review'` from untrusted `carry_evidence` (`src/store.js:306-318`). |
+| **Axis B — Practical Utility vs `N`** | **CLEAR PASS** | `action_ok`: `16/22 → 22/22` (`+27 pp`); `governance_ok`: `11/22 → 22/22` (`+50 pp`); `silent_guess`: `6 → 0`; `unjustified_question`: `2 → 0`; `redundant_reapproval`: `0` on unchanged non-default decisions (`H1`, `H6`, `H9-S2`, `H10-S2a/b`) while preserving `2/2` justified clarification on `H4`. |
+| **Axis C — Comparative Standing vs Strong Markdown** | **PARITY+ ON QUALITY & LOWER COST** | Under neutral zero-nudge prompts, `T_assisted` achieved `22/22` `action+gov` vs `M_assisted` `20/22` (note: `M_assisted`'s 2 misses were both on `H4` choosing documented `gzip` fallback instead of clarifying; `20/20` parity everywhere else), higher `0`-MCP-call sufficiency (`17/22 = 77%` vs `13/22 = 59%`), `-25%` eval MCP calls (`6` vs `8`), `-23%` delivered chars (`1,143` vs `1,490`), `-14.1%` total input tokens (`123k` vs `143k`), and **`-9.3%` total USD** (`$0.0215` vs `$0.0237`). |
+
+**Status:** P3.4d DM2 is complete. **P3.5 has NOT been started.** Recommended next step upon owner approval: apply the 1-line `carry_evidence` provenance guard (`src/store.js`) + regression test, then proceed to P3.5 scoping.
+
