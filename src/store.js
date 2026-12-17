@@ -332,15 +332,42 @@ export class Store {
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
+  _claimEpistemicMeta(claimId, rev, status) {
+    const rows = this.db.prepare(`
+      SELECT e.polarity, e.why, p.origin
+      FROM evidence e
+      JOIN episode p ON p.id = e.episode
+      WHERE e.id = ? AND e.rev = ?
+      ORDER BY e.rowid ASC
+    `).all(claimId, rev);
+    const proRows = rows.filter(r => r.polarity === 'pro');
+    const is_hypothesis = status === 'candidate'
+      && proRows.length > 0
+      && proRows.every(r => r.origin === 'agent_hypothesis');
+    const has_verified_origin = proRows.some(r => r.origin === 'owner_review' || r.origin === 'verified_check');
+    const primaryPro = proRows[0];
+    const latest_why = primaryPro?.why ?? rows[0]?.why ?? null;
+    return { is_hypothesis, has_verified_origin, latest_why };
+  }
+  _outsideReason(body, { present = [], absent = [] }) {
+    const hitExcl = (body.excluded || []).filter(t => present.includes(t));
+    const hitReq = (body.required || []).filter(t => absent.includes(t));
+    const parts = [];
+    if (hitExcl.length) parts.push(`excluded by ${hitExcl.join(', ')}`);
+    if (hitReq.length) parts.push(`missing required ${hitReq.join(', ')}`);
+    return parts.join('; ') || 'context mismatch';
+  }
   _retrieveLiteCandidates({ agent_id, query = '', present, absent, topic_ids, include_descendants = true }) {
     const t0 = performance.now();
     const scopeFilter = this.topics.resolveFilterScopeIds(topic_ids, include_descendants);
     const terms = new Set(String(query || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const candidates = [];
+    const contested = [];
+    const not_applicable = [];
     const excluded = [];
     const explicitBrowse = !terms.size && Boolean(scopeFilter?.length);
     if (!terms.size && !explicitBrowse) {
-      return { candidates, excluded, timings: { fts: 0, filter: 0 } };
+      return { candidates, contested, not_applicable, excluded, timings: { fts: 0, filter: 0 } };
     }
 
     let rows;
@@ -350,7 +377,7 @@ export class Store {
         ON v.id=ct.claim_id LEFT JOIN practice_owner o ON o.id=v.id
         WHERE ct.scope_id IN (${placeholders})
           AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-          AND v.status IN ('candidate','supported','adopted')`).all(...scopeFilter, agent_id ?? null);
+          AND v.status IN ('candidate','supported','adopted','contested')`).all(...scopeFilter, agent_id ?? null);
     } else {
       const match = [...terms].map(word => '"' + word + '"').join(' OR ');
       const scopeClause = scopeFilter
@@ -360,7 +387,7 @@ export class Store {
       rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
         ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
         AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-        AND v.status IN ('candidate','supported','adopted')${scopeClause}`).all(...params);
+        AND v.status IN ('candidate','supported','adopted','contested')${scopeClause}`).all(...params);
     }
     const tFts = performance.now();
     const statusRank = s => (s === 'supported' ? 2 : s === 'adopted' ? 1 : 0);
@@ -371,38 +398,78 @@ export class Store {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'inactive_practice' });
         continue;
       }
-      const fit = applicability(body, { present, absent });
-      if (fit === 'outside') {
-        excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
-        continue;
-      }
       let score;
       if (explicitBrowse) {
         score = statusRank(row.status);
       } else {
-        const words = new Set([body.statement, ...body.required].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
+        const indexedText = [body.statement, ...(body.required || []), body.premise || '', body.alternatives || '', body.authority || ''].join(' ');
+        const words = new Set(indexedText.toLowerCase().match(/[\p{L}\p{N}]+/gu));
         score = [...terms].filter(w => words.has(w)).length;
         if (!score) {
           excluded.push({ claim_id: row.id, version: row.rev, reason: 'no_term_overlap' });
           continue;
         }
       }
+      const fit = applicability(body, { present, absent });
+      if (fit === 'outside') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
+        if (!explicitBrowse && row.status !== 'contested') {
+          not_applicable.push({
+            claim_id: row.id,
+            short_ref: this.shortRef(row.id),
+            version: row.rev,
+            status: row.status,
+            ...body,
+            outside_reason: this._outsideReason(body, { present, absent }),
+            score,
+          });
+        }
+        continue;
+      }
+      const meta = this._claimEpistemicMeta(row.id, row.rev, row.status);
+      if (row.status === 'contested') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'inactive_status:contested' });
+        contested.push({
+          claim_id: row.id,
+          short_ref: this.shortRef(row.id),
+          version: row.rev,
+          status: 'contested',
+          reason: row.reason,
+          latest_why: meta.latest_why,
+          ...body,
+          applicability: fit,
+          score,
+        });
+        continue;
+      }
+      const epBonus = explicitBrowse
+        ? 0
+        : (row.status === 'supported' ? 0.25 : row.status === 'adopted' ? 0.12 : meta.has_verified_origin ? 0.06 : meta.is_hypothesis ? -0.12 : 0);
       candidates.push({
         claim_id: row.id,
         short_ref: this.shortRef(row.id),
         version: row.rev,
         status: row.status,
         ...body,
+        ...meta,
         applicability: fit,
         practice_decision: decision,
-        score,
+        score: score + epBonus,
       });
     }
     const deduped = deduplicateItems(candidates);
     deduped.sort((a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id));
+    const dedupContested = deduplicateItems(contested)
+      .sort((a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id))
+      .slice(0, 3);
+    const dedupNA = deduplicateItems(not_applicable)
+      .sort((a, b) => b.score - a.score || a.claim_id.localeCompare(b.claim_id))
+      .slice(0, 2);
     const tFilter = performance.now();
     return {
       candidates: deduped,
+      contested: dedupContested,
+      not_applicable: dedupNA,
       excluded,
       timings: {
         fts: Number((tFts - t0).toFixed(3)),
@@ -434,7 +501,7 @@ export class Store {
     include_scope_hints = false,
   }) {
     const tStart = performance.now();
-    const { candidates: allCandidates, excluded, timings } = this._retrieveLiteCandidates({
+    const { candidates: allCandidates, contested, not_applicable, excluded, timings } = this._retrieveLiteCandidates({
       agent_id,
       query,
       present,
@@ -446,7 +513,14 @@ export class Store {
     const tProjStart = performance.now();
     if (format === 'compact') {
       const scope_hints = (include_scope_hints && query) ? this.topics.searchScopes({ query, limit: 3, agent_id }).items : [];
-      const projected = projectCompact(candidates, { token_budget, budget_chars, limit, scope_hints });
+      const projected = projectCompact(candidates, {
+        token_budget,
+        budget_chars,
+        limit,
+        scope_hints,
+        contested,
+        not_applicable,
+      });
       const tEnd = performance.now();
       this._emitTrace({
         recall_id: randomUUID(),

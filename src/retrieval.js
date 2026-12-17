@@ -48,7 +48,7 @@ export class HybridRetriever {
       LEFT JOIN practice_owner o ON o.id = v.id
       WHERE claim_search MATCH ?
         AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
-        AND v.status IN ('candidate','supported','adopted')${scopeClause}
+        AND v.status IN ('candidate','supported','adopted','contested')${scopeClause}
       ORDER BY bm25_rank ASC, v.id ASC
       LIMIT ?
     `).all(...params);
@@ -77,8 +77,8 @@ export class HybridRetriever {
       LEFT JOIN practice_owner o ON o.id = v.id
       WHERE ct.scope_id IN (${placeholders})
         AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
-        AND v.status IN ('candidate','supported','adopted')
-      ORDER BY CASE v.status WHEN 'supported' THEN 0 WHEN 'adopted' THEN 1 ELSE 2 END, v.id ASC
+        AND v.status IN ('candidate','supported','adopted','contested')
+      ORDER BY CASE v.status WHEN 'supported' THEN 0 WHEN 'adopted' THEN 1 WHEN 'candidate' THEN 2 ELSE 3 END, v.id ASC
       LIMIT ?
     `).all(...targetIds, agentId ?? null, limit);
     return rows.map((r, i) => ({
@@ -248,6 +248,8 @@ export class HybridRetriever {
     // 7. Hard filter against SQLite authority (status, ownership, practice lifecycle, applicability, hard topic_ids)
     const tFilterStart = performance.now();
     const surviving = [];
+    const contestedList = [];
+    const notApplicableList = [];
     const excluded = staleRejected.map(r => ({ claim_id: r.id, version: r.revision, reason: `semantic_${r.reason}` }));
 
     const stmtClaim = this.store.db.prepare('SELECT * FROM current_claim WHERE id=?');
@@ -260,11 +262,12 @@ export class HybridRetriever {
         excluded.push({ claim_id: claimId, version: null, reason: 'missing_in_sqlite' });
         continue;
       }
-      if (!['candidate', 'supported', 'adopted'].includes(row.status)) {
+      if (!['candidate', 'supported', 'adopted', 'contested'].includes(row.status)) {
         excluded.push({ claim_id: row.id, version: row.rev, reason: `inactive_status:${row.status}` });
         continue;
       }
       const body = JSON.parse(row.body);
+      // ACL & Ownership MUST run BEFORE any contested or not_applicable collection (zero private leaks!)
       if (body.kind === 'practice') {
         const owner = stmtOwner.get(row.id);
         if (owner && owner.agent !== (agent_id ?? null)) {
@@ -283,31 +286,68 @@ export class HybridRetriever {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_explicit_topic_filter' });
         continue;
       }
+      const hasDirectHit = meta.channels.some(c => c.channel !== 'scope_gather');
       const fit = applicability(body, { present, absent });
       if (fit === 'outside') {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
+        if (!explicitBrowse && hasDirectHit && row.status !== 'contested') {
+          notApplicableList.push({
+            claim_id: row.id,
+            short_ref: this.store.shortRef(row.id),
+            version: row.rev,
+            status: row.status,
+            ...body,
+            outside_reason: this.store._outsideReason(body, { present, absent }),
+            score: Number(meta.rrf.toFixed(6)),
+          });
+        }
         continue;
       }
       // Candidates discovered ONLY via broad auto scope gathering (no direct lexical/semantic hit)
       // must have confirmed applicability so unrelated projects/versions in the same branch do not pollute context.
-      // Explicit query-less topic browse preserves advisory unknown-applicability claims inside the requested scope.
-      const hasDirectHit = meta.channels.some(c => c.channel !== 'scope_gather');
       if (!explicitBrowse && !hasDirectHit && fit !== 'applicable') {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'scope_only_unknown_applicability' });
         continue;
       }
 
+      const epMeta = this.store._claimEpistemicMeta(row.id, row.rev, row.status);
+      if (row.status === 'contested') {
+        excluded.push({ claim_id: row.id, version: row.rev, reason: 'inactive_status:contested' });
+        contestedList.push({
+          claim_id: row.id,
+          short_ref: this.store.shortRef(row.id),
+          version: row.rev,
+          status: 'contested',
+          reason: row.reason,
+          latest_why: epMeta.latest_why,
+          ...body,
+          applicability: fit,
+          score: Number(meta.rrf.toFixed(6)),
+        });
+        continue;
+      }
+
       const topicMatch = routedScopeExpanded.size > 0 && claimScopeIds.some(sid => routedScopeExpanded.has(sid));
       const statusWeight = row.status === 'supported' ? 2 : row.status === 'adopted' ? 1 : 0;
+      const epistemicDelta = row.status === 'supported'
+        ? 0.004
+        : row.status === 'adopted'
+          ? 0.002
+          : epMeta.has_verified_origin
+            ? 0.001
+            : epMeta.is_hypothesis
+              ? -0.002
+              : 0;
       const finalScore = explicitBrowse
         ? statusWeight
-        : Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0)).toFixed(6));
+        : Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0) + epistemicDelta).toFixed(6));
       surviving.push({
         claim_id: row.id,
         short_ref: this.store.shortRef(row.id),
         version: row.rev,
         status: row.status,
         ...body,
+        ...epMeta,
         applicability: fit,
         practice_decision: decision,
         score: finalScore,
@@ -321,6 +361,14 @@ export class HybridRetriever {
       b.score - a.score ||
       a.claim_id.localeCompare(b.claim_id),
     );
+    contestedList.sort((a, b) =>
+      a.applicability.localeCompare(b.applicability) ||
+      b.score - a.score ||
+      a.claim_id.localeCompare(b.claim_id),
+    );
+    notApplicableList.sort((a, b) => b.score - a.score || a.claim_id.localeCompare(b.claim_id));
+    const topContested = contestedList.slice(0, 3);
+    const topNotApplicable = notApplicableList.slice(0, 2);
     const pagedSurviving = offset > 0 ? surviving.slice(offset) : surviving;
     const tFilterEnd = performance.now();
 
@@ -334,7 +382,14 @@ export class HybridRetriever {
       const scope_hints = (include_scope_hints && hasQuery)
         ? (discoveredScopes.length ? discoveredScopes.slice(0, 3) : this.store.topics.searchScopes({ query, limit: 3, agent_id }).items)
         : [];
-      const projected = projectCompact(pagedSurviving, { token_budget, budget_chars, limit, scope_hints });
+      const projected = projectCompact(pagedSurviving, {
+        token_budget,
+        budget_chars,
+        limit,
+        scope_hints,
+        contested: topContested,
+        not_applicable: topNotApplicable,
+      });
       const tEnd = performance.now();
       this.store._emitTrace({
         recall_id: randomUUID(),

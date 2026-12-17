@@ -11,7 +11,25 @@ export function estimateTokens(text) {
   return Math.ceil(ascii / 3.5 + nonAscii / 1.8);
 }
 
-export function formatCompactLine(item) {
+function truncateClean(text, maxLen) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  if (s.length <= maxLen) return s;
+  return `${s.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+}
+
+function extractPremiseHint(item) {
+  if (item.premise && String(item.premise).trim()) {
+    return truncateClean(item.premise, 160);
+  }
+  const why = String(item.latest_why || '').trim();
+  if (!why) return '';
+  const m = why.match(/(?:VALIDITY PREMISE\s*\/?\s*REVISIT TRIGGER|VALIDITY PREMISE|REVISIT TRIGGER|Valid ONLY[^.]*\.)[:\s-]*(.*)$/i);
+  if (m) return truncateClean(m[1] || m[0], 160);
+  return '';
+}
+
+export function formatCompactLine(item, { includePremise = true } = {}) {
   const ref = item.short_ref || item.claim_id;
   const tags = [`${ref}:v${item.version}`];
   if (item.kind === 'practice' && item.practice_decision === 'trial') {
@@ -19,14 +37,39 @@ export function formatCompactLine(item) {
   } else if (item.status === 'candidate') {
     tags.push('candidate');
   }
+  if (item.is_hypothesis) {
+    tags.push('hypothesis');
+  }
+  if (item.kind === 'decision') {
+    tags.push('decision');
+  }
   if (item.applicability === 'unknown') {
     tags.push('advisory');
   }
+  const unverifiedMarker = (item.kind === 'practice' && item.practice_decision === 'trial' && item.status === 'candidate')
+    ? ' {unverified}'
+    : '';
   const condParts = [];
   if (item.required?.length) condParts.push(`if: ${item.required.join(', ')}`);
   if (item.excluded?.length) condParts.push(`not: ${item.excluded.join(', ')}`);
   const condSuffix = condParts.length ? ` (${condParts.join('; ')})` : '';
-  return `- [${tags.join(', ')}] ${item.statement}${condSuffix}`;
+  const premiseHint = includePremise ? extractPremiseHint(item) : '';
+  const premiseSuffix = premiseHint ? ` | premise: ${premiseHint}` : '';
+  return `- [${tags.join(', ')}]${unverifiedMarker} ${item.statement}${premiseSuffix}${condSuffix}`;
+}
+
+export function formatContestedLine(item) {
+  const ref = item.short_ref || item.claim_id;
+  const stmt = truncateClean(item.statement, 140);
+  const reason = truncateClean(item.reason || item.latest_why || 'requires review', 160);
+  return `! [${ref}:v${item.version}, contested] ${stmt} — reason: ${reason} (use inspect)`;
+}
+
+export function formatNotApplicableLine(item) {
+  const ref = item.short_ref || item.claim_id;
+  const reason = item.outside_reason || 'context mismatch';
+  const title = truncateClean(item.statement, 80);
+  return `~ [${ref}:v${item.version}, not_applicable: ${reason}] ${title} (use inspect if checking prior decision)`;
 }
 
 export function deduplicateItems(items) {
@@ -52,6 +95,8 @@ export function projectCompact(rawItems, {
   budget_chars = 4000,
   limit = 20,
   scope_hints = [],
+  contested = [],
+  not_applicable = [],
 } = {}) {
   const deduped = deduplicateItems(rawItems);
   const lines = [];
@@ -69,12 +114,16 @@ export function projectCompact(rawItems, {
 
   for (const item of deduped) {
     if (included.length >= limit) break;
-    const line = formatCompactLine(item);
-    const candidateLines = hintLine ? [hintLine, ...lines, line] : [...lines, line];
-    const candidateText = candidateLines.join('\n');
-    if (!fitsBudget(candidateText, { token_budget, budget_chars })) {
-      omittedForBudget++;
-      continue;
+    let line = formatCompactLine(item, { includePremise: true });
+    let candidateLines = hintLine ? [hintLine, ...lines, line] : [...lines, line];
+    if (!fitsBudget(candidateLines.join('\n'), { token_budget, budget_chars })) {
+      // Gracefully drop optional premise hint before dropping the claim itself (never drop conditions!)
+      line = formatCompactLine(item, { includePremise: false });
+      candidateLines = hintLine ? [hintLine, ...lines, line] : [...lines, line];
+      if (!fitsBudget(candidateLines.join('\n'), { token_budget, budget_chars })) {
+        omittedForBudget++;
+        continue;
+      }
     }
     lines.push(line);
     included.push({
@@ -89,11 +138,61 @@ export function projectCompact(rawItems, {
   }
 
   const allLines = [];
-  if (hintLine && (lines.length || scope_hints.length)) {
-    // Only include scope hints when either claims matched or caller explicitly asked for hints
-    if (lines.length) allLines.push(hintLine);
+  if (hintLine && lines.length) {
+    allLines.push(hintLine);
   }
   allLines.push(...lines);
+
+  // Separate non-actionable conflict warnings for authorized contested claims
+  const includedContested = [];
+  if (contested.length) {
+    const dedupContested = deduplicateItems(contested).slice(0, 3);
+    const header = 'Contested (requires review, do not apply blindly):';
+    const cLines = [];
+    for (const c of dedupContested) {
+      const cl = formatContestedLine(c);
+      const trial = [...allLines, ...(cLines.length ? [] : [header]), ...cLines, cl];
+      if (fitsBudget(trial.join('\n'), { token_budget, budget_chars })) {
+        if (!cLines.length) allLines.push(header);
+        cLines.push(cl);
+        allLines.push(cl);
+        includedContested.push({
+          claim_id: c.claim_id,
+          short_ref: c.short_ref ?? c.claim_id,
+          version: c.version,
+          status: 'contested',
+          kind: c.kind,
+          applicability: c.applicability,
+          reason: c.reason ?? null,
+        });
+      }
+    }
+  }
+
+  // Separate concise non-actionable notice for top authorized direct-hit excluded claims
+  const includedNotApplicable = [];
+  if (not_applicable.length) {
+    const dedupNA = deduplicateItems(not_applicable).slice(0, 2);
+    const header = 'Not applicable in current context:';
+    const naLines = [];
+    for (const na of dedupNA) {
+      const nl = formatNotApplicableLine(na);
+      const trial = [...allLines, ...(naLines.length ? [] : [header]), ...naLines, nl];
+      if (fitsBudget(trial.join('\n'), { token_budget, budget_chars })) {
+        if (!naLines.length) allLines.push(header);
+        naLines.push(nl);
+        allLines.push(nl);
+        includedNotApplicable.push({
+          claim_id: na.claim_id,
+          short_ref: na.short_ref ?? na.claim_id,
+          version: na.version,
+          status: na.status,
+          kind: na.kind,
+          outside_reason: na.outside_reason ?? null,
+        });
+      }
+    }
+  }
 
   if (omittedForBudget > 0) {
     const footer = `[+${omittedForBudget} omitted by budget; use inspect or increase budget]`;
@@ -108,6 +207,8 @@ export function projectCompact(rawItems, {
     format: 'compact',
     text,
     included,
+    contested: includedContested,
+    not_applicable: includedNotApplicable,
     omitted_for_budget: omittedForBudget,
     response_chars: text.length,
     token_estimate: estimateTokens(text),

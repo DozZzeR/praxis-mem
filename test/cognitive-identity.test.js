@@ -245,13 +245,14 @@ test('P3.1.2-P3.1.5 cognitive profiles, compact schema size, revision history, a
   assert.equal(inspV2.status, 'candidate'); // never self-promoted to supported!
   assert.equal(inspV2.history.length, 2);
 
-  // Contest removes claim from recall while keeping history
+  // Contest removes claim from actionable recall bullets and surfaces a non-actionable contested warning (P3.4d)
   const contestRes = await min.call('revise', { id: 'C1:v2', action: 'contest', reason: 'Counterexample observed' });
   assert.equal(contestRes.isError, false, contestRes.text);
   assert.match(contestRes.text, /Contested \[C1:v3, contested\]/);
 
   const afterContest = await min.call('recall', { query: 'retryable codes', present: ['vortex', 'v1'], absent: ['v2'] });
-  assert.doesNotMatch(afterContest.text, /C1:/);
+  assert.doesNotMatch(afterContest.text, /^- \[C1:/m);
+  assert.match(afterContest.text, /! \[C1:v3, contested\]/);
   await min.close();
   openClients.pop();
 
