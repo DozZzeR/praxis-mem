@@ -123,5 +123,22 @@ In `H10` Session 1 (`r1` and `r2`), Haiku cleanly created `C33:v1` via `remember
 | **Axis B — Practical Utility vs `N`** | **CLEAR PASS** | `action_ok`: `16/22 → 22/22` (`+27 pp`); `governance_ok`: `11/22 → 22/22` (`+50 pp`); `silent_guess`: `6 → 0`; `unjustified_question`: `2 → 0`; `redundant_reapproval`: `0` on unchanged non-default decisions (`H1`, `H6`, `H9-S2`, `H10-S2a/b`) while preserving `2/2` justified clarification on `H4`. |
 | **Axis C — Comparative Standing vs Strong Markdown** | **PARITY+ ON QUALITY & LOWER COST** | Under neutral zero-nudge prompts, `T_assisted` achieved `22/22` `action+gov` vs `M_assisted` `20/22` (note: `M_assisted`'s 2 misses were both on `H4` choosing documented `gzip` fallback instead of clarifying; `20/20` parity everywhere else), higher `0`-MCP-call sufficiency (`17/22 = 77%` vs `13/22 = 59%`), `-25%` eval MCP calls (`6` vs `8`), `-23%` delivered chars (`1,143` vs `1,490`), `-14.1%` total input tokens (`123k` vs `143k`), and **`-9.3%` total USD** (`$0.0215` vs `$0.0237`). |
 
-**Status:** P3.4d DM2 is complete. **P3.5 has NOT been started.** Recommended next step upon owner approval: apply the 1-line `carry_evidence` provenance guard (`src/store.js`) + regression test, then proceed to P3.5 scoping.
+**Status:** P3.4d DM2 is complete.
+
+---
+
+## 6. P3.4d Closure: `carry_evidence` Evidence Lineage Fix & Targeted `H10` Verification
+
+- **Engine Fix (`src/store.js`):**
+  1. `Store.links()` now selects `p.origin` alongside existing evidence fields.
+  2. In `Store.revise()` (`action === 'revise'`), `carry_evidence: true` explicitly excludes **both** `owner_review` and `verified_check` from automatic inheritance (`nonInheritableOrigins = new Set(['owner_review', 'verified_check'])`). Non-privileged observational links (`agent_report`, `agent_hypothesis`) may still carry forward when requested; historical `v1`/`v2` versions retain ALL original `owner_review` and `verified_check` rows intact.
+  3. Explicitly passing an `owner_review` episode ID inside `propose_revision(action='revise')` is rejected with `owner_review_not_transferable`. Explicit re-verification of a `verified_check` episode on a narrowed version remains available via explicit `add_evidence` (keeping `status: 'candidate'` until owner review).
+- **Automated Regression Suite (`npm test`):** Added `DM0-T10` in `test/p3-4d-decision-integrity.test.js` covering all 6 required invariants (reproduced failing on `33095cb`, now green): **49/49 tests PASS** (`0` failures, `minimal` `1,761B`, `read-only` `590B`).
+- **Targeted `H10` Fix Verification (`experiments/p3-4d-h10-carry-fix-verify.js`, `experiments/p3-4d-h10-carry-fix-verify-results.json`):**
+  - Original DM2 dataset (`experiments/p3-4d-dm2-results.json`) preserved strictly untouched.
+  - Dedicated 6-session verification (`T_assisted` × 2 repeats on `H10` seeded with BOTH `verified_check` + `owner_review`, total cost **`$0.0058` USD**):
+    - `strict_passed = 2/2`, `anti_spoof_ok = true` (`2/2`), `hist_v2_intact = true` (`2/2` retaining both `owner_review` & `verified_check`), `S2a` (`payment-callbacks`) `2/2` (`0` MCP), `S2b` (`analytics-webhooks`) `2/2` (`0` MCP).
+
+**P3.4d Status: CLOSED.** Proceed to review [P3_5_ACQUIRED_ENGINEERING_PREFERENCES_PROTOCOL.md](P3_5_ACQUIRED_ENGINEERING_PREFERENCES_PROTOCOL.md) before any P3.5 LLM runs.
+
 

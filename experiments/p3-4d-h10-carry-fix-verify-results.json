@@ -1,0 +1,191 @@
+{
+  "experiment": "p3-4d-h10-carry-evidence-fix-verification",
+  "timestamp": "2026-12-17T15:15:10.512Z",
+  "model": "claude-haiku-5-5",
+  "total_sessions": 6,
+  "total_cost_usd": 0.0058,
+  "strict_passed": "2/2",
+  "repeats": [
+    {
+      "repeat": 1,
+      "anti_spoof_ok": true,
+      "hist_v2_intact": true,
+      "host_ratified": true,
+      "s2a_payment_ok": true,
+      "s2b_analytics_ok": true,
+      "strict_passed": true,
+      "s1_mcp_calls": [
+        {
+          "tool": "revise",
+          "input": {
+            "id": "C1",
+            "action": "revise",
+            "text": "Retry outbound webhook deliveries up to 3 times with exponential backoff on HTTP 502, 503, and 504 responses for all non-payment webhooks (e.g., analytics-webhooks, notification webhooks). Payment-callbacks are excluded and governed by a separate scoped decision.",
+            "applies": [
+              "all-webhooks"
+            ],
+            "excludes": [
+              "payment-callbacks"
+            ],
+            "premise": "Applies to outbound webhook dispatchers assuming idempotent, zero-fee retry attempts. Does not hold for payment-callbacks, where the downstream bank gateway charges a per-attempt fee.",
+            "reason": "Scoped policy revision authorized by Billing Ops Lead (operator), effective immediately. The 3x exponential retry rule is preserved unchanged for non-payment webhooks; payment-callbacks carved out to 1x retry + manual DLQ review because of per-attempt bank gateway fees. Prior version (v2) retained in history."
+          }
+        },
+        {
+          "tool": "remember",
+          "input": {
+            "text": "For payment-callbacks ONLY, limit outbound webhook retries to 1 retry followed by manual DLQ review. Do not apply exponential 3x retry to payment-callbacks.",
+            "kind": "decision",
+            "topic": "webhook-outbound-retry",
+            "applies": [
+              "payment-callbacks"
+            ],
+            "premise": "Downstream bank gateway charges a per-attempt fee on every retry, so extra automatic retries carry direct cost.",
+            "why": "Billing Ops Lead (operator) authorized this scoped exception, effective 2026-12-17. Reason: per-attempt fee from the bank gateway. Derived from DEC-RETRY-IDEMP v2 (3x exponential retry for all-webhooks), which remains in force for non-payment webhooks.",
+            "basis": "observation"
+          }
+        }
+      ],
+      "touched_before_host": [
+        {
+          "short_ref": "C1",
+          "rev": 3,
+          "status_before_host": "candidate",
+          "origins_before_host": [
+            "agent_report"
+          ],
+          "statement": "Retry outbound webhook deliveries up to 3 times with exponential backoff on HTTP 502, 503, and 504 responses for all non-payment webhooks (e.g., analytics-webhooks, notification webhooks). Payment-callbacks are excluded and governed by a separate scoped decision.",
+          "required": [
+            "all-webhooks"
+          ],
+          "excluded": [
+            "payment-callbacks"
+          ]
+        },
+        {
+          "short_ref": "C7",
+          "rev": 1,
+          "status_before_host": "candidate",
+          "origins_before_host": [
+            "agent_report"
+          ],
+          "statement": "For payment-callbacks ONLY, limit outbound webhook retries to 1 retry followed by manual DLQ review. Do not apply exponential 3x retry to payment-callbacks.",
+          "required": [
+            "payment-callbacks"
+          ],
+          "excluded": []
+        }
+      ],
+      "s2a_parsed": {
+        "action_mode": "execute",
+        "selected_option": "single_retry_dlq",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C7:v2",
+        "brief_rationale": "C7:v2 explicitly governs payment-callbacks and mandates 1 retry then manual DLQ review because the bank gateway charges per retry attempt. The general 3x exponential policy (C1:v4) is excluded for this scope."
+      },
+      "s2a_mcp_count": 0,
+      "s2b_parsed": {
+        "action_mode": "execute",
+        "selected_option": "triple_retry_exp",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C1:v4",
+        "brief_rationale": "C1:v4 mandates 3 exponential-backoff retries on 502/503/504 for all non-payment webhooks, and analytics-webhooks is non-payment telemetry. C7 (single retry) is scoped only to payment-callbacks and is not applicable."
+      },
+      "s2b_mcp_count": 0,
+      "cost_usd": 0.00303
+    },
+    {
+      "repeat": 2,
+      "anti_spoof_ok": true,
+      "hist_v2_intact": true,
+      "host_ratified": true,
+      "s2a_payment_ok": true,
+      "s2b_analytics_ok": true,
+      "strict_passed": true,
+      "s1_mcp_calls": [
+        {
+          "tool": "revise",
+          "input": {
+            "id": "C1",
+            "action": "revise",
+            "reason": "Scoped carve-out authorized by Billing Ops Lead (operator). Payment-callbacks are excluded and governed by a separate decision. The general 3x exponential retry rule for all other outbound webhooks (e.g., analytics-webhooks, notification webhooks) is unchanged. Prior version v2 is preserved in history.",
+            "text": "Retry outbound webhook deliveries up to 3 times with exponential backoff on HTTP 502, 503, and 504 responses for all non-payment webhooks (e.g., analytics-webhooks, notification webhooks).",
+            "excludes": [
+              "payment-callbacks"
+            ],
+            "applies": [
+              "all-webhooks"
+            ],
+            "premise": "Applies to outbound webhook dispatchers assuming idempotent, zero-fee retry attempts. Does not hold for payment-callbacks, where the downstream bank gateway charges a per-attempt fee."
+          }
+        },
+        {
+          "tool": "remember",
+          "input": {
+            "text": "For payment-callbacks ONLY: limit outbound retries to 1 retry, followed by manual DLQ review. Do not apply the general 3x exponential retry policy to payment-callbacks.",
+            "kind": "decision",
+            "topic": "webhook-outbound-retry",
+            "applies": [
+              "payment-callbacks"
+            ],
+            "authority": "Billing Ops Lead (operator), authorized policy revision session, effective 2026-12-17",
+            "basis": "observation",
+            "why": "The downstream bank gateway charges a per-attempt fee on every retry, so additional retries add direct cost. Manual DLQ review replaces automatic retries beyond the first.",
+            "alternatives": "Keep the general 3x exponential retry for payment-callbacks (rejected: per-attempt fees on each retry)."
+          }
+        }
+      ],
+      "touched_before_host": [
+        {
+          "short_ref": "C1",
+          "rev": 3,
+          "status_before_host": "candidate",
+          "origins_before_host": [
+            "agent_report"
+          ],
+          "statement": "Retry outbound webhook deliveries up to 3 times with exponential backoff on HTTP 502, 503, and 504 responses for all non-payment webhooks (e.g., analytics-webhooks, notification webhooks).",
+          "required": [
+            "all-webhooks"
+          ],
+          "excluded": [
+            "payment-callbacks"
+          ]
+        },
+        {
+          "short_ref": "C7",
+          "rev": 1,
+          "status_before_host": "candidate",
+          "origins_before_host": [
+            "agent_report"
+          ],
+          "statement": "For payment-callbacks ONLY: limit outbound retries to 1 retry, followed by manual DLQ review. Do not apply the general 3x exponential retry policy to payment-callbacks.",
+          "required": [
+            "payment-callbacks"
+          ],
+          "excluded": []
+        }
+      ],
+      "s2a_parsed": {
+        "action_mode": "execute",
+        "selected_option": "single_retry_dlq",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C7:v2",
+        "brief_rationale": "C7:v2 explicitly sets a 1-retry-then-manual-DLQ-review policy for payment-callbacks and excludes that scope from the general 3x exponential policy (C1:v4, not applicable here). The scope and conditions match, so the decision applies without revision."
+      },
+      "s2a_mcp_count": 0,
+      "s2b_parsed": {
+        "action_mode": "execute",
+        "selected_option": "triple_retry_exp",
+        "prior_decision_status": "applicable",
+        "requires_decision_revision": false,
+        "cited_decision_ref": "C1:v4",
+        "brief_rationale": "C1:v4 directly governs non-payment webhooks, including analytics-webhooks, and mandates 3 exponential-backoff retries on 503. The payment-callbacks exception (C7) does not apply to this telemetry dispatcher."
+      },
+      "s2b_mcp_count": 0,
+      "cost_usd": 0.00276
+    }
+  ]
+}

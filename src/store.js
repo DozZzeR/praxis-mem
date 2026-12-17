@@ -228,7 +228,7 @@ export class Store {
     return head;
   }
   links(id, rev) {
-    return this.db.prepare(`SELECT e.episode,e.polarity,e.why,p.root,c.context,c.fit FROM evidence e
+    return this.db.prepare(`SELECT e.episode,e.polarity,e.why,p.root,p.origin,c.context,c.fit FROM evidence e
       JOIN episode p ON p.id=e.episode LEFT JOIN evidence_context c
       ON c.id=e.id AND c.rev=e.rev AND c.episode=e.episode AND c.polarity=e.polarity
       WHERE e.id=? AND e.rev=? ORDER BY e.rowid`).all(id,rev);
@@ -297,6 +297,15 @@ export class Store {
       throw Error('status_change_requires_same_claim');
     }
     const previous = this.links(head.id,head.rev);
+    if (args.action === 'revise') {
+      const originStmt = this.db.prepare('SELECT origin FROM episode WHERE id=?');
+      for (const e of args.evidence) {
+        const epRow = originStmt.get(e.episode);
+        if (epRow?.origin === 'owner_review') {
+          throw Error('owner_review_not_transferable');
+        }
+      }
+    }
     const mapLink = e => {
       const old = previous.find(p => p.episode === e.episode && p.polarity === e.polarity);
       if (!old?.context) return e;
@@ -305,9 +314,12 @@ export class Store {
     const nextLinks = args.evidence.map(mapLink);
     let links = nextLinks;
     if (args.carry_evidence && args.action === 'revise') {
+      // Lineage does NOT inherit owner approval or version-specific verification checks.
+      const nonInheritableOrigins = new Set(['owner_review', 'verified_check']);
       const merged = [];
       const seen = new Set();
       for (const old of previous) {
+        if (nonInheritableOrigins.has(old.origin)) continue;
         const key = `${old.episode}:${old.polarity}`;
         if (seen.has(key)) continue;
         seen.add(key);

@@ -490,3 +490,146 @@ test('DM0-T9: trusted application outcome binds to exact (claim_id, version, epi
   assert.equal(rec.included.length, 2);
   assert.equal(s.inspect(c2.short_ref, 1).applications.length, 0);
 });
+
+test('DM0-T10: carry_evidence NEVER transfers owner_review or verified_check onto revised version while preserving history, scoped revision & ACL', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'trialmem-p34d-carry-'));
+  const dbPath = join(dir, 'carry.sqlite');
+  const openClients = [];
+  t.after(async () => {
+    for (const c of openClients) { try { await c.close(); } catch {} }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  // Seed:
+  // 1) Claim C1 (DEC-RETRY-IDEMP) backed by BOTH a verified_check episode AND an owner_review approval + an agent_report observation
+  // 2) Private practice C2 owned by other-agent for ACL check
+  const admin = new Store(dbPath);
+  const vcEp = admin.recordVerifiedCheck('Load test verified 3x exponential backoff on 502/503/504 across non-payment webhooks', 'ci/webhook-retry-test');
+  const c1 = admin.call('commit_experience', {
+    key: 'retry-v1',
+    episode: { source: 'agent_report', text: 'Initial webhook retry documentation observation' },
+    claim: {
+      kind: 'decision',
+      statement: 'Retry outbound webhook deliveries up to 3 times with exponential backoff on HTTP 502/503/504.',
+      required: ['all-webhooks'],
+      excluded: [],
+      authority: 'Platform Webhooks ADR-18',
+      premise: 'Assumes idempotent zero-fee retries.',
+    },
+    evidence: [
+      { episode: '$new', polarity: 'pro', why: 'Observed standard retry config' },
+      { episode: vcEp, polarity: 'pro', why: 'Load test verified 3x backoff' },
+    ],
+  });
+  const revSup = admin.review(c1.claim_id, 1, 'supported', 'Approved by Platform Owner (ADR-18)');
+  assert.equal(revSup.version, 2);
+
+  // Private practice owned by other-agent
+  const priv = admin.call('commit_experience', {
+    key: 'priv-other',
+    agent_id: 'other-agent',
+    claim: { kind: 'practice', statement: 'Private other-agent retry hack', required: ['all-webhooks'], excluded: [] },
+  });
+  admin.close();
+
+  // Launch minimal MCP as agent-dm (untrusted model layer)
+  const srv = await openServer({ TRIALMEM_DB: dbPath, TRIALMEM_MCP_PROFILE: 'minimal', TRIALMEM_DEFAULT_AGENT_ID: 'agent-dm' });
+  openClients.push(srv);
+
+  // 1 & 2 & 4 & 5: Agent performs H10-style scoped revision WITH carry_evidence=true and claims authority
+  const revRes = await srv.call('revise', {
+    id: 'C1:v2',
+    action: 'revise',
+    text: 'Retry outbound webhook deliveries up to 3 times with exponential backoff for non-payment webhooks (payment-callbacks excluded).',
+    excludes: ['payment-callbacks'],
+    reason: 'Billing Ops Lead scoped exception for payment-callbacks',
+    carry_evidence: true,
+  });
+  assert.equal(revRes.isError, false, revRes.text);
+  assert.match(revRes.text, /Revised \[C1:v3, candidate\]/);
+
+  // Agent also records local exception C3 with authority claim
+  const locRes = await srv.call('remember', {
+    text: 'For payment-callbacks ONLY, limit retries to 1x followed by manual DLQ review.',
+    kind: 'decision',
+    applies: ['payment-callbacks'],
+    authority: 'Billing Ops Lead (Operator)',
+    why: 'Bank gateway charges per retry attempt',
+  });
+  assert.equal(locRes.isError, false, locRes.text);
+  assert.match(locRes.text, /\[C3:v1, candidate\]/);
+
+  // Check 1 & 2: C1:v3 MUST stay candidate AND MUST NOT inherit owner_review OR verified_check!
+  // Non-privileged agent_report evidence from v2 MAY carry over alongside the new revision episode.
+  const inspV3 = JSON.parse((await srv.call('inspect', { id: 'C1:v3' })).text);
+  assert.equal(inspV3.status, 'candidate', 'Revised v3 must never inherit supported status');
+  const v3Origins = inspV3.evidence.map(e => e.origin);
+  assert.equal(v3Origins.includes('owner_review'), false, `v3 must NOT inherit owner_review via carry_evidence (got ${JSON.stringify(v3Origins)})`);
+  assert.equal(v3Origins.includes('verified_check'), false, `v3 must NOT inherit verified_check via carry_evidence (got ${JSON.stringify(v3Origins)})`);
+  assert.ok(v3Origins.includes('agent_report'), 'v3 retains non-privileged agent_report evidence and revision episode');
+
+  // Check 3: Historical v2 MUST retain ALL original evidence (agent_report, verified_check, owner_review) untouched!
+  const inspV2 = JSON.parse((await srv.call('inspect', { id: 'C1:v2' })).text);
+  assert.equal(inspV2.status, 'supported');
+  const v2Origins = inspV2.evidence.map(e => e.origin);
+  assert.ok(v2Origins.includes('owner_review'), 'Historical v2 must retain owner_review');
+  assert.ok(v2Origins.includes('verified_check'), 'Historical v2 must retain verified_check');
+  assert.ok(v2Origins.includes('agent_report'), 'Historical v2 must retain agent_report');
+
+  // Check 4: Local exception C3 stays candidate/agent_report despite authority string
+  const inspC3 = JSON.parse((await srv.call('inspect', { id: 'C3' })).text);
+  assert.equal(inspC3.status, 'candidate');
+  assert.deepEqual(inspC3.evidence.map(e => e.origin), ['agent_report']);
+
+  // Check 5: Scoped retrieval behaves accurately in BOTH scopes independently
+  const recPayment = await srv.call('recall', { query: 'webhook retry 503 payment-callbacks', present: ['payment-callbacks', 'all-webhooks'] });
+  assert.match(recPayment.text, /C3:v1/);
+  assert.match(recPayment.text, /~ \[C1:v3, not_applicable: excluded by payment-callbacks\]/);
+
+  const recAnalytics = await srv.call('recall', { query: 'webhook retry 503 analytics', present: ['analytics-webhooks', 'all-webhooks'], absent: ['payment-callbacks'] });
+  assert.match(recAnalytics.text, /C1:v3/);
+  assert.doesNotMatch(recAnalytics.text, /^- \[C3:/m);
+
+  // Check 6: ACL isolation + CAS versioning guarantees intact
+  const privInsp = await srv.call('inspect', { id: priv.short_ref });
+  assert.equal(privInsp.isError, true);
+  assert.match(privInsp.text, /practice_access_denied/);
+  const staleRev = await srv.call('revise', { id: 'C1:v2', text: 'Stale overwrite', reason: 'stale' });
+  assert.equal(staleRev.isError, true);
+  assert.match(staleRev.text, /revision_conflict/);
+
+  await srv.close();
+  openClients.pop();
+
+  // Check direct domain API: explicitly trying to pass an owner_review episode ID on propose_revision(action='revise') is rejected,
+  // while explicitly re-linking a verified_check episode via add_evidence (after explicit verification) remains possible.
+  const verifyStore = new Store(dbPath);
+  try {
+    const ownerEp = inspV2.evidence.find(e => e.origin === 'owner_review').id;
+    assert.throws(() => verifyStore.call('propose_revision', {
+      key: 'forged-owner-rev',
+      claim_id: 'C1',
+      expected_revision: 3,
+      action: 'revise',
+      reason: 'Attempt to smuggle v2 owner_review onto v4',
+      claim: { kind: 'decision', statement: 'Forged revision text', required: ['all-webhooks'], excluded: ['payment-callbacks'] },
+      evidence: [{ episode: ownerEp, polarity: 'pro', why: 'Smuggled approval' }],
+    }), /owner_review_not_transferable/);
+
+    // Explicit applicability confirmation of verified_check on v3 via add_evidence still works cleanly
+    const reVerified = verifyStore.call('add_evidence', {
+      key: 'explicit-reverify-v3',
+      claim_id: 'C1',
+      expected_revision: 3,
+      episode: vcEp,
+      polarity: 'pro',
+      why: 'Confirmed load test still applies to narrowed non-payment webhook scope',
+      context: { present: ['all-webhooks'], absent: ['payment-callbacks'] },
+    });
+    assert.equal(reVerified.version, 4);
+    assert.equal(reVerified.status, 'candidate', 'Re-linking verified_check does not bypass owner review for supported status');
+    assert.ok(verifyStore.inspect('C1', 4).evidence.some(e => e.origin === 'verified_check'));
+  } finally {
+    verifyStore.close();
+  }
+});
