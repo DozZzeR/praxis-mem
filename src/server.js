@@ -120,7 +120,10 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
           LIMIT ?
         `).all(agentContext.agentId, args.limit);
       } else {
-        data = store.call(params.name, guardedArgs, { authorAgent: agentContext.agentId ?? null });
+        data = store.call(params.name, guardedArgs, {
+          authorAgent: agentContext.agentId ?? null,
+          trustedHost: false,
+        });
       }
       text = ((params.name === 'recall' || params.name === 'recall_batch') && (data.format === 'compact' || data.format === 'compact_batch'))
         ? data.text

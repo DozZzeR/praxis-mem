@@ -132,7 +132,10 @@ export class Store {
   }
   call(tool, input, meta = {}) {
     const args = schemas[tool].parse(input);
-    const authorAgent = meta?.authorAgent ? String(meta.authorAgent).trim() : null;
+    const writeMeta = {
+      authorAgent: meta?.authorAgent ? String(meta.authorAgent).trim() : null,
+      trustedHost: meta?.trustedHost !== false,
+    };
     return this.transaction(() => {
       if (tool === 'inspect') return this.inspect(args.claim_id, args.version);
       if (tool === 'recall') return this.recall(args);
@@ -152,10 +155,33 @@ export class Store {
       }
       const writers = {commit_experience:this.commit, propose_revision:this.revise,
         add_evidence:this.appendEvidence, set_practice:this.setPractice};
-      const result = writers[tool].call(this, args, authorAgent);
+      const result = writers[tool].call(this, args, writeMeta);
       this.db.prepare('INSERT INTO request VALUES(?,?,?)').run(args.key, digest, JSON.stringify(result));
       return result;
     }, Boolean(args.key));
+  }
+  _assertEvidenceLinkIntegrity(targetClaimId, episodeIds, { trustedHost = true } = {}) {
+    const seen = new Set();
+    const stmtOrigin = this.db.prepare('SELECT origin FROM episode WHERE id=?');
+    const stmtClaims = this.db.prepare('SELECT DISTINCT id FROM evidence WHERE episode=?');
+    for (const epId of episodeIds) {
+      if (!epId || seen.has(epId)) continue;
+      seen.add(epId);
+      const epRow = stmtOrigin.get(epId);
+      if (!epRow) continue;
+      if (epRow.origin === 'owner_review') {
+        throw Error('owner_review_not_transferable');
+      }
+      if (epRow.origin === 'verified_check') {
+        if (!trustedHost) {
+          throw Error('verified_check_requires_trusted_host');
+        }
+        const linked = stmtClaims.all(epId);
+        if (linked.some(r => r.id !== targetClaimId)) {
+          throw Error('verified_check_not_transferable');
+        }
+      }
+    }
   }
   addEpisode(text, source, parent = null, origin = 'agent_report') {
     const id = randomUUID();
@@ -209,7 +235,9 @@ export class Store {
     const short_ref = this.ensureClaimCode(id);
     return { claim_id: id, short_ref, version: rev, status };
   }
-  commit(args, authorAgent = null) {
+  commit(args, meta = {}) {
+    const authorAgent = typeof meta === 'string' ? meta : (meta?.authorAgent ?? null);
+    const trustedHost = typeof meta === 'object' ? meta?.trustedHost !== false : true;
     const result = {};
     if (args.episode) {
       const e = args.episode;
@@ -219,6 +247,7 @@ export class Store {
       const links = args.evidence.map(e => ({
         ...e, episode: e.episode === '$new' ? result.episode : e.episode,
       }));
+      this._assertEvidenceLinkIntegrity(null, links.map(e => e.episode), { trustedHost });
       const status = args.adopt_practice ? 'adopted' : 'candidate';
       const versionAuthor = authorAgent ?? args.agent_id ?? null;
       Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
@@ -256,7 +285,8 @@ export class Store {
       AND (status='adopted' OR json_extract(body,'$.kind')!='practice') ORDER BY rev DESC LIMIT 1`).get(id,rev);
     return previous?.status === 'adopted' ? 'adopted' : 'trial';
   }
-  setPractice(args, authorAgent = null) {
+  setPractice(args, meta = {}) {
+    const authorAgent = typeof meta === 'string' ? meta : (meta?.authorAgent ?? null);
     const head = this.head(args.claim_id,args.expected_revision);
     const body = JSON.parse(head.body);
     if (body.kind !== 'practice') throw Error('expected_practice');
@@ -302,15 +332,16 @@ export class Store {
     const byScope = (a,b) => specificity(b)-specificity(a);
     return {agent_id,items:[...adopted.sort(byScope),...trials.sort(byScope).slice(0,1)].slice(0,limit)};
   }
-  appendEvidence(args, authorAgent = null) {
+  appendEvidence(args, meta = {}) {
+    const authorAgent = typeof meta === 'string' ? meta : (meta?.authorAgent ?? null);
+    const trustedHost = typeof meta === 'object' ? meta?.trustedHost !== false : true;
     const head = this.head(args.claim_id,args.expected_revision);
     if (['retired','refuted'].includes(head.status)) throw Error('inactive_claim');
     const body = JSON.parse(head.body);
     const episode = typeof args.episode === 'string' ? args.episode
-      : this.addEpisode(args.episode.text,args.episode.source,args.episode.derived_from);
+      : this.addEpisode(args.episode.text, args.episode.source, args.episode.derived_from, args.episode.origin ?? 'agent_report');
     if (typeof args.episode === 'string') {
-      const epRow = this.db.prepare('SELECT origin FROM episode WHERE id=?').get(episode);
-      if (epRow?.origin === 'owner_review') throw Error('owner_review_not_transferable');
+      this._assertEvidenceLinkIntegrity(head.id, [episode], { trustedHost });
     }
     const links = this.links(head.id,head.rev);
     if (links.some(e => e.episode === episode && e.polarity === args.polarity)) throw Error('evidence_already_linked');
@@ -319,7 +350,9 @@ export class Store {
     const status = fit === 'applicable' && args.polarity === 'contra' ? 'contested' : head.status;
     return {...this.addVersion(head.id,head.rev+1,body,status,args.why,links,undefined,authorAgent),episode,fit};
   }
-  revise(args, authorAgent = null) {
+  revise(args, meta = {}) {
+    const authorAgent = typeof meta === 'string' ? meta : (meta?.authorAgent ?? null);
+    const trustedHost = typeof meta === 'object' ? meta?.trustedHost !== false : true;
     const head = this.head(args.claim_id, args.expected_revision);
     const status = { revise: 'candidate', contest: 'contested', retire: 'retired' }[args.action];
     if (args.action === 'contest' && !args.evidence.some(e => e.polarity === 'contra')) {
@@ -329,15 +362,7 @@ export class Store {
       throw Error('status_change_requires_same_claim');
     }
     const previous = this.links(head.id,head.rev);
-    if (args.action === 'revise') {
-      const originStmt = this.db.prepare('SELECT origin FROM episode WHERE id=?');
-      for (const e of args.evidence) {
-        const epRow = originStmt.get(e.episode);
-        if (epRow?.origin === 'owner_review') {
-          throw Error('owner_review_not_transferable');
-        }
-      }
-    }
+    this._assertEvidenceLinkIntegrity(head.id, args.evidence.map(e => e.episode), { trustedHost });
     const mapLink = e => {
       const old = previous.find(p => p.episode === e.episode && p.polarity === e.polarity);
       if (!old?.context) return e;
@@ -526,17 +551,22 @@ export class Store {
   }
   _claimEpistemicMeta(claimId, rev, status) {
     const rows = this.db.prepare(`
-      SELECT e.polarity, e.why, p.origin
+      SELECT e.polarity, e.why, p.origin, c.fit
       FROM evidence e
       JOIN episode p ON p.id = e.episode
+      LEFT JOIN evidence_context c
+        ON c.id = e.id AND c.rev = e.rev AND c.episode = e.episode AND c.polarity = e.polarity
       WHERE e.id = ? AND e.rev = ?
       ORDER BY e.rowid ASC
     `).all(claimId, rev);
+    const isApplicable = r => r.fit === null || r.fit === undefined || r.fit === 'applicable';
     const proRows = rows.filter(r => r.polarity === 'pro');
     const is_hypothesis = status === 'candidate'
       && proRows.length > 0
       && proRows.every(r => r.origin === 'agent_hypothesis');
-    const has_verified_origin = proRows.some(r => r.origin === 'owner_review' || r.origin === 'verified_check');
+    const has_verified_origin = proRows.some(r =>
+      isApplicable(r) && (r.origin === 'verified_check' || (r.origin === 'owner_review' && status === 'supported')),
+    );
     const primaryPro = proRows[0];
     const latest_why = primaryPro?.why ?? rows[0]?.why ?? null;
     return { is_hypothesis, has_verified_origin, latest_why };

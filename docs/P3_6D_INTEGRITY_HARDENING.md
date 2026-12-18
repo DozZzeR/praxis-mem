@@ -12,9 +12,9 @@
 
 | Task | Priority | Status | Commit | Summary |
 | --- | :---: | --- | :---: | --- |
-| **Task A** — Authorship, Shared/Isolated Modes & Kind-ACL Fix | P0 | **Done** | *(this commit)* | Fixed kind-change ACL bypass across all 8 paths; added `TRIALMEM_SHARING_MODE=shared|isolated` (`isolated` default) + additive `version_author` table (`A1–A8` PASS). |
-| **Task B** — Evidence Provenance Integrity & Origin Fix | P0 | In progress | — | — |
-| **Task C** — Inapplicable Candidate Eviction (`channelTopK` / Overfetch) | P1 | Pending | — | — |
+| **Task A** — Authorship, Shared/Isolated Modes & Kind-ACL Fix | P0 | **Done** | `005be21` | Fixed kind-change ACL bypass across all 8 paths; added `TRIALMEM_SHARING_MODE=shared|isolated` (`isolated` default) + additive `version_author` table (`A1–A8` PASS). |
+| **Task B** — Evidence Provenance Integrity & Origin Fix | P0 | **Done** | *(this commit)* | Blocked `owner_review` & cross-claim `verified_check` smuggling across `commit`/`add_evidence`/`propose_revision`, blocked untrusted MCP `verified_check`, hardened `_claimEpistemicMeta` fit check, fixed `appendEvidence` `agent_hypothesis` origin preservation (`B1–B10` PASS). |
+| **Task C** — Inapplicable Candidate Eviction (`channelTopK` / Overfetch) | P1 | In progress | — | — |
 | **Task D** — Compact Projection Integrity, Warnings & Batch Parity | P1 | Pending | — | — |
 | **Task E** — Replay Benchmark Determinism & Full `npm test` Stability | P1 | Pending | — | — |
 | **Task F** — Episode Independence & Revise Atomicity Audit | P2 | Pending | — | — |
