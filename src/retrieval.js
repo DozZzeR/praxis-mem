@@ -32,39 +32,117 @@ export class HybridRetriever {
     };
   }
 
-  _lexicalClaimSearch(query, { allowedScopeIds = null, limit = 30, agentId = null } = {}) {
-    const terms = significantTokens(query);
-    if (!terms.length) return [];
-    const match = buildFtsQuery(terms.join(' '), { prefix: false });
-    if (!match) return [];
-    const isShared = this.store.sharingMode === 'shared';
-    const ownerClause = isShared ? '' : ' AND (o.agent IS NULL OR o.agent = ?)';
-    const scopeClause = allowedScopeIds
-      ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${allowedScopeIds.map(() => '?').join(',')}))`
-      : '';
-    const params = isShared
-      ? (allowedScopeIds ? [match, ...allowedScopeIds, limit] : [match, limit])
-      : (allowedScopeIds ? [match, agentId ?? null, ...allowedScopeIds, limit] : [match, agentId ?? null, limit]);
+  _buildDeterministicFilterSql({
+    agentId = null,
+    present = [],
+    absent = [],
+    allowedScopeIds = null,
+    statusMode = 'active', // 'active' | 'contested' | 'active_and_contested'
+    applicabilityMode = 'exclude_outside', // 'exclude_outside' | 'only_outside' | 'all'
+  } = {}) {
+    const clauses = [];
+    const params = [];
+
+    if (this.store.sharingMode !== 'shared') {
+      clauses.push('(o.agent IS NULL OR o.agent = ?)');
+      params.push(agentId ?? null);
+    }
+
+    if (statusMode === 'contested') {
+      clauses.push("v.status = 'contested'");
+    } else if (statusMode === 'active_and_contested') {
+      clauses.push("v.status IN ('candidate','supported','adopted','contested')");
+    } else {
+      clauses.push("v.status IN ('candidate','supported','adopted')");
+    }
+
+    // Never let paused or retired practices consume pre-LIMIT slots
+    clauses.push(
+      "(json_extract(v.body,'$.kind') != 'practice' OR COALESCE(pc.decision, CASE WHEN v.status='adopted' THEN 'adopted' ELSE 'trial' END) NOT IN ('paused','retired'))",
+    );
+
+    if (allowedScopeIds?.length) {
+      clauses.push(`EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${allowedScopeIds.map(() => '?').join(',')}))`);
+      params.push(...allowedScopeIds);
+    }
+
+    const outsideParts = [];
+    const outsideParams = [];
+    if (absent?.length) {
+      outsideParts.push(`EXISTS (SELECT 1 FROM json_each(v.body, '$.required') WHERE value IN (${absent.map(() => '?').join(',')}))`);
+      outsideParams.push(...absent);
+    }
+    if (present?.length) {
+      outsideParts.push(`EXISTS (SELECT 1 FROM json_each(v.body, '$.excluded') WHERE value IN (${present.map(() => '?').join(',')}))`);
+      outsideParams.push(...present);
+    }
+
+    if (applicabilityMode === 'only_outside') {
+      if (!outsideParts.length) return { impossible: true, sql: '', params: [] };
+      clauses.push(`(${outsideParts.join(' OR ')})`);
+      params.push(...outsideParams);
+    } else if (applicabilityMode === 'exclude_outside' && outsideParts.length) {
+      clauses.push(`NOT (${outsideParts.join(' OR ')})`);
+      params.push(...outsideParams);
+    }
+
+    return {
+      impossible: false,
+      sql: clauses.length ? ` AND ${clauses.join(' AND ')}` : '',
+      params,
+    };
+  }
+
+  _runLexicalQuery(match, filterSpec, limit, channel = 'fts_claim') {
+    if (filterSpec.impossible || limit <= 0) return [];
     const rows = this.store.db.prepare(`
       SELECT v.id, v.rev, bm25(claim_search) AS bm25_rank
       FROM claim_search s
       JOIN current_claim v ON v.id = s.id AND v.rev = s.rev
       LEFT JOIN practice_owner o ON o.id = v.id
-      WHERE claim_search MATCH ?${ownerClause}
-        AND v.status IN ('candidate','supported','adopted','contested')${scopeClause}
+      LEFT JOIN practice_choice pc ON pc.id = v.id AND pc.rev = v.rev
+      WHERE claim_search MATCH ?${filterSpec.sql}
       ORDER BY bm25_rank ASC, v.id ASC
       LIMIT ?
-    `).all(...params);
+    `).all(match, ...filterSpec.params, limit);
     return rows.map((r, i) => ({
       id: r.id,
       revision: r.rev,
       rank: i + 1,
       score: Number((-r.bm25_rank).toFixed(4)),
-      channel: 'fts_claim',
+      channel,
     }));
   }
 
-  _gatherClaimsFromScopes(scopeIds, { allowedScopeIds = null, limit = 25, agentId = null } = {}) {
+  _lexicalClaimSearch(query, { allowedScopeIds = null, limit = 30, agentId = null, present = [], absent = [] } = {}) {
+    const terms = significantTokens(query);
+    if (!terms.length) return { active: [], contested: [], outside: [] };
+    const match = buildFtsQuery(terms.join(' '), { prefix: false });
+    if (!match) return { active: [], contested: [], outside: [] };
+
+    const activeFilter = this._buildDeterministicFilterSql({
+      agentId, present, absent, allowedScopeIds,
+      statusMode: 'active',
+      applicabilityMode: 'exclude_outside',
+    });
+    const contestedFilter = this._buildDeterministicFilterSql({
+      agentId, present, absent, allowedScopeIds,
+      statusMode: 'contested',
+      applicabilityMode: 'exclude_outside',
+    });
+    const outsideFilter = this._buildDeterministicFilterSql({
+      agentId, present, absent, allowedScopeIds,
+      statusMode: 'active',
+      applicabilityMode: 'only_outside',
+    });
+
+    const active = this._runLexicalQuery(match, activeFilter, limit, 'fts_claim');
+    const contested = this._runLexicalQuery(match, contestedFilter, 6, 'fts_claim');
+    const outside = this._runLexicalQuery(match, outsideFilter, 4, 'fts_claim');
+    return { active, contested, outside };
+  }
+
+  _gatherClaimsFromScopes(scopeIds, { allowedScopeIds = null, limit = 25, agentId = null, present = [], absent = [], explicitBrowse = false } = {}) {
     if (!scopeIds.length) return [];
     let targetIds = this.store.topics.getDescendantIds(scopeIds);
     if (allowedScopeIds) {
@@ -73,19 +151,25 @@ export class HybridRetriever {
     }
     if (!targetIds.length) return [];
     const placeholders = targetIds.map(() => '?').join(',');
-    const isShared = this.store.sharingMode === 'shared';
-    const ownerClause = isShared ? '' : ' AND (o.agent IS NULL OR o.agent = ?)';
-    const params = isShared ? [...targetIds, limit] : [...targetIds, agentId ?? null, limit];
+    const filterSpec = this._buildDeterministicFilterSql({
+      agentId,
+      present,
+      absent,
+      allowedScopeIds: null,
+      statusMode: explicitBrowse ? 'active_and_contested' : 'active',
+      applicabilityMode: 'exclude_outside',
+    });
+    if (filterSpec.impossible) return [];
     const rows = this.store.db.prepare(`
       SELECT DISTINCT v.id, v.rev, v.status
       FROM claim_topics ct
       JOIN current_claim v ON v.id = ct.claim_id
       LEFT JOIN practice_owner o ON o.id = v.id
-      WHERE ct.scope_id IN (${placeholders})${ownerClause}
-        AND v.status IN ('candidate','supported','adopted','contested')
+      LEFT JOIN practice_choice pc ON pc.id = v.id AND pc.rev = v.rev
+      WHERE ct.scope_id IN (${placeholders})${filterSpec.sql}
       ORDER BY CASE v.status WHEN 'supported' THEN 0 WHEN 'adopted' THEN 1 WHEN 'candidate' THEN 2 ELSE 3 END, v.id ASC
       LIMIT ?
-    `).all(...params);
+    `).all(...targetIds, ...filterSpec.params, limit);
     return rows.map((r, i) => ({
       id: r.id,
       revision: r.rev,
@@ -185,16 +269,18 @@ export class HybridRetriever {
     }
     const tScopeEnd = performance.now();
 
-    // 3. Direct lexical claim channel (skipped on query-less topic browse)
+    // 3. Direct lexical claim channel (pre-LIMIT deterministic filtering separates active, contested, and diagnostic outside hits)
     const tLexStart = performance.now();
-    const lexicalHits = (hasQuery && cfg.useLexicalClaims && (cfg.useDirectGlobalFallback || allowedScopeIds))
-      ? this._lexicalClaimSearch(query, { allowedScopeIds, limit: cfg.channelTopK, agentId: agent_id })
-      : [];
+    const lexicalBundles = (hasQuery && cfg.useLexicalClaims && (cfg.useDirectGlobalFallback || allowedScopeIds))
+      ? this._lexicalClaimSearch(query, { allowedScopeIds, limit: cfg.channelTopK, agentId: agent_id, present, absent })
+      : { active: [], contested: [], outside: [] };
+    const lexicalHits = [...lexicalBundles.active, ...lexicalBundles.contested, ...lexicalBundles.outside];
     const tLexEnd = performance.now();
 
     // 4. Direct semantic claim channel (skipped on query-less topic browse)
     const tSemStart = performance.now();
     let semanticHits = [];
+    let semanticRawCount = 0;
     let staleRejected = [];
     if (hasQuery && this.provider && cfg.useSemanticClaims && (cfg.useDirectGlobalFallback || allowedScopeIds)) {
       const sem = await this.provider.search(query, { kind: 'claim', limit: cfg.channelTopK });
@@ -202,6 +288,7 @@ export class HybridRetriever {
         degraded = true;
         semanticError = sem.error || semanticError;
       } else {
+        semanticRawCount = Array.isArray(sem.hits) ? sem.hits.length : 0;
         const validated = this.store.indexSync.validateHits(sem.hits);
         staleRejected = validated.rejected;
         semanticHits = validated.valid.map((h, i) => ({
@@ -228,12 +315,16 @@ export class HybridRetriever {
       : new Set();
 
     let scopedGathered = [];
+    let gatherCap = cfg.scopedClaimCap;
     if ((cfg.useScopeRouting || explicitBrowse) && routedScopeSeeds.length) {
-      const gatherCap = explicitBrowse ? Math.max(cfg.scopedClaimCap, offset + limit + 25) : cfg.scopedClaimCap;
+      gatherCap = explicitBrowse ? Math.max(cfg.scopedClaimCap, offset + limit + 25) : cfg.scopedClaimCap;
       scopedGathered = this._gatherClaimsFromScopes(routedScopeSeeds, {
         allowedScopeIds,
         limit: gatherCap,
         agentId: agent_id,
+        present,
+        absent,
+        explicitBrowse,
       });
     }
     const tGatherEnd = performance.now();
@@ -413,6 +504,20 @@ export class HybridRetriever {
     const mode = explicitBrowse
       ? 'scoped_browse'
       : (this.provider ? (degraded ? 'hybrid_degraded_lite' : 'hybrid') : 'lite_routed');
+    const survivingIds = new Set(surviving.map(s => s.claim_id));
+    const semanticSurviving = semanticHits.filter(h => survivingIds.has(h.id)).length;
+    const semanticDropped = semanticRawCount - semanticSurviving;
+    const searchDiagnostics = {
+      lexical_active_hits: lexicalBundles.active.length,
+      lexical_active_saturated: lexicalBundles.active.length >= cfg.channelTopK,
+      lexical_contested_hits: lexicalBundles.contested.length,
+      lexical_outside_hits: lexicalBundles.outside.length,
+      scope_gather_hits: scopedGathered.length,
+      scope_gather_saturated: !explicitBrowse && scopedGathered.length >= gatherCap,
+      semantic_raw_hits: semanticRawCount,
+      semantic_surviving_hits: semanticSurviving,
+      semantic_saturated: Boolean(this.provider && !degraded && semanticRawCount >= cfg.channelTopK && semanticDropped > 0),
+    };
 
     if (format === 'compact') {
       const scope_hints = (include_scope_hints && hasQuery)
@@ -452,6 +557,7 @@ export class HybridRetriever {
         topic_hints: topic_hints ?? null,
         discovered_scopes: discoveredScopes.map(s => ({ id: s.id, path: s.path, score: s.score })),
         candidate_count: surviving.length,
+        search_diagnostics: searchDiagnostics,
         excluded,
         selected: traceSelected,
         omitted_for_budget: projected.omitted_for_budget,
@@ -502,6 +608,7 @@ export class HybridRetriever {
       topic_hints: topic_hints ?? null,
       discovered_scopes: discoveredScopes.map(s => ({ id: s.id, path: s.path, score: s.score })),
       candidate_count: surviving.length,
+      search_diagnostics: searchDiagnostics,
       excluded,
       selected: items.map(i => ({ claim_id: i.claim_id, version: i.version, status: i.status, applicability: i.applicability })),
       omitted_for_budget: omittedForBudget,
