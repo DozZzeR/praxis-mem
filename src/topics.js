@@ -64,10 +64,11 @@ export function buildFtsQuery(query, { prefix = false } = {}) {
 }
 
 export class TopicIndex {
-  constructor(db, { onScopeChanged, onClaimTopicsChanged } = {}) {
+  constructor(db, { onScopeChanged, onClaimTopicsChanged, sharingMode = 'isolated' } = {}) {
     this.db = db;
     this.onScopeChanged = onScopeChanged || null;
     this.onClaimTopicsChanged = onClaimTopicsChanged || null;
+    this.sharingMode = sharingMode;
     this.db.exec(topicDdl);
   }
 
@@ -321,6 +322,9 @@ export class TopicIndex {
   countActiveClaims(scopeIds, agentId = null) {
     if (!scopeIds.length) return 0;
     const placeholders = scopeIds.map(() => '?').join(',');
+    const isShared = this.sharingMode === 'shared';
+    const ownerClause = isShared ? '' : ' AND (o.agent IS NULL OR o.agent=?)';
+    const params = isShared ? [...scopeIds] : [...scopeIds, agentId ?? null];
     const row = this.db.prepare(`
       SELECT count(DISTINCT ct.claim_id) AS n
       FROM claim_topics ct
@@ -328,10 +332,9 @@ export class TopicIndex {
       LEFT JOIN practice_owner o ON o.id = v.id
       LEFT JOIN practice_choice pc ON pc.id = v.id AND pc.rev = v.rev
       WHERE ct.scope_id IN (${placeholders})
-        AND v.status IN ('candidate','supported','adopted')
-        AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
+        AND v.status IN ('candidate','supported','adopted')${ownerClause}
         AND (json_extract(v.body,'$.kind')!='practice' OR COALESCE(pc.decision, CASE WHEN v.status='adopted' THEN 'adopted' ELSE 'trial' END) NOT IN ('paused','retired'))
-    `).get(...scopeIds, agentId ?? null);
+    `).get(...params);
     return row?.n ?? 0;
   }
 

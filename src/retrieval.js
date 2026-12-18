@@ -37,17 +37,20 @@ export class HybridRetriever {
     if (!terms.length) return [];
     const match = buildFtsQuery(terms.join(' '), { prefix: false });
     if (!match) return [];
+    const isShared = this.store.sharingMode === 'shared';
+    const ownerClause = isShared ? '' : ' AND (o.agent IS NULL OR o.agent = ?)';
     const scopeClause = allowedScopeIds
       ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${allowedScopeIds.map(() => '?').join(',')}))`
       : '';
-    const params = allowedScopeIds ? [match, agentId ?? null, ...allowedScopeIds, limit] : [match, agentId ?? null, limit];
+    const params = isShared
+      ? (allowedScopeIds ? [match, ...allowedScopeIds, limit] : [match, limit])
+      : (allowedScopeIds ? [match, agentId ?? null, ...allowedScopeIds, limit] : [match, agentId ?? null, limit]);
     const rows = this.store.db.prepare(`
       SELECT v.id, v.rev, bm25(claim_search) AS bm25_rank
       FROM claim_search s
       JOIN current_claim v ON v.id = s.id AND v.rev = s.rev
       LEFT JOIN practice_owner o ON o.id = v.id
-      WHERE claim_search MATCH ?
-        AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+      WHERE claim_search MATCH ?${ownerClause}
         AND v.status IN ('candidate','supported','adopted','contested')${scopeClause}
       ORDER BY bm25_rank ASC, v.id ASC
       LIMIT ?
@@ -70,17 +73,19 @@ export class HybridRetriever {
     }
     if (!targetIds.length) return [];
     const placeholders = targetIds.map(() => '?').join(',');
+    const isShared = this.store.sharingMode === 'shared';
+    const ownerClause = isShared ? '' : ' AND (o.agent IS NULL OR o.agent = ?)';
+    const params = isShared ? [...targetIds, limit] : [...targetIds, agentId ?? null, limit];
     const rows = this.store.db.prepare(`
       SELECT DISTINCT v.id, v.rev, v.status
       FROM claim_topics ct
       JOIN current_claim v ON v.id = ct.claim_id
       LEFT JOIN practice_owner o ON o.id = v.id
-      WHERE ct.scope_id IN (${placeholders})
-        AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+      WHERE ct.scope_id IN (${placeholders})${ownerClause}
         AND v.status IN ('candidate','supported','adopted','contested')
       ORDER BY CASE v.status WHEN 'supported' THEN 0 WHEN 'adopted' THEN 1 WHEN 'candidate' THEN 2 ELSE 3 END, v.id ASC
       LIMIT ?
-    `).all(...targetIds, agentId ?? null, limit);
+    `).all(...params);
     return rows.map((r, i) => ({
       id: r.id,
       revision: r.rev,
@@ -270,7 +275,8 @@ export class HybridRetriever {
       }
       const body = JSON.parse(row.body);
       // ACL & Ownership MUST run BEFORE any contested or not_applicable collection (zero private leaks!)
-      if (body.kind === 'practice') {
+      // In isolated mode, ownership in practice_owner governs visibility regardless of current body.kind.
+      if (this.store.sharingMode !== 'shared') {
         const owner = stmtOwner.get(row.id);
         if (owner && owner.agent !== (agent_id ?? null)) {
           excluded.push({ claim_id: row.id, version: row.rev, reason: 'agent_owner_mismatch' });

@@ -290,7 +290,7 @@ export class CognitiveFacade {
       commitInput.agent_id = this.ctx.agentId;
     }
 
-    const out = this.store.call('commit_experience', commitInput);
+    const out = this.store.call('commit_experience', commitInput, { authorAgent: this.ctx?.agentId ?? null });
     const scopeSuffix = out.topics?.length ? ` [scope: ${out.topics.map(t => t.path).join(', ')}]` : topicNote;
     return `Saved [${out.short_ref}:v${out.version}, ${out.status}] ${text}${formatConditions(required, excluded)}${scopeSuffix}`;
   }
@@ -377,7 +377,7 @@ export class CognitiveFacade {
     };
     if (topicIds !== undefined) revInput.topic_ids = topicIds;
 
-    const out = this.store.call('propose_revision', revInput);
+    const out = this.store.call('propose_revision', revInput, { authorAgent: this.ctx?.agentId ?? null });
     const verb = action === 'revise' ? 'Revised' : (action === 'contest' ? 'Contested' : 'Retired');
     return `${verb} [${out.short_ref}:v${out.version}, ${out.status}] ${nextClaim.statement}${formatConditions(nextClaim.required, nextClaim.excluded)}`;
   }

@@ -7,6 +7,7 @@ import { schemas } from './schema.js';
 import { applicability, summarize } from './evidence.js';
 import { TopicIndex } from './topics.js';
 import { IndexSync } from './sync.js';
+import { resolveSharingMode } from './identity.js';
 import { TOKEN_ESTIMATOR, deduplicateItems, estimateTokens, projectBatch, projectCompact } from './projection.js';
 
 const ddl = `
@@ -47,6 +48,11 @@ const ddl = `
     code INTEGER PRIMARY KEY AUTOINCREMENT,
     claim_id TEXT UNIQUE NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS version_author (
+    id TEXT, rev INTEGER, agent TEXT NOT NULL,
+    PRIMARY KEY(id, rev),
+    FOREIGN KEY(id, rev) REFERENCES version(id, rev)
+  );
 `;
 
 export function defaultPath() {
@@ -56,6 +62,9 @@ export function defaultPath() {
 export class Store {
   constructor(path = defaultPath(), options = {}) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    this.sharingMode = resolveSharingMode(
+      options.sharingMode ?? process.env.TRIALMEM_SHARING_MODE ?? process.env.PRAXIS_SHARING_MODE ?? 'isolated',
+    );
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
@@ -63,6 +72,7 @@ export class Store {
     this.topics = new TopicIndex(this.db, {
       onScopeChanged: id => this.indexSync?.markScopeDirty(id),
       onClaimTopicsChanged: id => this.indexSync?.markClaimDirty(id),
+      sharingMode: this.sharingMode,
     });
     this.indexSync = new IndexSync(this);
     this.traceSink = options.traceSink ?? (process.env.TRIALMEM_TRACE_FILE
@@ -120,8 +130,9 @@ export class Store {
       throw error;
     }
   }
-  call(tool, input) {
+  call(tool, input, meta = {}) {
     const args = schemas[tool].parse(input);
+    const authorAgent = meta?.authorAgent ? String(meta.authorAgent).trim() : null;
     return this.transaction(() => {
       if (tool === 'inspect') return this.inspect(args.claim_id, args.version);
       if (tool === 'recall') return this.recall(args);
@@ -141,7 +152,7 @@ export class Store {
       }
       const writers = {commit_experience:this.commit, propose_revision:this.revise,
         add_evidence:this.appendEvidence, set_practice:this.setPractice};
-      const result = writers[tool].call(this,args);
+      const result = writers[tool].call(this, args, authorAgent);
       this.db.prepare('INSERT INTO request VALUES(?,?,?)').run(args.key, digest, JSON.stringify(result));
       return result;
     }, Boolean(args.key));
@@ -169,9 +180,12 @@ export class Store {
       return id;
     });
   }
-  addVersion(id, rev, body, status, reason, links, decision) {
+  addVersion(id, rev, body, status, reason, links, decision, authorAgent = null) {
     this.db.prepare('INSERT INTO version(id,rev,body,status,reason) VALUES(?,?,?,?,?)')
       .run(id, rev, JSON.stringify(body), status, reason);
+    if (authorAgent) {
+      this.db.prepare('INSERT OR REPLACE INTO version_author(id,rev,agent) VALUES(?,?,?)').run(id, rev, authorAgent);
+    }
     if (body.kind === 'practice') {
       const choice = decision ?? this.practiceChoice(id,rev-1);
       this.db.prepare('INSERT INTO practice_choice VALUES(?,?,?)').run(id,rev,choice);
@@ -195,7 +209,7 @@ export class Store {
     const short_ref = this.ensureClaimCode(id);
     return { claim_id: id, short_ref, version: rev, status };
   }
-  commit(args) {
+  commit(args, authorAgent = null) {
     const result = {};
     if (args.episode) {
       const e = args.episode;
@@ -206,9 +220,10 @@ export class Store {
         ...e, episode: e.episode === '$new' ? result.episode : e.episode,
       }));
       const status = args.adopt_practice ? 'adopted' : 'candidate';
+      const versionAuthor = authorAgent ?? args.agent_id ?? null;
       Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
-        args.adopt_practice ? 'adopted' : 'trial'));
-      if (args.agent_id) this.bindOwner(result.claim_id,args.agent_id);
+        args.adopt_practice ? 'adopted' : 'trial', versionAuthor));
+      if (args.agent_id) this.bindOwner(result.claim_id, args.agent_id);
       if (args.topic_ids?.length) result.topics = this.topics.setClaimTopics(result.claim_id, args.topic_ids);
     }
     if (args.application) {
@@ -241,13 +256,20 @@ export class Store {
       AND (status='adopted' OR json_extract(body,'$.kind')!='practice') ORDER BY rev DESC LIMIT 1`).get(id,rev);
     return previous?.status === 'adopted' ? 'adopted' : 'trial';
   }
-  setPractice(args) {
+  setPractice(args, authorAgent = null) {
     const head = this.head(args.claim_id,args.expected_revision);
     const body = JSON.parse(head.body);
     if (body.kind !== 'practice') throw Error('expected_practice');
-    if (args.agent_id) this.bindOwner(head.id,args.agent_id);
+    if (args.agent_id) {
+      if (this.sharingMode === 'shared') {
+        this.db.prepare('INSERT INTO practice_owner VALUES(?,?) ON CONFLICT(id) DO NOTHING').run(head.id, args.agent_id);
+      } else {
+        this.bindOwner(head.id, args.agent_id);
+      }
+    }
+    const effectiveAuthor = authorAgent ?? args.agent_id ?? null;
     return {...this.addVersion(head.id,head.rev+1,body,head.status,args.reason,
-      this.links(head.id,head.rev),args.decision), practice_decision:args.decision};
+      this.links(head.id,head.rev),args.decision,effectiveAuthor), practice_decision:args.decision};
   }
   bindOwner(id,agent) {
     this.db.prepare('INSERT INTO practice_owner VALUES(?,?) ON CONFLICT(id) DO NOTHING').run(id,agent);
@@ -256,16 +278,22 @@ export class Store {
     }
   }
   profile({agent_id,present,absent,limit}) {
-    const rows = this.db.prepare(`SELECT v.* FROM practice_owner o JOIN current_claim v ON o.id=v.id
-      WHERE o.agent=? AND v.status IN ('candidate','supported','adopted')
-      AND json_extract(v.body,'$.kind')='practice' ORDER BY v.id`).all(agent_id);
+    const rows = this.sharingMode === 'shared'
+      ? this.db.prepare(`SELECT v.*, o.agent AS owner_agent FROM current_claim v
+          LEFT JOIN practice_owner o ON o.id=v.id
+          WHERE v.status IN ('candidate','supported','adopted')
+          AND json_extract(v.body,'$.kind')='practice' ORDER BY v.id`).all()
+      : this.db.prepare(`SELECT v.*, o.agent AS owner_agent FROM practice_owner o JOIN current_claim v ON o.id=v.id
+          WHERE o.agent=? AND v.status IN ('candidate','supported','adopted')
+          AND json_extract(v.body,'$.kind')='practice' ORDER BY v.id`).all(agent_id);
     const adopted = [], trials = [];
     for (const row of rows) {
       const body = JSON.parse(row.body);
       if (applicability(body,{present,absent}) !== 'applicable') continue;
       const decision = this.practiceChoice(row.id,row.rev);
       const item = {claim_id:row.id,version:row.rev,statement:body.statement,
-        required:body.required,excluded:body.excluded,decision};
+        required:body.required,excluded:body.excluded,decision,
+        ...(this.sharingMode === 'shared' ? { author_agent: row.owner_agent ?? null } : {})};
       if (decision === 'adopted') adopted.push(item);
       if (decision === 'trial') trials.push(item);
     }
@@ -274,7 +302,7 @@ export class Store {
     const byScope = (a,b) => specificity(b)-specificity(a);
     return {agent_id,items:[...adopted.sort(byScope),...trials.sort(byScope).slice(0,1)].slice(0,limit)};
   }
-  appendEvidence(args) {
+  appendEvidence(args, authorAgent = null) {
     const head = this.head(args.claim_id,args.expected_revision);
     if (['retired','refuted'].includes(head.status)) throw Error('inactive_claim');
     const body = JSON.parse(head.body);
@@ -289,9 +317,9 @@ export class Store {
     const fit = applicability(body,args.context);
     links.push({episode, polarity:args.polarity, why:args.why, context:JSON.stringify(args.context), fit});
     const status = fit === 'applicable' && args.polarity === 'contra' ? 'contested' : head.status;
-    return {...this.addVersion(head.id,head.rev+1,body,status,args.why,links),episode,fit};
+    return {...this.addVersion(head.id,head.rev+1,body,status,args.why,links,undefined,authorAgent),episode,fit};
   }
-  revise(args) {
+  revise(args, authorAgent = null) {
     const head = this.head(args.claim_id, args.expected_revision);
     const status = { revise: 'candidate', contest: 'contested', retire: 'retired' }[args.action];
     if (args.action === 'contest' && !args.evidence.some(e => e.polarity === 'contra')) {
@@ -328,9 +356,9 @@ export class Store {
       // without false contra or automatic positive evidence on the child.
       const parentBody = JSON.parse(head.body);
       const contraLinks = nextLinks.map(e => ({ episode: e.episode, polarity: e.polarity, why: e.why }));
-      this.addVersion(head.id, head.rev + 1, parentBody, 'contested', args.reason, contraLinks);
+      this.addVersion(head.id, head.rev + 1, parentBody, 'contested', args.reason, contraLinks, undefined, authorAgent);
 
-      const out = this.addVersion(head.id, head.rev + 2, args.claim, 'candidate', args.reason, []);
+      const out = this.addVersion(head.id, head.rev + 2, args.claim, 'candidate', args.reason, [], undefined, authorAgent);
       out.contested_parent_version = head.rev + 1;
       if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
       return out;
@@ -358,7 +386,7 @@ export class Store {
       }
       links = merged;
     }
-    const out = this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links);
+    const out = this.addVersion(head.id, head.rev + 1, args.claim, status, args.reason, links, undefined, authorAgent);
     if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
     return out;
   }
@@ -479,13 +507,20 @@ export class Store {
       AND c.polarity=e.polarity WHERE e.id=? AND e.rev=? ORDER BY e.rowid`).all(id, rev)
       .map(e => ({...e,context:JSON.parse(e.context)}));
     const body = JSON.parse(row.body);
-    const owner = body.kind === 'practice' ? this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id) : null;
-    return { claim_id: id, short_ref: this.shortRef(id), version: rev, current: rev === head.rev, status: row.status, agent_id:owner?.agent ?? null,
+    const owner = this.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(id);
+    const authorRows = this.db.prepare('SELECT rev, agent FROM version_author WHERE id=?').all(id);
+    const authorByRev = new Map(authorRows.map(r => [r.rev, r.agent]));
+    const createdBy = authorByRev.get(1) ?? owner?.agent ?? null;
+    const authorAgent = authorByRev.get(rev) ?? (rev === 1 ? createdBy : null);
+    const history = this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id)
+      .map(h => ({ ...h, author_agent: authorByRev.get(h.rev) ?? (h.rev === 1 ? (owner?.agent ?? null) : null) }));
+    return { claim_id: id, short_ref: this.shortRef(id), version: rev, current: rev === head.rev, status: row.status,
+      agent_id: owner?.agent ?? null, created_by: createdBy, author_agent: authorAgent,
       ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
       topics: this.topics.getClaimTopics(id),
       evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
       provenance: this._computeProvenance(id, rev),
-      history: this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id),
+      history,
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };
   }
@@ -528,22 +563,24 @@ export class Store {
     }
 
     let rows;
+    const ownerFilter = this.sharingMode === 'shared' ? '' : ' AND (o.agent IS NULL OR o.agent=?)';
     if (explicitBrowse) {
       const placeholders = scopeFilter.map(() => '?').join(',');
+      const params = this.sharingMode === 'shared' ? [...scopeFilter] : [...scopeFilter, agent_id ?? null];
       rows = this.db.prepare(`SELECT DISTINCT v.* FROM claim_topics ct JOIN current_claim v
         ON v.id=ct.claim_id LEFT JOIN practice_owner o ON o.id=v.id
-        WHERE ct.scope_id IN (${placeholders})
-          AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
-          AND v.status IN ('candidate','supported','adopted','contested')`).all(...scopeFilter, agent_id ?? null);
+        WHERE ct.scope_id IN (${placeholders})${ownerFilter}
+          AND v.status IN ('candidate','supported','adopted','contested')`).all(...params);
     } else {
       const match = [...terms].map(word => '"' + word + '"').join(' OR ');
       const scopeClause = scopeFilter
         ? ` AND EXISTS (SELECT 1 FROM claim_topics ct WHERE ct.claim_id=v.id AND ct.scope_id IN (${scopeFilter.map(() => '?').join(',')}))`
         : '';
-      const params = scopeFilter ? [match, agent_id ?? null, ...scopeFilter] : [match, agent_id ?? null];
+      const params = this.sharingMode === 'shared'
+        ? (scopeFilter ? [match, ...scopeFilter] : [match])
+        : (scopeFilter ? [match, agent_id ?? null, ...scopeFilter] : [match, agent_id ?? null]);
       rows = this.db.prepare(`SELECT v.* FROM claim_search s JOIN current_claim v
-        ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?
-        AND (o.agent IS NULL OR o.agent=? OR json_extract(v.body,'$.kind')!='practice')
+        ON v.id=s.id AND v.rev=s.rev LEFT JOIN practice_owner o ON o.id=v.id WHERE claim_search MATCH ?${ownerFilter}
         AND v.status IN ('candidate','supported','adopted','contested')${scopeClause}`).all(...params);
     }
     const tFts = performance.now();

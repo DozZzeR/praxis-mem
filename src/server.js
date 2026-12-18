@@ -57,7 +57,7 @@ const descriptions = {
 };
 
 const agentContext = resolveAgentContext(process.env);
-const store = new Store();
+const store = new Store(undefined, { sharingMode: agentContext.sharingMode });
 const semanticProvider = createOptionalProvider();
 // Scoped Lite is provisional default (P1.6.3); set TRIALMEM_RETRIEVAL_MODE=p0 for legacy flat P0 recall.
 const useRoutedRetrieval = process.env.TRIALMEM_RETRIEVAL_MODE !== 'p0';
@@ -108,19 +108,19 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
         const args = schemas.search_scopes.parse(guardedArgs);
         const { items } = await retriever.searchScopes(args);
         data = { items };
-      } else if (params.name === 'review_queue' && agentContext.agentId) {
+      } else if (params.name === 'review_queue' && agentContext.agentId && agentContext.sharingMode !== 'shared') {
         const args = schemas.review_queue.parse(guardedArgs);
         data = store.db.prepare(`
           SELECT v.id, v.rev, v.status, json_extract(v.body,'$.statement') statement
           FROM current_claim v
           LEFT JOIN practice_owner o ON o.id = v.id
           WHERE v.status IN ('candidate','contested')
-            AND (o.agent IS NULL OR o.agent = ? OR json_extract(v.body,'$.kind') != 'practice')
+            AND (o.agent IS NULL OR o.agent = ?)
           ORDER BY v.created, v.id
           LIMIT ?
         `).all(agentContext.agentId, args.limit);
       } else {
-        data = store.call(params.name, guardedArgs);
+        data = store.call(params.name, guardedArgs, { authorAgent: agentContext.agentId ?? null });
       }
       text = ((params.name === 'recall' || params.name === 'recall_batch') && (data.format === 'compact' || data.format === 'compact_batch'))
         ? data.text

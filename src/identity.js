@@ -1,4 +1,13 @@
 const VALID_PROFILES = new Set(['full', 'minimal', 'read-only', 'admin']);
+const VALID_SHARING_MODES = new Set(['isolated', 'shared']);
+
+export function resolveSharingMode(rawMode) {
+  const mode = String(rawMode || 'isolated').trim().toLowerCase();
+  if (!VALID_SHARING_MODES.has(mode)) {
+    throw Error(`invalid_sharing_mode:${mode}`);
+  }
+  return mode;
+}
 
 const PROFILE_PERMISSIONS = {
   'read-only': ['read', 'inspect'],
@@ -29,12 +38,14 @@ export function resolveAgentContext(env = process.env) {
   const permissions = env.TRIALMEM_AGENT_PERMISSIONS
     ? String(env.TRIALMEM_AGENT_PERMISSIONS).split(',').map(s => s.trim()).filter(Boolean)
     : [...PROFILE_PERMISSIONS[rawProfile]];
+  const sharingMode = resolveSharingMode(env.TRIALMEM_SHARING_MODE ?? env.PRAXIS_SHARING_MODE ?? 'isolated');
 
   return Object.freeze({
     agentId,
     namespace,
     projectId,
     profile: rawProfile,
+    sharingMode,
     permissions: Object.freeze(permissions),
     episodeSource,
     defaultFormat,
@@ -84,17 +95,19 @@ export function enforceIdentityOnToolArgs(toolName, rawArgs, ctx) {
 }
 
 /**
- * Enforce strict private-practice isolation on direct claim-ID operations
+ * Enforce private-practice visibility on direct claim-ID operations
  * (inspect, revise, propose_revision, add_evidence, set_practice).
- * Returns silently for shared claims or when ctx.agentId is unconfigured.
+ * - In 'shared' mode: personal shared memory across agents; authorship is preserved separately.
+ * - In 'isolated' mode: visibility is governed strictly by practice_owner, NEVER by current body.kind
+ *   (changing kind from practice -> fact cannot expose historical or current private versions).
  */
 export function assertPracticeAccess(store, rawClaimId, ctx) {
+  const mode = ctx?.sharingMode ?? store?.sharingMode ?? 'isolated';
+  if (mode === 'shared') return;
   if (!ctx?.agentId) return;
   const resolved = store.resolveClaimId(rawClaimId);
-  const head = store.db.prepare('SELECT body FROM current_claim WHERE id=?').get(resolved);
+  const head = store.db.prepare('SELECT id FROM current_claim WHERE id=?').get(resolved);
   if (!head) return; // let normal unknown_claim handling fire
-  const body = JSON.parse(head.body);
-  if (body.kind !== 'practice') return;
   const owner = store.db.prepare('SELECT agent FROM practice_owner WHERE id=?').get(resolved);
   if (owner?.agent && owner.agent !== ctx.agentId) {
     throw Error('practice_access_denied');

@@ -1,0 +1,20 @@
+# Praxis (praxis-mem) P3.6d — Integrity Hardening Report
+
+- **Date:** 2026-12-18
+- **Repository:** `git@github.com:DozZzeR/praxis-mem.git`
+- **Branch:** `retrieval-v2`
+- **Independent Audit Base Commit:** `d35c05f` (verified HEAD == `d35c05f`, clean working tree)
+- **Guardrails:** Zero paid LLM runs, zero Ollama, zero owner-repo edits, zero P3.6 field runs, zero P3.7 implementation, zero retrospective edits to frozen `v1` (`764a86217f4e...`) and `v2` (`e0f96c0d514c...`) corpora, zero `git push`. Every confirmed defect follows strict `Reproducing test -> RED -> Minimal fix -> GREEN -> Regression check -> Invariant documented`.
+
+---
+
+## Status Tracker (Updated Progressively)
+
+| Task | Priority | Status | Commit | Summary |
+| --- | :---: | --- | :---: | --- |
+| **Task A** — Authorship, Shared/Isolated Modes & Kind-ACL Fix | P0 | **Done** | *(this commit)* | Fixed kind-change ACL bypass across all 8 paths; added `TRIALMEM_SHARING_MODE=shared|isolated` (`isolated` default) + additive `version_author` table (`A1–A8` PASS). |
+| **Task B** — Evidence Provenance Integrity & Origin Fix | P0 | In progress | — | — |
+| **Task C** — Inapplicable Candidate Eviction (`channelTopK` / Overfetch) | P1 | Pending | — | — |
+| **Task D** — Compact Projection Integrity, Warnings & Batch Parity | P1 | Pending | — | — |
+| **Task E** — Replay Benchmark Determinism & Full `npm test` Stability | P1 | Pending | — | — |
+| **Task F** — Episode Independence & Revise Atomicity Audit | P2 | Pending | — | — |
