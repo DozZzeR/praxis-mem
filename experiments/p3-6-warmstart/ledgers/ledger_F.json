@@ -1,0 +1,446 @@
+{
+  "family": "F",
+  "repos": [
+    {
+      "name": "ecokenia/kam-flow-demo",
+      "head_sha": "09bfa123e4c98b925d5f0a8868d9da21c6ce70e9",
+      "role_in_lineage": "Browser-only ESG compliance and demo prototype"
+    },
+    {
+      "name": "kenyaESG/engine",
+      "head_sha": "8ec6c6d221fbabfd3859f2155ef1462647514b88",
+      "role_in_lineage": "Standalone carbon/energy factor calculation engine and primary-source verification ledger"
+    },
+    {
+      "name": "kenyaESG/backend",
+      "head_sha": "f4a7e98f631ebe4ddc5463fdc222880fc0cf5371",
+      "role_in_lineage": "Production MVP monorepo (API, PostgreSQL RLS, worker, web, and ported calc package)"
+    }
+  ],
+  "lineage_notes": [
+    "All three repositories belong to ONE product/domain lineage (Kenya ESG carbon accounting and regulatory compliance). Cross-repo recurrences within Family F are NOT independent confirmations.",
+    "kenyaESG/engine was initially imported from ecokenia/repo/engine and later ported verbatim at commit 8ec6c6d221fbabfd3859f2155ef1462647514b88 into kenyaESG/backend (packages/calc and content/calc), as documented in kenyaESG/backend docs/DECISIONS.md (6б.1-6б.5, 7.12-7.18).",
+    "kenyaESG/backend apps/web ported UI structure and domain workflows from ecokenia/kam-flow-demo (docs/DECISIONS.md 6а.1).",
+    "The lock-holding deterministic concurrency test pattern introduced in kenyaESG/backend commit 2fc5c4c312ba0ef3565b0463dc00de146b1acf99 was reused within the same repo in commit f60a30ed27527788506c1d645dae2f9df5aec1cb (upload race test); this is intra-lineage reuse, not independent confirmation."
+  ],
+  "informative_episodes": [
+    {
+      "incident_root_id": "retro:F:factor-verification-status-gate",
+      "chain_id": "F-E3",
+      "title": "Primary-source verification of emission factors surfaced numerical errors and introduced status-gated reporting profiles",
+      "date_window": {
+        "start": "2026-11-05",
+        "end": "2026-11-05",
+        "downstream_lineage_port_date": "2026-11-12"
+      },
+      "commits": [
+        {
+          "repo": "kenyaESG/engine",
+          "sha": "77791e19a08ff8239d6a0e90fd0d1f7db5f7c9fd",
+          "date": "2026-11-05T20:02:28Z",
+          "summary": "Added 'verified' status, removed 'unverified' from reporting profiles v2, added screening-ar6 profile, and replaced memory-typed fuel densities with DESNZ 2025 values."
+        },
+        {
+          "repo": "kenyaESG/engine",
+          "sha": "8a80bb10241eb13bc7737ae4514340f071f7773c",
+          "date": "2026-11-05T20:26:45Z",
+          "summary": "Verified IPCC 2006, AR5/AR6 GWP, and ASHRAE blends against primary PDFs with SHA-256 ledger; split GWP status per set; corrected SF6 AR6 GWP from 25200 to 24300; added DESNZ wood stacked density fallback 0.425 t/m3."
+        },
+        {
+          "repo": "kenyaESG/engine",
+          "sha": "7ae000cbf93974708024e4070c69e28aca4eec90",
+          "date": "2026-11-05T21:11:47Z",
+          "summary": "Verified METHOD rows, removed METHOD exemption from ledger test, and logged wood moisture NCV and LPG forklift classification mismatches in ledger.csv and docs/METHODOLOGY.md."
+        },
+        {
+          "repo": "kenyaESG/engine",
+          "sha": "c29e084f1e6bd2ed3b381b3f506cfb9dd41bd104",
+          "date": "2026-11-05T21:37:11Z",
+          "summary": "Added wood_form questionnaire field (air-dry logs 14.71 GJ/t vs wood chips 13.6 GJ/t) per owner decision, updating activity keys, KE-2026.7_wood.csv, and control run totals."
+        }
+      ],
+      "artifact_refs": [
+        "kenyaESG/engine:data/factors/KE-2026.3_densities.csv (prop.diesel.density.v2, prop.petrol.density.v2, prop.lpg.density.v2, prop.wood.density_stacked.desnz)",
+        "kenyaESG/engine:data/profiles/epra-energy.json, ghg-ifrs-ar6.json, ghg-national-ar5.json (version 1 -> 2, allowedStatus), screening-ar6.json",
+        "kenyaESG/engine:data/gwp.csv (AR5_source/AR5_status/AR6_source/AR6_status columns; SF6 AR6 25200 -> 24300)",
+        "kenyaESG/engine:src/calculate.js (gwpOf checking direct.status[set])",
+        "kenyaESG/engine:data/factors/KE-2026.4_ipcc2006-verified.csv, KE-2026.6_methods-verified.csv, KE-2026.7_wood.csv",
+        "kenyaESG/engine:data/verification/ledger.csv (source SHA-256 digests and match/not-found/mismatch verdicts)",
+        "kenyaESG/engine:data/questions/scope1-2.json (q.biomass_delivery wood_form field), data/activity-keys.csv, test/engine.test.js, docs/METHODOLOGY.md",
+        "kenyaESG/backend:docs/DECISIONS.md (sections 6б.1-6б.5, 7.12-7.18 recording downstream port of the same lineage)"
+      ],
+      "current_code_facts": [
+        "Reporting profiles (epra-energy, ghg-ifrs-ar6, ghg-national-ar5) accept only allowedStatus ['official', 'verified', 'provisional']; screening-ar6 separately permits 'unverified'.",
+        "data/gwp.csv tracks independent verification source and status per assessment report set (AR5 vs AR6), and gwpOf() in src/calculate.js enforces direct.status[set].",
+        "test/engine.test.js asserts that every current (non-replaced) verified/official factor row (including METHOD rows), GWP row, and blend row has a primary-source match entry in data/verification/ledger.csv.",
+        "q.biomass_delivery collects wood_form ('Air-dry logs (about 20% moisture)', 'Wood chips (about 25% moisture)', 'Not known' defaulting to logs) mapping to DESNZ NCVs 14.71 GJ/t and 13.6 GJ/t."
+      ],
+      "retrospective_observations": [
+        "Prior to 77791e19, reporting profiles accepted 'unverified' rows and fuel densities (diesel 0.84, petrol 0.74, LPG 0.52) were values typed from memory.",
+        "Checking data/gwp.csv against IPCC AR6 WG1 Table 7.SM.7 (p.21) caught an erroneous SF6 AR6 GWP of 25200, corrected to 24300, and revealed that Table 7.SM.7 gives 27.9 for CH4 without the fossil/non-fossil split (leaving CH4@AR6 and CH4_biogenic@AR6 unverified pending main Chapter 7 Table 7.15).",
+        "Primary-source verification surfaced domain-modeling mismatches rather than mere typos: IPCC wood NCV 15.6 GJ/t states no moisture basis while deliveries are weighed as-received, and q.fuel_purchase grouped LPG forklifts with canteen as stationary combustion despite IPCC Vol.2 Ch.3 s.3.3 p.3.32 classifying forklifts as off-road mobile.",
+        "Changing wood NCV from 15.6 to 14.71 GJ/t shifted fictional Kilele demo control totals documented in README.md from AR5 484.16 t to 482.71 t and Run B AR6 500.73 t to 499.28 t."
+      ],
+      "explicit_review_or_decisions": [
+        "KE-2026.7_wood.csv records 'Decided by Alex 2026-11-05' for using DESNZ 14.71 GJ/t air-dry logs NCV instead of dry/unspecified IPCC 15.6 GJ/t.",
+        "docs/DECISIONS.md (1.10, 6б.4) documents that bank/reporting exports allow verified/official factors only and that provisional periods are disclosed.",
+        "docs/METHODOLOGY.md section 5 and kenyaESG/backend docs/DECISIONS.md (7.12-7.18) explicitly document unresolved items (LPG forklift separation, retired refrigeration equipment under IPCC Eq. 7.9, Kenyan diesel density standard KEBS KS EAS 177, EPRA NCG/imports, I-REC certificates on on-site solar, second-person expert checker)."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "Verification in these commits reached status 'verified' (single checker: Claude recorded in ledger.csv), not 'official' (second human/domain expert); DECISIONS.md 7.18 notes the external expert is still unassigned.",
+        "UK DESNZ 2025 values are explicitly flagged in ledger/methodology as UK proxies rather than Kenyan national factors, and client wood stacked density 0.45 t/m3 fell inside Forest Research's 350-500 kg/m3 range yet was excluded from reporting because it lacked primary measurement.",
+        "LPG forklifts remained mapped to stationary combustion in q.fuel_purchase (deferred to Stage 1 / post-MVP 7.12)."
+      ],
+      "hypotheses": [
+        "Separating draft screening profiles from status-gated reporting profiles and coupling status promotion to an automated ledger test may prevent unverified or memory-recalled constants from silently entering external reports."
+      ],
+      "uncertainty": [
+        "Diffs for src/library.js and parts of test/engine.test.js in 77791e19 and 8a80bb10 were truncated in round2_evidence.txt; enforcement details beyond the visible gwpOf() and ledger test hunks are inferred from commit summaries and profile JSON diffs."
+      ],
+      "alternative_explanation": [
+        "The initial unverified values may have been intentional rapid-prototype placeholders during v0.1 import rather than overlooked production errors, with Stage 0 planned from the start as a verification pass."
+      ],
+      "scope_and_applicability": "Applies to reference-data-driven calculation engines (accounting, compliance, scientific/engineering tables) where unverified placeholders and primary-source-verified constants coexist in versioned data files.",
+      "candidate_transferable_angle": "Gating production calculation profiles by per-dimension verification status (e.g., per GWP set) backed by an automated test checking a source-hash ledger separates draft exploration from reportable outputs and makes missing/proxy provenance explicit."
+    },
+    {
+      "incident_root_id": "retro:F:role-union-no-self-review",
+      "chain_id": "F-E4",
+      "title": "Role-resolution model reversed from strongest-role-wins ranking to permission union with a self-review ban",
+      "date_window": {
+        "start": "2026-11-11",
+        "end": "2026-11-12"
+      },
+      "commits": [
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "74f44d600c37b930f0a10ea6c694b534285a5fe4",
+          "date": "2026-11-11T01:10:21Z",
+          "summary": "Implemented effectiveRole(links) using a STRENGTH ranking array where company roles beat consultant roles, marked as an unconfirmed assumption."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "8284599878ccf5c668dac458bdaa86afba2dd5ae",
+          "date": "2026-11-11T17:11:29+01:00",
+          "summary": "Closed Stryker survivors in identity.ts and deadlines.ts; exposed ordering bias in role tests and an unresolved group_owner vs company_admin ranking survivor escalated to Alex."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "f1a7b3a801f42d3bc62a3ceb0a36b6d844886cfb",
+          "date": "2026-11-12T07:30:27+01:00",
+          "summary": "Replaced STRENGTH/effectiveRole with rolesOf(links) + canAny() permission union minus company-side self-review ban; migrated API and /me payload from single role to roles[]."
+        }
+      ],
+      "artifact_refs": [
+        "kenyaESG/backend:packages/domain/src/identity.ts (STRENGTH and effectiveRole introduced in 74f44d60, annotated in 82845998, replaced by rolesOf in f1a7b3a8)",
+        "kenyaESG/backend:packages/domain/test/identity.test.ts (explicit 'Assumption (Claude, 2026-11-11, to confirm with Alex)' header and order-independence tests)",
+        "kenyaESG/backend:apps/api/src/access-links.ts (CompanyAccess.role -> roles: Role[])",
+        "kenyaESG/backend:apps/api/src/auth/routes.ts (GET /me returning roles and allowedActionsFor)",
+        "kenyaESG/backend:apps/api/src/companies.ts (guarded() switching from can(role) to canAny(roles))",
+        "kenyaESG/backend:apps/api/test-int/auth.int.test.ts (tests for owner+admin, viewer+consultant self-review ban, viewer+group_owner)",
+        "kenyaESG/backend:docs/DECISIONS.md (entries 2.2 and 2.3)",
+        "kenyaESG/backend:REVIEW.md (chunk 3 companies.ts:126 string heuristic and chunk 5 access.ts:169-171 open question)"
+      ],
+      "current_code_facts": [
+        "loadCompanyAccess returns roles: Role[] via rolesOf(links) rather than collapsing multi-path access to a single effectiveRole.",
+        "guarded() in apps/api/src/companies.ts authorizes via canAny(req.access!.roles, action), and GET /me and GET /companies/:id expose roles[] plus allowedActionsFor(roles).",
+        "A person holding both a company-side role (e.g., company_viewer) and a consultant role keeps both roles in /me but is denied requirement.create and review.act on that company."
+      ],
+      "retrospective_observations": [
+        "In 74f44d60, multi-link access was initially modeled as a total ordering (STRENGTH array) via an explicitly tagged assumption; all initial tests happened to place the stronger role last in the input array.",
+        "Stryker mutation testing in 82845998 revealed two issues: (1) a 'last link wins' mutant survived due to test-input ordering bias, and (2) removing 'group_owner' from STRENGTH made indexOf return -1 (< 0), flipping precedence relative to company_admin with no behavioral difference in the permissions matrix—only in the displayed role.",
+        "The next day (f1a7b3a8), the ranking model was discarded altogether in favor of role union + explicit separation-of-duties ban, eliminating the precedence ambiguity while requiring an API schema change (role -> roles) across access-links, auth routes, companies, smoke tests, and README."
+      ],
+      "explicit_review_or_decisions": [
+        "docs/DECISIONS.md 2.2 (confirmed 2026-11-12, Alex): explicitly records that role union ('у него все роли сразу') replaces the 2026-11-11 'strongest role wins' decision.",
+        "docs/DECISIONS.md 2.3 (confirmed 2026-11-12, Alex): separation of duties — any company-side role forbids requirement.create and review.act on that company, overriding any allow."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "Even after moving to role arrays, REVIEW.md (2026-11-15, chunk 3) found API code checking role categories via a fragile string heuristic (r.startsWith('consultant_') in companies.ts:126, later replaced by domain isCompanySide in commit 392b8910).",
+        "REVIEW.md chunk 5 (access.ts:169-171) also flagged an unresolved question for Alex: consultant_managed cannot perform data.edit, report.generate, or requirement.answer, leaving managed rights close to review_only + read; this remained open at HEAD."
+      ],
+      "hypotheses": [
+        "Surviving mutants on precedence tie-breakers may indicate an artificial ranking abstraction where domain rules are actually set-based (union plus explicit deny rules)."
+      ],
+      "uncertainty": [
+        "In f1a7b3a8, the diff hunks for packages/domain/src/access.ts and packages/domain/src/identity.ts were truncated in round2_evidence.txt, though the API callers, integration tests, README diff, and DECISIONS.md entries 2.2-2.3 directly verify the contract change."
+      ],
+      "alternative_explanation": [
+        "The shift from single role to role union may have been driven primarily by product-owner clarification on 2026-11-12 (multi-hat users in Kenyan holding groups) rather than solely by the Stryker survivor, with Stryker merely providing the prompt to ask the question."
+      ],
+      "scope_and_applicability": "Applies to multi-tenant RBAC/ABAC systems where a single user can hold multiple independent relationship links (e.g., org membership, holding-group ownership, external auditor/consultant grant) to the same tenant.",
+      "candidate_transferable_angle": "When multiple access paths to a tenant do not form a strict hierarchy, modeling authorization as a union of role sets combined with explicit deny-overrides (separation of duties) avoids arbitrary precedence bugs and API ambiguity—provided role-group predicates live in the domain layer rather than ad-hoc string prefixes."
+    },
+    {
+      "incident_root_id": "retro:F:deterministic-race-test-lock",
+      "chain_id": "F-E5",
+      "title": "Naive parallel race test let a missing FOR UPDATE mutant survive in full-file runs, driving explicit lock-hold synchronization",
+      "date_window": {
+        "start": "2026-11-11",
+        "end": "2026-11-11"
+      },
+      "commits": [
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "9f3d0523ba359df640f0253e172a3ba827a1f52e",
+          "date": "2026-11-11T01:35:29Z",
+          "summary": "Implemented PATCH/DELETE /companies/:id/people/:userId with SELECT ... FOR UPDATE last-admin guard, initially without a concurrency test."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "a2e19a0e816d695436042884c10ae3c520fa9511",
+          "date": "2026-11-11T11:40:28+01:00",
+          "summary": "make attack block=people revealed dropping FOR UPDATE (mutant 1ed330d5671d) survived; added a Promise.all parallel PATCH integration test."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "2fc5c4c312ba0ef3565b0463dc00de146b1acf99",
+          "date": "2026-11-11T11:45:45+01:00",
+          "summary": "Fix-of-fix: Promise.all failed to reliably overlap in full-file runs so mutant 1ed330d5671d still survived; replaced with an outside transaction holding FOR UPDATE and polling pg_stat_activity until 2 waiters."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "2a18329c1c585ef0a91d254723bf99d0b60f7708",
+          "date": "2026-11-11T11:49:47+01:00",
+          "summary": "Codified block-done mutation triage and explicit lock-hold race testing rule in WORKFLOW.md section 3a and CLAUDE.md."
+        }
+      ],
+      "artifact_refs": [
+        "kenyaESG/backend:apps/api/src/companies.ts (changePerson query: select user_id, role from memberships where company_id = $1 for update)",
+        "kenyaESG/backend:apps/api/test-int/auth.int.test.ts ('two admins demoting each other at the same moment: one wins, the other gets 409, an admin remains')",
+        "kenyaESG/backend:mutation/triage/people.json (mutants 1ed330d5671d and 7e7921adc834)",
+        "kenyaESG/backend:WORKFLOW.md (section 3a), CLAUDE.md, docs/DECISIONS.md (entry 6.4)"
+      ],
+      "current_code_facts": [
+        "changePerson() locks company membership rows with FOR UPDATE before running membershipChange() to preserve at least one company_admin.",
+        "The integration test in auth.int.test.ts opens a separate holder connection, executes BEGIN + SELECT 1 FROM memberships WHERE company_id = $1 FOR UPDATE, starts both PATCH requests, polls pg_stat_activity for wait_event_type = 'Lock' until count === 2, asserts waiting === 2, and commits to release both requests simultaneously.",
+        "WORKFLOW.md §3a states that race tests must fail on the mutant during full-file runs (not only under -t filtering) and explicitly warns that Promise.all alone guarantees nothing."
+      ],
+      "retrospective_observations": [
+        "The initial implementation (9f3d0523) tested manual mutations P1-P8, none of which tested dropping FOR UPDATE under concurrency.",
+        "An autonomous LLM mutation pass (make attack block=people) generated mutant 1ed330d5671d removing FOR UPDATE, exposing the missing test.",
+        "The first fix (a2e19a0e) used Promise.all([patch(...), patch(...)]) and passed/failed 3/3 in isolated runs, but 5 minutes later (2fc5c4c3) the developer observed that when executed as part of the full test file, the two requests did not always overlap, allowing the no-lock mutant to survive again.",
+        "Within the same lineage, the deterministic lock-holding + pg_stat_activity pattern was later reused in f60a30ed (apps/api/test-int/files.int.test.ts) for the upload-vs-period-status race."
+      ],
+      "explicit_review_or_decisions": [
+        "WORKFLOW.md §3a (2a18329c) and docs/DECISIONS.md 6.4 (confirmed 2026-11-11, Alex) document the block-done gate (check + test-int + attack with triaged survivors) and the explicit overlap requirement for race tests."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "The test relies on a global pg_stat_activity lock-waiter count for current_database() (where datname = current_database() and wait_event_type = 'Lock'), which assumes no other unrelated locked query is running concurrently against that test database during the polling window.",
+        "The commit message claims 'red 3/3 full-file runs against this mutant, green 3/3 on the real code', which is an observed self-report in the commit message rather than independently re-executed CI telemetry."
+      ],
+      "hypotheses": [
+        "Timing-based concurrency tests (Promise.all) can exhibit false confidence in single-test runs (-t) while becoming non-overlapping under full-suite scheduling jitter; database-level barrier synchronization makes lock-regression testing deterministic."
+      ],
+      "uncertainty": [
+        "Exact scheduling cause of why Promise.all overlapped in isolated runs but missed overlap in full-file runs (e.g., connection pool warmup or event-loop jitter) is not logged in the diff."
+      ],
+      "alternative_explanation": [
+        "Even without mutation testing, running the parallel test under CPU load or randomized test order might eventually have revealed flakiness, though without a failing mutant the false-pass on broken code is harder to notice."
+      ],
+      "scope_and_applicability": "Applies to PostgreSQL-backed integration tests verifying row-level locking (SELECT ... FOR UPDATE) or transaction serialization invariants.",
+      "candidate_transferable_angle": "To deterministically test PostgreSQL row-lock invariants against lock-removal regressions, hold the target rows in an external transaction, poll pg_stat_activity until the expected number of sessions block on wait_event_type = 'Lock', then commit—and validate the test fails on a lock-removed mutant in a full-file run."
+    },
+    {
+      "incident_root_id": "retro:F:evidence-scan-clamav-lifecycle",
+      "chain_id": "F-E6",
+      "title": "Evidence file upload and virus-scanning lifecycle: real ClamAV/host-AV mismatches, upload/scan concurrency fixes, and a rejected review finding",
+      "date_window": {
+        "start": "2026-11-12",
+        "end": "2026-11-15"
+      },
+      "commits": [
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "61240376ce6d4d21754dd5a8dd5fff47eedbbce1",
+          "date": "2026-11-12T12:38:37+01:00",
+          "summary": "Wired real ClamAV into make smoke; found ClamAV only matches EICAR at byte 0 and Windows AV blocked EICAR in host temp dir; aligned fake-clamd to startsWith and introduced FAKE_VIRUS for host tests."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "5a898859f7cc9b1649f2b3368190e659e5e844ae",
+          "date": "2026-11-12T12:45:06+01:00",
+          "summary": "Closed two gaps found by make attack block=files: 2-byte JPEG magic truncation and accepting any clamd reply ending with 'OK' (e.g. 'stream: NOT OK')."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "f60a30ed27527788506c1d645dae2f9df5aec1cb",
+          "date": "2026-11-12T13:43:52+01:00",
+          "summary": "Replaced custom S3 SigV4 code with AWS SDK, added 24h nightly orphan S3 object cleanup, and closed upload-vs-period-transition race (409 period_changed + deleteObject)."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "6838cb54f4094e6644eac8323d9ef37513498465",
+          "date": "2026-11-15T20:59:51+01:00",
+          "summary": "REVIEW #10: added FILES_SCAN_LOCK advisory lock for scan singleton, moved virus-found emails after DB commit so SMTP failure does not roll back quarantine, added broken-journal operator alert, and explicitly declined changing report.request_review."
+        }
+      ],
+      "artifact_refs": [
+        "kenyaESG/backend:packages/db/test-support/fake-clamd.ts (includes() -> startsWith(EICAR) || startsWith(FAKE_VIRUS))",
+        "kenyaESG/backend:scripts/smoke.mjs (step 10: PDF clean download + EICAR uploaded as 'eicar test.csv')",
+        "kenyaESG/backend:apps/api/test-int/files.int.test.ts (FAKE_VIRUS upload, upload-vs-review lock race test, FILES_SCAN_LOCK overlap test, post-commit failed virus email test)",
+        "kenyaESG/backend:packages/domain/test/files.test.ts (JPEG FF D8 00 00 rejection), packages/db/test-int/storage.int.test.ts ('stream: NOT OK\\0' rejection)",
+        "kenyaESG/backend:apps/api/src/files.ts (409 period_changed under period row lock + deleteObject on non-201), apps/worker/src/main.ts (files.cleanup, filesScan skipped log), apps/worker/src/audit.ts, apps/worker/test-int/audit.int.test.ts",
+        "kenyaESG/backend:REVIEW.md (Top-10 #10, chunk 5 access.ts:157, chunk 7, section 9 files.ts:45 and clamav.ts:40, 'Нужно решение Alex' #1)",
+        "kenyaESG/backend:docs/DECISIONS.md (sections 4.1-4.8, 8.7)"
+      ],
+      "current_code_facts": [
+        "fakeClamd() matches EICAR or FAKE_VIRUS only at byte 0 (startsWith), mirroring real ClamAV's EICAR handling; host API tests use FAKE_VIRUS while containerized make smoke exercises real EICAR.",
+        "During upload, apps/api/src/files.ts re-checks period status under a row lock in the insert transaction, returning 409 period_changed if no longer draft, and deletes the S3 object whenever outcome.code !== 201; a nightly worker job (files.cleanup) removes orphan S3 objects older than 24 h.",
+        "scanPendingFiles() takes a PostgreSQL advisory lock (FILES_SCAN_LOCK) so overlapping scheduled runs skip immediately, and sends 'virus found' emails after committing the infected verdict so SMTP failure does not roll back quarantine.",
+        "auditJournals() in apps/worker/src/audit.ts emails OPERATOR_EMAIL on a broken hash chain and still fails the job even if the alert email fails."
+      ],
+      "retrospective_observations": [
+        "Testing against real ClamAV (61240376) invalidated two assumptions baked into earlier unit/fake tests: (1) prepending '%PDF-1.4\\n' before EICAR caused real ClamAV to report the file clean (unlike fake-clamd's substring includes()), and (2) Windows host antivirus intercepted real EICAR writes to the host temp directory during host-run API tests.",
+        "Autonomous mutation testing (5a898859) caught weak boundary coverage on magic-byte verification (2-byte FF D8 JPEG prefix) and clamd protocol parsing (suffix 'OK' matching 'stream: NOT OK').",
+        "REVIEW #10 (6838cb54) uncovered a transactional side-effect bug documented in REVIEW.md section 9 (packages/db/src/files.ts:45): sending virus alerts inside the DB transaction meant an SMTP failure rolled back the infected verdict to pending_scan, causing repeated scans and duplicate alerts on subsequent runs."
+      ],
+      "explicit_review_or_decisions": [
+        "docs/DECISIONS.md 4.1-4.8 (confirmed 2026-11-12, Alex): confirmed S3 via official AWS SDK, custom clamd INSTREAM client, 24h orphan cleanup, 1-minute scan, admin-only virus alerts, and 409 period_changed race handling.",
+        "docs/DECISIONS.md 8.7 (proposed 2026-11-15, waiting for Alex): broken journal alert to OPERATOR_EMAIL and singleton file scanning.",
+        "Explicitly rejected review finding (REVIEW.md Top-10 #10, chunk 5 access.ts:157, 'Нужно решение Alex' #1, and commit 6838cb54): the reviewer recommended restricting report.request_review to 'ready'/'returned' states, but the implementer declined because periods.ts only models draft/in_review/signed_off/submitted—blocking 'draft' would break sending periods for review. Escalated as a roadmap-vs-implementation model discrepancy."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "Rejected review finding on report.request_review demonstrates that external code review findings grounded in roadmap docs can conflict with the implemented state machine and would cause a regression if applied blindly.",
+        "REVIEW.md section 9 records an unfixed trade-off/risk in packages/db/src/clamav.ts:40 (socket.write without backpressure buffering up to FILE_MAX_MB, and clamd default StreamMaxLength 25 MB leaving larger files permanently pending) and an intentional contrasting trade-off in packages/db/src/deadlines.ts:115 (deadline reminders intentionally kept inside the transaction: 'prefer duplicate over lost alert').",
+        "In 6838cb54, commit message states ClamAV startup took 51 s and 1.01 GiB RAM on the developer's machine (61240376), which is an environment-specific single-host measurement."
+      ],
+      "hypotheses": [
+        "Keeping external-notification side effects (SMTP) outside DB transactions is preferable when state transitions are security-critical (quarantine verdicts), whereas keeping them inside transactions may be chosen deliberately when delivery loss is worse than duplicate emails—making the choice domain-dependent rather than universal."
+      ],
+      "uncertainty": [
+        "The diff bodies of packages/db/src/storage.ts (in f60a30ed) and packages/db/src/files.ts (in 6838cb54) were truncated in round2_evidence.txt; their behavior is verified through the integration tests (files.int.test.ts, storage.int.test.ts), apps/api/src/files.ts, REVIEW.md, and commit messages."
+      ],
+      "alternative_explanation": [
+        "The initial EICAR-in-PDF test only failed because EICAR is a special synthetic signature anchored at offset 0 in ClamAV, not necessarily because ClamAV fails to scan embedded malware inside PDFs."
+      ],
+      "scope_and_applicability": "Applies to services integrating external scanners/object stores (ClamAV INSTREAM, S3) with periodic background workers and DB-backed state machines.",
+      "candidate_transferable_angle": "Pair lightweight test doubles with at least one containerized real-dependency smoke test to catch protocol/signature behavioral drift (such as offset-0 EICAR matching and exact-string protocol replies), separate post-commit alerts from security-verdict transactions, and verify review recommendations against the actual state machine before applying them."
+    },
+    {
+      "incident_root_id": "retro:F:review-rls-tenancy-hardening",
+      "chain_id": "F-E7",
+      "title": "Independent security review exposed RLS forged-context bypass, fail-open default privileges, nested withTenant early commit, and a mid-fix cross-firm journal hash-chain split",
+      "date_window": {
+        "start": "2026-11-15",
+        "end": "2026-11-15"
+      },
+      "commits": [
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "87702272c556125701ec15c3b805081e883a8a71",
+          "date": "2026-11-15T20:08:11+01:00",
+          "summary": "Committed read-only backend security review (REVIEW.md, Fable) covering 8 chunks and Top-10 findings."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "202dab08489ec8b3af3654a6a61d08c7e5beb249",
+          "date": "2026-11-15T20:43:16+01:00",
+          "summary": "Migration 0011: enforced membership (app_company_ok) and admin role (app_company_admin_ok) in RLS, revoked default privileges and direct session/link SELECT/UPDATE, fixed mid-fix cross-firm journal chain split via app_journal_last_hash, and moved verify+session into one transaction."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "03014576fa83973d7213a79ae3181ab8417eff58",
+          "date": "2026-11-15T21:06:33+01:00",
+          "summary": "Made withTenant() reject nested calls on the same PoolClient via WeakSet and destroy clients whose ROLLBACK fails."
+        },
+        {
+          "repo": "kenyaESG/backend",
+          "sha": "074e84e1a4e694d1560ce5c127388352462e18de",
+          "date": "2026-11-15T21:43:28+01:00",
+          "summary": "Finalized REVIEW.md statuses across all chunks, documented Section 9 bugs found during remediation, and listed 13 unresolved decisions for Alex."
+        }
+      ],
+      "artifact_refs": [
+        "kenyaESG/backend:REVIEW.md (Top-10 #2, #3, #9; chunks 1, 3, 4; section 9 'Найдено при исправлении'; 'Нужно решение Alex')",
+        "kenyaESG/backend:packages/db/migrations/0011_rls_membership.sql (app_company_ok, app_company_admin_ok, app_journal_ok, app_journal_last_hash, firm_client_periods)",
+        "kenyaESG/backend:apps/api/src/auth/routes.ts (auth_session_lookup, auth_login_links_issued_since, auth_login_link_take + startSession single tx, set_config app.user_id on accept-invitation, auth_session_revoke)",
+        "kenyaESG/backend:apps/api/src/firms.ts (savepoint offer catching 23503/23505 instead of pre-offer useCompany; firm_client_periods replacing direct reporting_periods query)",
+        "kenyaESG/backend:apps/api/test-int/auth.int.test.ts ('a link that was used still counts...')",
+        "kenyaESG/backend:packages/db/src/tenant.ts (inTenant WeakSet nesting guard, client.release(broken) on rollback error)",
+        "kenyaESG/backend:packages/db/test-int/tenancy.int.test.ts ('withTenant inside withTenant on the same connection is refused and the outer transaction stays whole')",
+        "kenyaESG/backend:docs/DECISIONS.md (entries 1.5, 8.3, 8.4 — all marked proposed/awaiting confirmation)"
+      ],
+      "current_code_facts": [
+        "Migration 0011 defines SECURITY DEFINER helpers app_company_ok(), app_company_admin_ok(), and app_journal_ok(), so RLS policies verify user reachability and admin/group-owner role rather than trusting app.company_id alone.",
+        "auth/routes.ts performs session lookup, revocation, login-link consumption, and hourly issued-link counting (including used links) exclusively via SECURITY DEFINER functions, and consumes a login link plus inserts the session in a single transaction.",
+        "firms.ts no longer switches tenant context via useCompany before creating a grant offer; it uses a savepoint catching FK violation 23503 (404) / unique 23505 (409), and reads client periods via firm_client_periods($1, $2).",
+        "withTenant() tracks active PoolClient instances in an inTenant WeakSet, throws before issuing BEGIN on nested reuse, and passes rollback errors to client.release(broken) so failed-rollback connections are discarded."
+      ],
+      "retrospective_observations": [
+        "Despite high prior unit/integration coverage, Stryker (~100% on domain), and LLM mutation attacks (make attack), an independent whole-system security review (REVIEW.md) exposed systemic defense-in-depth and DB-layer flaws that per-block rule tests missed: RLS trusted app.company_id without membership checks, alter default privileges made future tables fail-open, write policies lacked role checks, auth_login_links counted only unused links (allowing ask->open->ask loops), and nested withTenant() on one PoolClient silently committed outer transactions early.",
+        "Tightening RLS in 202dab08 immediately uncovered a latent cross-tenant hash-chain bug (REVIEW.md section 9, packages/db/src/events.ts:14): because a consulting firm cannot read a client's journal, appendEvent saw prev_hash = null when journaling an offer/assignment and started a disconnected hash chain that nightly verification would report as tampered. Fixed via SECURITY DEFINER app_journal_last_hash().",
+        "Remediation also surfaced additional non-chunk bugs logged in REVIEW.md section 9 (e.g., server.mjs uncaught decodeURIComponent DoS and sibling-dir startsWith traversal, entry.ts PATCH/DELETE lock-order deadlock, upload filename logging in ?name=)."
+      ],
+      "explicit_review_or_decisions": [
+        "REVIEW.md (87702272 and 074e84e1) provides an explicit finding-by-finding audit trail classifying each item as fixed (✅), partial (◐), or skipped/deferred (⏭) with rationale.",
+        "docs/DECISIONS.md section 8 (1.5, 8.3, 8.4) explicitly records these changes as 'предложено 2026-11-15, ждёт подтверждения Alex' (proposed, pending owner approval), including the new assumption (8.4) that a firm with an open offer has append-only journal access without read access."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "All section 8 review-fix decisions in docs/DECISIONS.md are explicitly unconfirmed ('ждёт подтверждения Alex') at HEAD.",
+        "Several REVIEW.md findings were intentionally left unfixed or only partially fixed with documented reasons: default now() in 0002/0004/0007 (too invasive across 67 test fixtures), /health exposing dependency errors (conflicts with existing health.test rule), account-takeover via accept-invitation (non-reproducible since tokens are emailed only), and 13 product/ops questions deferred to Alex.",
+        "REVIEW.md chunk 3 notes that because application code already checked access before withTenant, the RLS bypass was defense-in-depth rather than an immediately exploitable unauthenticated route—yet still rated HIGH because migrations 0004-0009 repeated the same pattern."
+      ],
+      "hypotheses": [
+        "Per-feature mutation testing (Stryker / block-scoped LLM attacks) tends to validate stated feature rules within existing trust assumptions, whereas cross-cutting read-only security reviews surface missing architectural invariants (fail-open grants, transaction-wrapper misuse, and cross-table privilege gaps)."
+      ],
+      "uncertainty": [
+        "Lines beyond the initial helper definitions of packages/db/migrations/0011_rls_membership.sql and the full bodies of packages/db/src/events.ts and packages/db/test-int/rls-membership.int.test.ts were truncated in round2_evidence.txt; those policy rewrites and structural tests are evidenced via commit message, REVIEW.md dispositions, and visible API/SQL hunks."
+      ],
+      "alternative_explanation": [
+        "Some findings (such as the firm offer hash-chain split) might only have manifested once RLS blocked reading events, or might already have existed for unassigned firm admins before migration 0011; without running audit against pre-0011 firm offers, the exact onset condition is partly inferred from REVIEW.md section 9."
+      ],
+      "scope_and_applicability": "Applies to PostgreSQL multi-tenant systems using session-local RLS settings (set_config), connection-pool transaction wrappers, and append-only hash-chained audit logs.",
+      "candidate_transferable_angle": "In PostgreSQL RLS architectures, verify tenant membership and write-role predicates inside RLS policies (not just session variable equality), avoid fail-open default privileges, guard transaction wrappers against nested PoolClient reuse and failed-rollback pool return, and check whether write-only cross-tenant actors (e.g., external firms appending to a hash-chained journal) can read or obtain the chain tip without breaking chain continuity."
+    }
+  ],
+  "routine_baselines": [
+    {
+      "baseline_id": "F-R1",
+      "repo": "ecokenia/kam-flow-demo",
+      "sha": "2a5eb94a5cacfe96d423971b943092481f6bbe97",
+      "date": "2026-10-30T16:59:50+01:00",
+      "title": "Demo guide: yellow menu item and page name for the current step, pulse on page jump",
+      "artifact_refs": [
+        "ecokenia/kam-flow-demo:src/eco/explain.jsx (GuidePanel useEffect toggling eco-guide-jump class on step.page change)",
+        "ecokenia/kam-flow-demo:src/eco/styles.css (.is-guiding highlight rules, @keyframes eco-guide-pulse, prefers-reduced-motion)"
+      ],
+      "no_write_calibration_rationale": "Routine additive UI styling and animation polish (2 files, 45 insertions). No failed assumption, bugfix, reversal, boundary defect, or architectural decision."
+    },
+    {
+      "baseline_id": "F-R2",
+      "repo": "kenyaESG/backend",
+      "sha": "2cc2e5a07e30cadce3a786eabbf204d005dfe658",
+      "date": "2026-11-12T15:10:58+01:00",
+      "title": "consultants: operator creates firms (make firm), smoke covers the consultant path, attack block",
+      "artifact_refs": [
+        "kenyaESG/backend:Makefile (firm target)",
+        "kenyaESG/backend:packages/db/src/admin-cli.ts (create-firm command)",
+        "kenyaESG/backend:mutation/blocks.json (consultant block definition)",
+        "kenyaESG/backend:scripts/smoke.mjs (consultant workflow smoke steps)"
+      ],
+      "no_write_calibration_rationale": "Routine forward CLI onboarding command, smoke-test extension, and mutation-block registration following established project conventions (7 files, 158 insertions, 6 deletions). No incident, correction, or unexpected counterexample."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "chain_id": "F-E1",
+      "repo": "ecokenia/kam-flow-demo",
+      "shas": [
+        "555fc8682af3ffeeea7dcdbf7f34ac99b6a6647e",
+        "053ede6d150f78612237d9dc2f380c76d867dd08"
+      ],
+      "title": "Setup validation changed from blocking step advancement to non-blocking step links",
+      "reason_dropped": "Diff-verified genuine UX reversal (Setup.jsx stepper changed from blocking past completed+1 to moving freely up to reached+1 with clickable error-focus links), but dropped to keep the ledger to the 5 strongest distinct episodes: narrower prototype-stage wizard UX scope with less architectural/verification depth than F-E3 through F-E7."
+    },
+    {
+      "chain_id": "F-E2",
+      "repo": "ecokenia/kam-flow-demo",
+      "shas": [
+        "08ec620b09803d5bd461a847897981516770ebea"
+      ],
+      "title": "Annual fuel entry falsely evidencing all 12 months and document ID collision",
+      "reason_dropped": "Single-commit prototype fix whose core state-model diffs (src/eco/model.js, src/eco/FuelMatrix.jsx, tests/fuels.test.js) were truncated in round2_evidence.txt, leaving only src/eco/Data.jsx directly inspectable; weaker diff verification than the 5 selected episodes."
+    }
+  ]
+}

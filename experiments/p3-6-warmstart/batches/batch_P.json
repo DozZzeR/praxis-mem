@@ -1,0 +1,116 @@
+[
+  {
+    "episode_source": "retro:P:backup-authz-and-dedup",
+    "tool": "remember",
+    "args": {
+      "text": "For non-destructive portable backup/snapshot restore, derive deterministic record IDs and same-container detection from a stable source-container identifier (sourceId) rather than a random per-export archiveId: keying on archiveId only deduplicates re-imports of the exact same file and duplicates all records when importing a newer snapshot of the same container. Also normalize and bound-truncate lookup slugs before collision checks so long or reused slugs do not collide or overwrite on restore.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "data-integrity",
+      "applies": ["backup-restore", "idempotent-import", "deduplication", "slug-normalization", "deterministic-id"],
+      "excludes": ["single-shot-migration", "destructive-replace-restore"],
+      "premise": "Users may export multiple successive periodic snapshots from the same container and restore them non-destructively into the same or another target container.",
+      "alternatives": "Maintain an explicit server-side import-lineage table mapping (sourceContainerId, sourceRecordId) -> targetRecordId if deterministic hashing is undesirable.",
+      "why": "Retrospective git ledger P-E1 (backup hunks of commits aff32d14, 105afe10, 20f6839b, 5aafd2dc, 3232d6c8; note 20f6839b/5aafd2dc/3232d6c8 are shared multi-concern commits, not separate backup-only passes). Keying mapped IDs by archiveId duplicated entries across successive snapshots until switched to sourceId; 64-char slug truncation caused category collisions; sameVault needed archive.sourceId === projectId when no original entries survived. Legacy archives without sourceId still fall back to archiveId; tests verify suite cases, not production volume."
+    }
+  },
+  {
+    "episode_source": "retro:P:backup-authz-and-dedup",
+    "tool": "remember",
+    "args": {
+      "text": "On HTTP backup/import endpoints accepting large structured payloads (e.g., multi-MiB JSON), run authorization and rate-limit checks in a pre-parsing hook before body parsing so unauthorized callers cannot trigger expensive parsing work. Gate container backup/restore rights on active admin membership (plus explicit delegation if required) rather than historical creator metadata (createdBy), which can become stale after ownership transfer or removal, and return uniform 403 responses to non-members to avoid leaking container existence.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["http-import", "pre-parsing", "rbac", "rate-limiting", "delegated-admin"],
+      "excludes": ["tiny-payload-endpoint", "public-read-only"],
+      "premise": "An HTTP endpoint accepts large upload bodies for privileged export/import and container ownership or admin membership can change over time.",
+      "alternatives": "Enforce authz and payload limits at an API gateway or reverse proxy ahead of the application server.",
+      "why": "Retrospective git ledger P-E1 (backup hunks of commits aff32d14, 105afe10, 20f6839b, d34e19bd; note 20f6839b and d34e19bd are multi-concern commits). Initial implementation granted backup rights via createdBy regardless of active role, returned {export:false,import:false} instead of 403 for non-members, and ran checks after body parsing; hardening moved precheck() into Fastify preParsing before 16 MiB JSON parsing and required active project_admin role first. Progression may partly reflect staged WIP checkpointing."
+    }
+  },
+  {
+    "episode_source": "retro:P:extension-autofill-and-sw-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When implementing browser-extension credential autofill guards, handle three edge cases together: (1) observe overlay visibility with IntersectionObserver v2 only while the menu is open (unobserving on close) and model three states (ready / settling / covered) so clicks during the initial settling window keep options intact instead of triggering false-positive covered lockouts; (2) run the visibility guard before every fill branch, including early-return 2-step username-only fills; and (3) validate element-level formaction on every form.elements control alongside form[action] and hidden ancestors.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["browser-extension", "autofill", "clickjacking", "intersection-observer-v2", "formaction"],
+      "excludes": ["non-dom-client", "same-origin-first-party-form"],
+      "premise": "A browser extension injects an autofill overlay into arbitrary web pages and validates target forms against clickjacking and cross-origin/protocol-downgrade exfiltration.",
+      "alternatives": "Restrict credential autofill exclusively to browser-native popup/action UI rather than in-page overlays when clickjacking risk outweighs convenience.",
+      "why": "Retrospective git ledger P-E3 (extension content-script hunks of commits 8f4ba620, 20f6839b, 5aafd2dc, 3232d6c8; note 20f6839b/5aafd2dc/3232d6c8 are shared multi-concern commits). Binary visibility checks falsely locked out clicks during the 400 ms settling window, permanent observation polluted state while hidden, 2-step username fill bypassed the visibility check, and submit-button formaction bypassed form[action] validation. Caveat: jsdom lacks IntersectionObserver v2 isVisible, so real-browser occlusion timing is not directly proved by unit tests alone."
+    }
+  },
+  {
+    "episode_source": "retro:P:extension-autofill-and-sw-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When a Chrome MV3 browser extension intentionally keeps encryption keys RAM-only inside the service worker (rather than mirroring keys to chrome.storage.session), treat idle service-worker restarts as a hard lock boundary: whenever the in-memory key is null while persisted session metadata still exists, immediately run lock/stale-session cleanup, mask active-user state, and reject authenticated mutations with a locked error until the user unlocks again.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["chrome-mv3", "service-worker", "ram-only-key", "session-lock", "browser-extension"],
+      "excludes": ["storage-session-key-persistence", "persistent-background-page"],
+      "premise": "The extension's threat model deliberately forbids persisting unlocked vault keys to chrome.storage.session across MV3 service-worker idle suspensions.",
+      "alternatives": "Mirror an extractable session key into chrome.storage.session if the threat model permits surviving ~30 s MV3 service-worker restarts within a browser session.",
+      "why": "Retrospective git ledger P-E3 (extension background hunks of commits 63233c3f, 8f4ba620, 20f6839b; note 20f6839b is a shared multi-concern commit). After merge 8f4ba620 deliberately dropped chrome.storage.session key persistence to preserve RAM-only locking on SW restart, 20f6839b had to add stale-session lockNow() cleanup when ramKey is null, mask activeUser, and reject auth mutations while locked. Caveat: full vault-lock.ts diff inside merge 8f4ba620 was not printed beyond stat lines, and real-world UX friction is unmeasured."
+    }
+  },
+  {
+    "episode_source": "retro:P:rbac-project-only-and-agent-domain-boundary",
+    "tool": "remember",
+    "args": {
+      "text": "When multi-tenant authorization rules exempt synthetic or service-account principals based on a string identifier convention (such as a reserved email domain) inside a shared user table, explicitly reserve and reject that identifier namespace across every human account-provisioning, invitation, and membership entry point—or replace the string convention with a non-forgeable typed principal-kind column so human accounts cannot acquire service-account authorization bypasses.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["rbac", "multi-tenant", "service-accounts", "identity-namespace", "invite-validation"],
+      "excludes": ["typed-principal-column", "isolated-service-account-table"],
+      "premise": "Human users and synthetic/service accounts coexist in a shared users table and core authorization identifies service accounts via an identifier pattern (e.g., email domain).",
+      "alternatives": "Store principal_type (human vs service_account) in an immutable database column set only by privileged service-account creation APIs.",
+      "why": "Retrospective git ledger P-E4 (RBAC hunks of commits 8006a7ca, 934a98f3; note 934a98f3 is shared with P-E6). Because core exempted agent service accounts from active project-membership checks by email domain, AuthService.invite() had to reject invitations ending in AGENT_EMAIL_DOMAIN (HTTP 400). Caveats: core access.ts was past diff truncation (verified via auth-service.ts comments and auth.test.ts), and other user-creation/email-add paths (e.g., bootstrap or addProjectMember by email) were not fully observable in extracted diffs."
+    }
+  },
+  {
+    "episode_source": "retro:P:secret-url-domain-and-reveal-edit",
+    "tool": "remember",
+    "args": {
+      "text": "When sensitive fields (such as full login URLs) are intentionally omitted from list summaries, return them inside the explicit reveal response and gate inline editing behind reveal (closed -> revealed -> inline edit) rather than using write-only edit forms with 'leave blank to keep existing' sentinel flags (e.g., preserveUrl). This enables clean read-modify-write editing without leaking sensitive fields into list metadata and lets derived summary metadata (like hostname/domain) be computed directly from the canonical field instead of maintained in a duplicate manual input.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "ui-contracts",
+      "applies": ["secret-manager", "reveal-before-edit", "sensitive-fields", "derived-metadata", "inline-edit"],
+      "excludes": ["non-sensitive-list-fields", "non-http-bare-host"],
+      "premise": "List summaries intentionally withhold sensitive fields that users still need to edit, and summary metadata (such as autofill domain) can be derived from the canonical sensitive field.",
+      "alternatives": "Keep an optional explicit host/target override field if the product must support non-HTTP secrets (e.g., SSH or database hosts) that lack a URL scheme.",
+      "why": "Retrospective git ledger P-E5 (commits d34e19bd baseline, 3235fdf4, 3f536dcb; note d34e19bd is shared with P-E1). Returning url on POST /secrets/:id/reveal and moving extension and web cards to closed -> revealed -> inline edit removed separate Domain inputs and client-side preserveUrl flags. Recorded as hypothesis because this reflects product/UX convergence across two clients of one secret manager, core vault.ts/SecretForm.tsx hunks were truncated in 3235fdf4, and non-HTTP bare-domain secrets (hydrated as https://) remain an unverified edge case."
+    }
+  },
+  {
+    "episode_source": "retro:P:project-vs-vault-terminology-oscillation",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "P-E6",
+      "reason": "Project-local UI/route terminology oscillation ('Project' vs 'Vault' with 'My Vault' exception) driven by an untracked design mockup (docs/screens) and legacy internal filenames. Root cause cannot be verified without the untracked spec, no post-fix history confirms stability, and the generic takeaway ('centralize display naming') borders on a textbook DRY/glossary platitude with low cross-project causal specificity."
+    }
+  },
+  {
+    "episode_source": "retro:P:P-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "P-R1",
+      "reason": "Routine 2-file UI enhancement resolving AI agent grant target IDs to human-readable labels with updated test coverage; no failed assumption, bugfix, reversal, or cross-project edge case."
+    }
+  },
+  {
+    "episode_source": "retro:P:P-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "P-R2",
+      "reason": "Routine 4-file web/Docker packaging addition serving a Chrome extension zip and https:-validated Web Store link; standard practice with no incident or corrective follow-up."
+    }
+  }
+]

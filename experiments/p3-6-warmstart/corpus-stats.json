@@ -1,0 +1,281 @@
+{
+  "schema_version": "p3-6-corpus-stats/v1",
+  "generated_at": "2026-12-18T08:18:31.820Z",
+  "engine_commit": "705b3db",
+  "pre_registered_order": [
+    "Q",
+    "P",
+    "V",
+    "F"
+  ],
+  "counts": {
+    "total_claims": 26,
+    "total_episodes": 26,
+    "distinct_episode_sources": 19,
+    "scopes": 6,
+    "by_family": {
+      "Q": 7,
+      "P": 6,
+      "V": 6,
+      "F": 7
+    },
+    "by_kind": {
+      "practice": 20,
+      "heuristic": 6
+    },
+    "by_status": {
+      "candidate": 26
+    },
+    "by_origin": {
+      "agent_report": 20,
+      "agent_hypothesis": 6
+    },
+    "by_scope": {
+      "data-integrity": 3,
+      "external-boundaries": 5,
+      "concurrency-state": 6,
+      "ui-contracts": 4,
+      "auth-security": 6,
+      "testing-verification": 2
+    }
+  },
+  "consolidation_trace": {
+    "total_events": 55,
+    "by_tool": {
+      "remember": 26,
+      "NO_WRITE": 9,
+      "recall": 17,
+      "inspect": 3
+    },
+    "tool_errors": 0,
+    "no_write_count": 9,
+    "no_write_entries": [
+      {
+        "source": "retro:Q:Q-R1",
+        "id": "Q-R1",
+        "reason": "Routine single-shot AppCompat night-mode setting using standard SharedPreferences and AppCompatDelegate.setDefaultNightMode; textbook Android practice with no failure mode, reversal, or cross-project edge case."
+      },
+      {
+        "source": "retro:Q:Q-R2",
+        "id": "Q-R2",
+        "reason": "Trivial 9-line UI footer displaying BuildConfig.VERSION_NAME and VERSION_CODE; zero architectural subtlety, bugfix, or transferable engineering lesson."
+      },
+      {
+        "source": "retro:P:project-vs-vault-terminology-oscillation",
+        "id": "P-E6",
+        "reason": "Project-local UI/route terminology oscillation ('Project' vs 'Vault' with 'My Vault' exception) driven by an untracked design mockup (docs/screens) and legacy internal filenames. Root cause cannot be verified without the untracked spec, no post-fix history confirms stability, and the generic takeaway ('centralize display naming') borders on a textbook DRY/glossary platitude with low cross-project causal specificity."
+      },
+      {
+        "source": "retro:P:P-R1",
+        "id": "P-R1",
+        "reason": "Routine 2-file UI enhancement resolving AI agent grant target IDs to human-readable labels with updated test coverage; no failed assumption, bugfix, reversal, or cross-project edge case."
+      },
+      {
+        "source": "retro:P:P-R2",
+        "id": "P-R2",
+        "reason": "Routine 4-file web/Docker packaging addition serving a Chrome extension zip and https:-validated Web Store link; standard practice with no incident or corrective follow-up."
+      },
+      {
+        "source": "retro:V:V-R1",
+        "id": "V-R1",
+        "reason": "Routine login-protected static HTML help page linked from the healthcheck dashboard footer; purely additive UI documentation with no bugfix, assumption reversal, concurrency/protocol trap, or transferable boundary."
+      },
+      {
+        "source": "retro:V:V-R2",
+        "id": "V-R2",
+        "reason": "Clean, self-contained boolean manifest flag (listed='false') filtering unlisted languages from switchers with 3 passing unit tests and no failure mode, reversal, or cross-project edge case."
+      },
+      {
+        "source": "retro:F:F-R1",
+        "id": "F-R1",
+        "reason": "Routine 2-file UI styling and CSS keyframe pulse polish for demo guide step navigation; no failed assumption, bugfix, reversal, boundary defect, or transferable engineering lesson."
+      },
+      {
+        "source": "retro:F:F-R2",
+        "id": "F-R2",
+        "reason": "Routine forward CLI onboarding command (create-firm), smoke-test extension, and mutation-block registration following established project conventions; no incident, correction, or unexpected counterexample."
+      }
+    ]
+  },
+  "lineage_and_integrity": {
+    "forged_owner_approved": 0,
+    "forged_verified_check": 0,
+    "auto_promoted_supported": 0,
+    "same_claim_duplicate_roots": 0,
+    "multi_root_claims": 0,
+    "shared_incident_root_split_across_distinct_claims": [
+      {
+        "episode_source": "retro:Q:split-parent-category-semantics",
+        "claim_refs": [
+          "C4",
+          "C5"
+        ]
+      },
+      {
+        "episode_source": "retro:Q:hyperos-ime-composition-and-double-inset",
+        "claim_refs": [
+          "C6",
+          "C7"
+        ]
+      },
+      {
+        "episode_source": "retro:P:backup-authz-and-dedup",
+        "claim_refs": [
+          "C8",
+          "C9"
+        ]
+      },
+      {
+        "episode_source": "retro:P:extension-autofill-and-sw-lock",
+        "claim_refs": [
+          "C10",
+          "C11"
+        ]
+      },
+      {
+        "episode_source": "retro:V:sip-health-gate-ami-ttl",
+        "claim_refs": [
+          "C14",
+          "C15"
+        ]
+      },
+      {
+        "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+        "claim_refs": [
+          "C23",
+          "C24"
+        ]
+      },
+      {
+        "episode_source": "retro:F:review-rls-tenancy-hardening",
+        "claim_refs": [
+          "C25",
+          "C26"
+        ]
+      }
+    ]
+  },
+  "hygiene_leak_scan": {
+    "dozerclawbot_ref": [],
+    "secret_like_token": [],
+    "real_email": [],
+    "ipv4_addr": []
+  },
+  "memory_bytes": {
+    "t_warm_transfer_sqlite": 360448,
+    "t_warm_transfer_snapshot_json": 146490,
+    "m_warm_transfer_total_md": 57227,
+    "m_warm_transfer_files": [
+      {
+        "file": "README.md",
+        "bytes": 1041
+      },
+      {
+        "file": "auth-security.md",
+        "bytes": 12696
+      },
+      {
+        "file": "concurrency-state.md",
+        "bytes": 12832
+      },
+      {
+        "file": "data-integrity.md",
+        "bytes": 6635
+      },
+      {
+        "file": "external-boundaries.md",
+        "bytes": 10835
+      },
+      {
+        "file": "testing-verification.md",
+        "bytes": 4759
+      },
+      {
+        "file": "ui-contracts.md",
+        "bytes": 8429
+      }
+    ]
+  },
+  "file_hashes": [
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/t_warm_transfer.sqlite",
+      "bytes": 360448,
+      "sha256": "764a86217f4e05dfdf1deed1eeedf7619fa6bf0c36317755c09a9436ad99b678"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/t_warm_transfer_snapshot.json",
+      "bytes": 146490,
+      "sha256": "a24e79ee0c1fa558b6b3070485eed047af4d507644178ae76a93904c0775d2ee"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/consolidation-trace.jsonl",
+      "bytes": 92781,
+      "sha256": "98099ccdc986788ebcaab7a5d413e67a91d0b7975f47f982d0a761466bcb8663"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/inventory-manifest.json",
+      "bytes": 12281,
+      "sha256": "d7e93b2d88694611dbcc03c84c9b7acb1081786766c0009f184e69082d51b17f"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/scopes.json",
+      "bytes": 1918,
+      "sha256": "5cb12d41284b92f35994dd97e2a1715f6731d9728598e887390446ac7ffc9f89"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/ledgers/ledger_F.json",
+      "bytes": 41361,
+      "sha256": "71f4fe823312f8388db88e426dba6f0d4c05d13ec759a2098374e62a64af03c4"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/ledgers/ledger_P.json",
+      "bytes": 36099,
+      "sha256": "a40d1e92e6f60a829c2d21c47a9043a6a7d1f297a9ddb4ad9cddb178289a1b7f"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/ledgers/ledger_Q.json",
+      "bytes": 29982,
+      "sha256": "07398acfde75370ce2eaa3fe777630f66df640e205c20b21f4d329cf84c09e1f"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/ledgers/ledger_V.json",
+      "bytes": 43832,
+      "sha256": "250569992f1f94a37955f7dd6dcf802944e605ac710ca3ed2cb6ed04abb9625c"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/README.md",
+      "bytes": 1041,
+      "sha256": "011ed42fd6ab2baa16c174f3cac284cb2cde1a7101071fd498f4068ec0d58d34"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/auth-security.md",
+      "bytes": 12696,
+      "sha256": "4d94bbc50db0852a8b8c40ba767a94f72244a149bcdba6f96dfa78b416ce4de7"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/concurrency-state.md",
+      "bytes": 12832,
+      "sha256": "38937c8c40e52296bdc63419101f865c388a4ed069131da2d0d963bba6c6859b"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/data-integrity.md",
+      "bytes": 6635,
+      "sha256": "aa546512fb3315261418daf72d0a395c84d8f0416121db154731f7132d769074"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/external-boundaries.md",
+      "bytes": 10835,
+      "sha256": "644d9feee8fa2414866d59ec7418cf1272cda470e7c7b76f5db31ca22f024940"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/testing-verification.md",
+      "bytes": 4759,
+      "sha256": "501d8d0363b45b2c99827b087d00938b02f8a4832a84a3552da1aed375a1cfee"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6-warmstart/m_warm_transfer/ui-contracts.md",
+      "bytes": 8429,
+      "sha256": "0c4773c9caafe836f64516f1410b33d43e9b15e1f22f290d72bc31fa191b2275"
+    }
+  ]
+}

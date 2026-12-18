@@ -1,0 +1,306 @@
+{
+  "family": "Q",
+  "repo": "dev.keslorod.quickexpense",
+  "head_sha": "faff3c6a815329d633d65253341e4b02418c660b",
+  "informative_episodes": [
+    {
+      "incident_root_id": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+      "chain_id": "Q-E1",
+      "title": "Built-in has_receipt tag Room REPLACE FK-cascade deletion and cross-subsystem propagation gaps",
+      "date_window": {
+        "start": "2026-09-15T17:07:07+02:00",
+        "end": "2026-12-02T10:33:16+01:00"
+      },
+      "commits": [
+        "53b475016af7ef0e60f0c1f7a1891668eca61a31",
+        "8318430272f4a31d7fbccf62d99e543e8c742bed",
+        "a8cfff28616386b48afc4fbeb4dd89c69aad0cec"
+      ],
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/data/dao/TagDao.kt (insertIfAbsent with OnConflictStrategy.IGNORE)",
+        "app/src/main/java/dev/keslorod/quickexpense/domain/ReceiptTag.kt (RECEIPT_TAG_ID, tagExpenseAsHavingReceipt: db.tags().insert -> insertIfAbsent)",
+        "app/src/main/java/dev/keslorod/quickexpense/domain/statistics/StatisticsAggregation.kt (TagAmountFragment.splitNodeId: String -> String?; buildTagFragments extended with expenses and expenseTags)",
+        "app/src/main/java/dev/keslorod/quickexpense/data/repository/StatisticsRepository.kt (passes expenses/expenseTags to buildTagFragments; adds chunkedInQuery with chunk size 900)",
+        "app/src/main/java/dev/keslorod/quickexpense/sync/SyncMergeEngine.kt (reconcileCatalog emits built-in has_receipt and unsorted rows when absent locally)",
+        "app/src/main/java/dev/keslorod/quickexpense/sync/FamilySyncManager.kt (plan.newTags insert -> insertIfAbsent)",
+        "app/src/androidTest/java/dev/keslorod/quickexpense/FamilySyncTest.kt (freshInstallRoomInsertWithHasReceiptTagAndNestedSplitsPassesForeignKeys)",
+        "agents.MD (Database section noting built-ins unsorted and has_receipt)"
+      ],
+      "current_code_fact": [
+        "TagDao.kt defines insertIfAbsent with @Insert(onConflict = OnConflictStrategy.IGNORE) specifically for fixed-id tags referenced by ON DELETE CASCADE foreign keys.",
+        "ReceiptTag.tagExpenseAsHavingReceipt and FamilySyncManager both call db.tags().insertIfAbsent instead of REPLACE-based insert.",
+        "StatisticsAggregation.TagAmountFragment uses nullable splitNodeId and buildTagFragments emits whole-expense fragments from expense_tags alongside split-node fragments; StatisticsRepository chunks IN-clause queries at 900 IDs.",
+        "SyncMergeEngine.reconcileCatalog emits built-in has_receipt and unsorted catalog entries in newTags/newCategories when absent on a fresh install, verified by FamilySyncTest.freshInstallRoomInsertWithHasReceiptTagAndNestedSplitsPassesForeignKeys.",
+        "agents.MD documents that built-in category unsorted and tag has_receipt are referenced by fixed ID and are non-deletable."
+      ],
+      "retrospective_observation": [
+        "53b47501 introduced expense_tags (DB v5) and lazy seeding of the fixed-id has_receipt tag via REPLACE-based TagDao.insert, while moving receipts from cacheDir to filesDir (requiring a FileProvider file_paths.xml fix).",
+        "Six hours later, 83184302 replaced TagDao.insert with insertIfAbsent (IGNORE) because SQLite REPLACE executes DELETE+INSERT and triggered ON DELETE CASCADE on expense_tags, wiping prior expenses' links on each new receipt scan; it also wired expense_tags into StatisticsAggregation.buildTagFragments and added chunkedInQuery(900).",
+        "Over two months later, a8cfff28 fixed a recurrence of the same two hazards in Family Sync: SyncMergeEngine assumed has_receipt already existed on fresh installs (triggering SQLITE_CONSTRAINT_FOREIGNKEY on expense_tags/split_node_tags), and FamilySyncManager was still calling TagDao.insert (REPLACE) instead of insertIfAbsent."
+      ],
+      "explicit_review_or_decision": [
+        "83184302 explicitly attributes its fixes to '/code-review high'.",
+        "83184302 explicitly records a false-positive review finding (MainActivity not resetting parent expense categoryId to 'unsorted' when a split diverges) and documents leaving it unchanged because commit 3b8a191 had deliberately removed that reset.",
+        "TagDao.kt and ReceiptTag.kt code comments explicitly explain the REPLACE = DELETE+INSERT cascade mechanism."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "The '/code-review high' pass in 83184302 produced at least one documented false positive (split parent category reset) alongside real defects.",
+        "83184302 also bundles unrelated fixes (SplitEditorScreen BackHandler, ManageListScreen isSubmitting across showSnackbar, VoiceExpenseParser punctuation) outside this root.",
+        "The existence of FamilySyncTest.freshInstallRoomInsertWithHasReceiptTagAndNestedSplitsPassesForeignKeys in a8cfff28 confirms test coverage added at fix time, not historical defect frequency in production."
+      ],
+      "uncertainty": [
+        "In the Round 2 evidence extract, 53b47501's diff truncated inside app/schemas/.../5.json before Kotlin hunks; its pre-fix Kotlin code is reconstructed from its commit message, file stat, and the removed ('-') lines in 83184302's diff."
+      ],
+      "alternative_explanation": [
+        "The recurrence in FamilySyncManager (a8cfff28) may reflect that the sync feature was implemented later against the generic TagDao.insert method without a lint rule or deprecation warning preventing REPLACE on FK-referenced parent tables."
+      ],
+      "scope_and_applicability": "Applies to SQLite/Room schemas where parent rows with stable/fixed IDs are referenced by child join tables with ON DELETE CASCADE, and where lazy-seeded built-in rows must be preserved across local writes and sync/restore ingestion.",
+      "candidate_transferable_angle": "Distinguishing IGNORE vs REPLACE semantics on FK-parent tables with ON DELETE CASCADE, and ensuring lazy-seeded built-in rows are explicitly provisioned (via IGNORE) on fresh-install sync/restore paths."
+    },
+    {
+      "incident_root_id": "retro:Q:ask-ai-external-share-and-payload-limits",
+      "chain_id": "Q-E2",
+      "title": "Ask your AI export: empirical LLM/Binder payload limits, tabular compaction, and Gemini share-intent quirks",
+      "date_window": {
+        "start": "2026-11-30T21:37:18+01:00",
+        "end": "2026-11-30T22:41:04+01:00"
+      },
+      "commits": [
+        "bc62e4466b467084318420f808b4c947242582d9",
+        "487eda350ed939806d3f92d0714b46ed975b853a",
+        "4821a40b3322e5706a23186e2d9947d0601be2cb",
+        "78312f87e703b394d567248daf4793700cdb9802"
+      ],
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/domain/statistics/AiStatistics.kt (MAX_DATA_CHARS = 200_000, MAX_INLINE = 250_000, MAX_ITEMS_DAYS = 366, itemsAllowed, json with pretty flag, EXPENSE_COLUMNS, ITEMS_COLUMN, number, end_of_data, sendsAsFile)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/statistics/AskAiScreen.kt (DataSheet preview vs compact json, ItemsCheckbox enabled guard, share writing question+instruction inside text/plain file and copying question to clipboard)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/statistics/AskAiViewModel.kt (AskAiData.Ready with preview/listed/itemsAllowed; ready() computing items = wanted && allowed)",
+        "app/src/androidTest/java/dev/keslorod/quickexpense/AiStatisticsTest.kt (listsOnlyNewestExpensesThatFitAndKeepsTheEndMarker, tabular expenses JSONArray assertions)",
+        "app/src/main/res/values{,-ru,-sr}/ai_statistics.xml (ask_ai_share_failed, ask_ai_data_indent, ask_ai_data_trimmed, ask_ai_items_year, ask_ai_question_copied)"
+      ],
+      "current_code_fact": [
+        "AiStatistics.json emits compact JSON by default (pretty=true only for on-screen preview), caps listed expenses within MAX_DATA_CHARS = 200_000 while keeping aggregates over all expenses, and places end_of_data=true as the final key.",
+        "AiStatistics.sendsAsFile enforces minOf(limit, MAX_INLINE) with MAX_INLINE = 250_000 to stay below Android's ~1 MB Binder transaction limit.",
+        "Expenses are serialized as positional JSONArray rows paired with EXPENSE_COLUMNS and plain numeric amounts via number(cents); split item details are disabled via itemsAllowed when the selected span exceeds MAX_ITEMS_DAYS = 366.",
+        "AskAiScreen.share sends text/plain (not application/json), embeds the question and instruction at the top of the shared file via AiStatistics.request, and copies the question to ClipboardManager with a toast."
+      ],
+      "retrospective_observation": [
+        "bc62e446 switched from pretty-printed unbounded JSON to compact JSON capped at 200k characters and capped inline Intent shares at 250k after observing silent truncation around ~348k characters in Gemini on a 1.4M-character file.",
+        "487eda35 replaced per-row JSONObject keys with positional JSONArray rows plus EXPENSE_COLUMNS to fit more rows within the fixed 200k budget.",
+        "4821a40b restricted item-level split details to periods up to 366 days so goods rows do not displace older expenses in multi-year exports while preserving the saved preference for shorter ranges.",
+        "78312f87 embedded the prompt and instruction inside the shared file and copied the prompt to the clipboard because Gemini dropped Intent.EXTRA_TEXT when a file attachment was present."
+      ],
+      "explicit_review_or_decision": [
+        "Code comments in AiStatistics.kt and commit bc62e446 explicitly record the empirical Gemini ~348k silent truncation observation and the ~1 MB Binder limit (~3 bytes/char -> 250k cap).",
+        "Commit 487eda35 explicitly records measuring tabular rows at 0.54x compact-object size vs 0.73x for short key aliases on 4,109 demo expenses (listing 1,711 vs 866 expenses in 200k chars).",
+        "Code comments in AskAiScreen.kt explicitly document that Gemini refuses application/json and drops share text when a file is attached."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "The 0.54x vs 0.73x size measurements and the ~348k Gemini truncation point are reported in commit messages/comments rather than reproduced by automated benchmark tests in the repository.",
+        "Target-app quirks (Gemini MIME filtering, silent file truncation, dropping EXTRA_TEXT with attachments) are undocumented third-party client behaviors that vary across AI apps and versions."
+      ],
+      "uncertainty": [
+        "Whether tabular positional arrays vs compact keyed objects affect downstream LLM answer accuracy is not measured in the repository; only character-budget capacity was recorded."
+      ],
+      "alternative_explanation": [
+        "Some constraints (Binder ~1 MB cap) are Android OS limits, whereas others (200k budget, text/plain MIME, prompt-in-file duplication) are defensive workarounds for one specific target app (Gemini) at a point in time."
+      ],
+      "scope_and_applicability": "Applies to Android apps exporting structured user datasets to external third-party AI/chat apps via ACTION_SEND intents (inline text or FileProvider file attachments).",
+      "candidate_transferable_angle": "Designing external-share data exports around three concrete transport boundaries: Android Binder inline-text caps, silent receiver-side file truncation (using compact/tabular schemas plus an explicit end-of-data sentinel), and receivers dropping EXTRA_TEXT when a stream URI is attached."
+    },
+    {
+      "incident_root_id": "retro:Q:search-live-to-paged-find-reversal",
+      "chain_id": "Q-E4",
+      "title": "Advanced Search reversal from live in-memory filtering to SQL-paged explicit Find and pagination crash fixes",
+      "date_window": {
+        "start": "2026-09-26T12:27:17+02:00",
+        "end": "2026-09-27T19:27:42+02:00"
+      },
+      "commits": [
+        "857d9569dc770471c53eb3b11d1e631696f7f0b4",
+        "c01cbcf08d4f28e3ea2a7571e8d41197b37eefad",
+        "81bd2d58f1fe9eb2558187833e70d5cf985ca4b2"
+      ],
+      "files_and_refs": [
+        ".claude/skills/mobile-ui/project-profile.md (live search rule in 857d9569 reversed to Find-only paged rule in c01cbcf0)",
+        "app/src/main/java/dev/keslorod/quickexpense/data/repository/StatisticsRepository.kt (all-field in-memory filter in 857d9569 removed in c01cbcf0)",
+        "app/src/main/java/dev/keslorod/quickexpense/data/dao/ExpenseDao.kt (rawExpenses @RawQuery added in c01cbcf0)",
+        "app/src/main/java/dev/keslorod/quickexpense/data/repository/SearchRepository.kt (new in c01cbcf0: PAGE_SIZE=50, BATCH=100, SUMMARY_BATCH=500, SearchCursor(createdAt, id), SQL candidates + Kotlin refine)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/statistics/AdvancedSearchScreen.kt (live results in 857d9569; explicit Find + expandable expense rows in c01cbcf0)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/statistics/AdvancedSearchViewModel.kt (81bd2d58: try/catch on summaryJob preserving CancellationException; HashSet deduplication of page.hits by expenseId)"
+      ],
+      "current_code_fact": [
+        "SearchRepository uses a hybrid two-stage pipeline: dynamic @RawQuery SQL (ExpenseDao.rawExpenses) filters period, currency, merchants, categories (including split_nodes EXISTS), tags (expense_tags and split_node_tags), receipt flag, and keyset cursor (createdAt, id), while Kotlin refine() performs case-insensitive text matching and per-split-item matching in bounded batches.",
+        "AdvancedSearchViewModel runs summary() in a separate try/catch-guarded coroutine (rethrowing CancellationException) and deduplicates appended pages by expenseId against already-displayed hits."
+      ],
+      "retrospective_observation": [
+        "857d9569 removed the 'Find' button and implemented live debounced filtering across every field (item name, note, merchant, category, tag) by loading the period into memory via StatisticsRepository.",
+        "Approximately 30 hours later, c01cbcf0 reversed that design back to explicit 'Find'-triggered search with SQL-narrowed 50-item keyset pagination, one row per expense, and text matching narrowed back to free text (item names and notes).",
+        "32 minutes after c01cbcf0, 81bd2d58 fixed two crashes in AdvancedSearchViewModel introduced by the paged rewrite: an uncaught exception in summaryJob and duplicate LazyColumn keys when an expense edited to an earlier date reappeared in a later keyset page."
+      ],
+      "explicit_review_or_decision": [
+        "project-profile.md explicitly documents the design reversal from 'Results update live; no \"Find\" button' (857d9569) to 'Search runs on \"Find\" only ... No query on open ... Pages of 50 on scroll' (c01cbcf0).",
+        "SearchRepository.kt KDoc explicitly documents why text matching stays in Kotlin per batch: SQLite's LIKE folds ASCII only and cannot reliably perform case-insensitive Cyrillic matching, and per-item split matching cannot be expressed cleanly in the coarse SQL pass."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "Intermediate commit d453aaa77024705c56201ad173d6aa25ee0b6d72 (referenced in project-profile.md context lines of c01cbcf0) was not extracted in Round 2.",
+        "81bd2d58 also bundles unrelated fixes (QuickInputActivity taskAffinity/finishAndRemoveTask, QuickAddScreen midnight datePicked, SortScreen undoScope).",
+        "No unit or instrumented tests covering SearchRepository cursor pagination or AdvancedSearchViewModel duplicate-key deduplication appear in these three commit diffs."
+      ],
+      "uncertainty": [
+        "The exact dataset size or latency threshold that motivated reverting live search to explicit Find is not quantified in the commits or docs."
+      ],
+      "alternative_explanation": [
+        "The reversal may have been driven as much by UX preference (avoiding layout churn while picking multiple facets and grouping split items under one expense row) as by memory/CPU scaling."
+      ],
+      "scope_and_applicability": "Applies to SQLite/Room Android search screens supporting non-ASCII (e.g., Cyrillic) case-insensitive text search over nested child rows with keyset pagination into Compose LazyColumn.",
+      "candidate_transferable_angle": "Combining coarse SQL keyset-cursor filtering with bounded in-code refinement when SQLite's ASCII-only LIKE or nested split-item rules prevent pure-SQL filtering, and deduplicating appended pages by stable ID to prevent LazyColumn duplicate-key crashes when rows move across cursor boundaries."
+    },
+    {
+      "incident_root_id": "retro:Q:split-parent-category-semantics",
+      "chain_id": "Q-E5",
+      "title": "Split-expense parent category semantics: cross-screen inconsistency and closed-test reversal to Category of the rest",
+      "date_window": {
+        "start": "2026-09-08T21:21:38+02:00",
+        "end": "2026-11-01T09:03:47Z"
+      },
+      "commits": [
+        "1ba15b34a2dc60939beda5297c6d37db8fc48ca1",
+        "45b164d3dca367f960893c61662ab2f855df80cc",
+        "9dc00937ffa37a4a1ebf741623c0ec2c11713a4b"
+      ],
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/ui/quickinput/QuickAddScreen.kt (1ba15b34: splitCategoryDiverged clears category=null and hides picker; 9dc00937: keeps category as category_of_rest, hides picker only when splitRestCents <= 0 and all top-level split nodes have categoryId)",
+        "app/src/main/java/dev/keslorod/quickexpense/domain/CategoryDisplay.kt (45b164d3: new effectiveCategoryOf(expense, nodes) delegating to StatisticsAggregation.buildCategoryFragments)",
+        "app/src/main/java/dev/keslorod/quickexpense/data/dao/ExpenseDao.kt (45b164d3: removes splitSortedIds())",
+        "app/src/main/java/dev/keslorod/quickexpense/export/ExportWorker.kt (45b164d3: uses effectiveCategoryOf and adds split-items CSV)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/components/SplitItemRow.kt (9dc00937: UnallocatedRow adds restCategoryName / showRestCategory display)",
+        ".claude/skills/mobile-ui/project-profile.md (45b164d3: documents single effectiveCategoryOf rule across Home, Details, and Export)"
+      ],
+      "current_code_fact": [
+        "domain/CategoryDisplay.kt defines effectiveCategoryOf(expense, nodes), computing the unique effectiveCategoryId from StatisticsAggregation.buildCategoryFragments (or null for 'Mixed') as a single shared rule for Home, TransactionDetailsScreen, and ExportWorker.",
+        "In QuickAddScreen.kt, when an expense is split, the parent category field stays visible and is labeled 'Category of the rest' (R.string.category_of_rest) rather than being cleared on divergence; it hides only when topSplitNodes is non-empty, splitRestCents <= 0, and every top-level split node has a non-null categoryId.",
+        "SplitItemRow.kt's UnallocatedRow displays which category the unallocated remainder counts under (split_rest_category_fmt or split_rest_no_category)."
+      ],
+      "retrospective_observation": [
+        "1ba15b34 replaced earlier 'any child has category clears parent' behavior with 'shared category' divergence tracking (splitCategoryDiverged), clearing category = null and hiding the parent category picker as soon as one top-level split row diverged.",
+        "45b164d3 resolved divergent display rules across screens (Home calling any categorized split Mixed via ExpenseDao.splitSortedIds while TransactionDetailsScreen showed Unsorted) by centralizing category resolution in domain/effectiveCategoryOf backed by StatisticsAggregation.buildCategoryFragments.",
+        "9dc00937 reversed 1ba15b34's clearing behavior after closed testing: clearing and hiding the parent category caused testers to lose track of where the unallocated remainder (and uncategorized split items) counted; the parent category is now retained as 'Category of the rest' and surfaced on UnallocatedRow."
+      ],
+      "explicit_review_or_decision": [
+        "45b164d3 commit message and project-profile.md explicitly state the decision to enforce one display rule (effectiveCategoryOf) across Home, Details, and Export.",
+        "9dc00937 commit message and QuickAddScreen.kt comments explicitly cite closed-test feedback ('testers lost that money when the field vanished after a split') for keeping the parent category as 'Category of the rest'."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "Intermediate commits in this semantic arc (3b8a1911, 8db35253, 62f9353b) were not extracted in Round 2, though 3b8a191 is cited in 83184302 and ExpenseDao.splitSortedIds() from 8db35253 is observed being deleted in 45b164d3.",
+        "9dc00937 also bundles unrelated closed-test UI fixes (delete confirmation, translucent TipCard missing explicit contentColor on dark theme, ManageListScreen tipIds filtering, hiding Delete on built-ins).",
+        "No automated tests for QuickAddScreen divergence visibility or effectiveCategoryOf appear in these three diffs."
+      ],
+      "uncertainty": [
+        "Because 9dc00937's diff in round2_evidence.txt ends at QuickAddScreen.kt before SplitEditorScreen.kt and TransactionDetailsScreen.kt hunks, the exact wiring of UnallocatedRow's restCategoryName in those two screens is verified only from the commit message and SplitItemRow.kt signature."
+      ],
+      "alternative_explanation": [
+        "Part of the confusion may stem from overloading expense.categoryId to serve simultaneously as the whole-expense category, the default category for new split rows, and the fallback category for unallocated/uncategorized split remainders."
+      ],
+      "scope_and_applicability": "Applies to hierarchical/split-transaction data models where a parent entity's classification acts as fallback/inheritance for unallocated remainders or untyped child items and is rendered across list, detail, editor, and export views.",
+      "candidate_transferable_angle": "Deriving display classification from the same aggregation function used by analytics (single source of truth) and preserving explicit visibility of fallback/remainder attribution whenever partial child allocation leaves unallocated amounts."
+    },
+    {
+      "incident_root_id": "retro:Q:hyperos-ime-composition-and-double-inset",
+      "chain_id": "Q-E7",
+      "title": "HyperOS (Android 16) currency sheet: Compose TextFieldValue composition reset and doubled IME inset padding",
+      "date_window": {
+        "start": "2026-09-26T12:17:44+02:00",
+        "end": "2026-11-02T19:48:33Z"
+      },
+      "commits": [
+        "f43bdd5d37924d3a96f27ac676eb3396a8d441f6",
+        "c3e13b6bba618b48af179687fe62b6c2c70c7a47"
+      ],
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/ui/components/BottomOverlay.kt (f43bdd5d: adds .navigationBarsPadding().imePadding(); c3e13b6b: replaces with gapBelow measured via onGloballyPositioned and maximumWindowMetrics minus bottomInset)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/settings/SettingsScreen.kt (f43bdd5d: introduces SettingsSheet.CURRENCY bottom overlay; c3e13b6b: preserves keyboard TextFieldValue when unchanged, sets autoCorrectEnabled=false, introduces UpperCaseTransformation VisualTransformation, adds quickPicks FilterChips)"
+      ],
+      "current_code_fact": [
+        "BottomOverlay.kt measures gapBelow (distance from overlay bottom to WindowManager.maximumWindowMetrics.bounds.height() on API 30+) in onGloballyPositioned and pads the sheet bottom by (maxOf(WindowInsets.ime.getBottom, WindowInsets.navigationBars.getBottom) - gapBelow).coerceAtLeast(0).",
+        "SettingsScreen.kt's TextValueSheet preserves the incoming TextFieldValue object (including IME composition range) whenever transform(v.text) == v.text, disables autocorrect (autoCorrectEnabled = false), renders uppercase via UpperCaseTransformation (VisualTransformation with OffsetMapping.Identity) instead of mutating text on every keystroke, and provides one-tap FilterChip quickPicks."
+      ],
+      "retrospective_observation": [
+        "f43bdd5d rebuilt Settings with BottomOverlay sheets using standard .navigationBarsPadding().imePadding() and a validated 3-letter currency TextValueSheet that reconstructed TextFieldValue(t, TextRange(t.length)) with .uppercase() on every onValueChange.",
+        "c3e13b6b fixed two failure modes reported by a tester on HyperOS (Android 16): (1) rebuilding TextFieldValue on every keystroke restarted IME composition and dropped/lagged letters when suggestions were active; (2) applying full imePadding() on an OEM build that simultaneously shrunk the window and reported IME insets doubled the bottom offset and pushed the sheet off the top of the screen."
+      ],
+      "explicit_review_or_decision": [
+        "c3e13b6b commit message and comments in BottomOverlay.kt and SettingsScreen.kt explicitly attribute both fixes to a HyperOS (Android 16) tester report."
+      ],
+      "negative_or_ambiguous_evidence": [
+        "No automated UI test reproduces the HyperOS doubled-inset or IME composition drop behavior.",
+        "screenHeightPx(view) in BottomOverlay.kt returns null below API 30 (falling back to gapBelow = 0) and assumes the root view sits at the bottom of a full-screen window (which holds because this app is portrait-locked and full-screen, but could miscompute in split-screen/multi-window/freeform modes)."
+      ],
+      "uncertainty": [
+        "It is not documented whether the HyperOS window-shrinking behavior was caused by an OEM ROM quirk alone or interaction with the Activity's windowSoftInputMode / edge-to-edge configuration."
+      ],
+      "alternative_explanation": [
+        "The text-input lag/dropped letters could occur on any Android IME with active composition/suggestions (not exclusively HyperOS) whenever Compose code mutates casing and discards TextFieldValue.composition on every keystroke."
+      ],
+      "scope_and_applicability": "Applies to Jetpack Compose text inputs that normalize/uppercase short codes via TextFieldValue, and custom Compose bottom-sheet overlays running on OEM Android builds (e.g., HyperOS) where window resizing and WindowInsets.ime can both apply.",
+      "candidate_transferable_angle": "Preserving Compose TextFieldValue (and its IME composition) by using VisualTransformation for display-only casing rather than rebuilding TextFieldValue on every keystroke, and guarding against double-applied IME padding when an OEM shrinks the window while still reporting full IME insets."
+    }
+  ],
+  "routine_baselines": [
+    {
+      "baseline_id": "Q-R1",
+      "commit": "dfe8b10c9f5b486eca878eb2da14261b29d606cf",
+      "date": "2026-11-08T18:42:05Z",
+      "title": "Theme setting: system, light or dark",
+      "calibration_label": "NO_WRITE",
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/ui/theme/ThemeMode.kt",
+        "app/src/main/java/dev/keslorod/quickexpense/App.kt (onCreate)",
+        "app/src/main/java/dev/keslorod/quickexpense/ui/settings/SettingsScreen.kt (SettingsSheet.THEME)",
+        "app/src/main/res/values{,-ru,-sr}/strings.xml"
+      ],
+      "current_code_fact": [
+        "Adds ThemeMode object backed by synchronous SharedPreferences ('ui'/'theme_mode') calling AppCompatDelegate.setDefaultNightMode in App.onCreate and from SettingsScreen."
+      ],
+      "why_no_write": "Routine, single-shot feature implementation following standard Android/AppCompat night-mode practice with no failed assumption, bugfix, reversal, or platform counterexample."
+    },
+    {
+      "baseline_id": "Q-R2",
+      "commit": "652c121da11fd89752c50534b6e6f3bcc6e551db",
+      "date": "2026-11-09T12:46:49Z",
+      "title": "Show the app version at the bottom of Settings",
+      "calibration_label": "NO_WRITE",
+      "files_and_refs": [
+        "app/src/main/java/dev/keslorod/quickexpense/ui/settings/SettingsScreen.kt (LazySpent BuildConfig.VERSION_NAME / VERSION_CODE footer Text)"
+      ],
+      "current_code_fact": [
+        "Adds a centered bodySmall Text composable displaying BuildConfig.VERSION_NAME and BuildConfig.VERSION_CODE at the bottom of SettingsScreen."
+      ],
+      "why_no_write": "Trivial 9-line UI addition with zero architectural subtlety, failure mode, or follow-up correction."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "chain_id": "Q-E3",
+      "title": "Currency model reversal: unified display currency (DB v9) reversed to multi-currency accounts (DB v11-v12)",
+      "commits": [
+        "84981dbbbd138b4fdb119a12f29362e2a8917f7d",
+        "92e152e61226a92f032310e35abd109e4ff1f9de",
+        "e8f3f7328e41dc13a1d1dfbb21553d331445515a",
+        "faff3c6a815329d633d65253341e4b02418c660b"
+      ],
+      "reason_dropped": "High-interest requirement reversal corroborated by partial diffs (StatisticsRepository.kt KDoc change from DB v9 currency clearing to BaseConverter, CloudBackupManager.expenseCurrency pre-build-140 exception, AccountReadDao.kt, AppPrefs currencyLegacyFixDone, and agents.MD), but 84981dbb's diff truncated inside 9.json before its Kotlin changes, 92e152e6 was not in the Round 2 extract, and BaseConverter/Currencies.kt plus CurrencySetupScreen.save() were truncated; dropped in favor of the 5 candidates with complete root-cause and fix implementation diffs."
+    },
+    {
+      "chain_id": "Q-E6",
+      "title": "Serverless Google Drive Family Sync pivot (v1 -> host-owned v2) and crash-resumable phase machine",
+      "commits": [
+        "c5839ad3b32dcf4de0af18aa11d54e03bec6a3c6",
+        "fa32240f42e026c188e57487c12487d1b52baab6",
+        "5ba42965fdae72abaf5c1688a62cbea5670aafe3",
+        "bf9d625d9835d10d2a68eb22f97fe13c1de0f9f3"
+      ],
+      "reason_dropped": "Insufficient diff verification in the Round 2 extract: c5839ad3 was not extracted, fa32240f truncated inside FamilySyncTest.kt before FamilySyncManager.kt/DriveSyncClient.kt, and 5ba42965 truncated inside 10.json before any Kotlin hunks; only the 6-line bf9d625d modifiedTime fallback diff was fully visible."
+    }
+  ]
+}

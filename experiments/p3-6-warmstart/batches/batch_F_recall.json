@@ -1,0 +1,10 @@
+[
+  {"episode_source":"retro:F:review-rls-tenancy-hardening","tool":"recall","args":{"scope":"auth-security","query":"rbac multi-tenant rls role service account privilege","limit":10}},
+  {"episode_source":"retro:F:deterministic-race-test-lock","tool":"recall","args":{"scope":"concurrency-state","query":"postgres lock transaction for update race reconciler","limit":10}},
+  {"episode_source":"retro:F:evidence-scan-clamav-lifecycle","tool":"recall","args":{"scope":"external-boundaries","query":"fail-open fail-closed silent fallback daemon scanner protocol","limit":10}},
+  {"episode_source":"retro:F:factor-verification-status-gate","tool":"recall","args":{"scope":"data-integrity","query":"reference data verification schema deduplication consistency","limit":10}},
+  {"episode_source":"retro:F:deterministic-race-test-lock","tool":"recall","args":{"scope":"testing-verification","query":"mutation race test fake mock review","limit":10}},
+  {"episode_source":"retro:F:role-union-no-self-review","tool":"inspect","args":{"id":"C12"}},
+  {"episode_source":"retro:F:review-rls-tenancy-hardening","tool":"inspect","args":{"id":"C16"}},
+  {"episode_source":"retro:F:review-rls-tenancy-hardening","tool":"inspect","args":{"id":"C14"}}
+]

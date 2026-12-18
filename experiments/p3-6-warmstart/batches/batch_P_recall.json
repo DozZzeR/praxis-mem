@@ -1,0 +1,8 @@
+[
+  {"episode_source":"retro:P:backup-authz-and-dedup","tool":"recall","args":{"scope":"data-integrity","query":"backup restore sync deduplication idempotency","limit":10}},
+  {"episode_source":"retro:P:backup-authz-and-dedup","tool":"recall","args":{"scope":"concurrency-state","query":"deduplication conflict state reconciliation","limit":10}},
+  {"episode_source":"retro:P:extension-autofill-and-sw-lock","tool":"recall","args":{"scope":"external-boundaries","query":"overlay browser extension payload limit visibility","limit":10}},
+  {"episode_source":"retro:P:rbac-project-only-and-agent-domain-boundary","tool":"recall","args":{"scope":"auth-security","query":"rbac authorization service account namespace pre-parsing","limit":10}},
+  {"episode_source":"retro:P:secret-url-domain-and-reveal-edit","tool":"recall","args":{"scope":"ui-contracts","query":"reveal edit form visibility cross-screen consistency","limit":10}},
+  {"episode_source":"retro:P:project-vs-vault-terminology-oscillation","tool":"recall","args":{"scope":"ui-contracts","query":"terminology naming routes consistency","limit":10}}
+]

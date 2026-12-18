@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "data-integrity",
+    "display_name": "Data Integrity & Persistence",
+    "description": "Schema/FK constraints, migrations, backup/restore deduplication, reference-data verification, and derived-data consistency.",
+    "aliases": ["storage", "database", "sqlite", "postgres", "backup", "migrations"]
+  },
+  {
+    "slug": "concurrency-state",
+    "display_name": "Concurrency, Locking & State",
+    "description": "Cross-process locking, transaction boundaries, async webhook races, state reconciliation, caching and TTLs.",
+    "aliases": ["locking", "transactions", "races", "reconciliation", "cache", "ttl"]
+  },
+  {
+    "slug": "auth-security",
+    "display_name": "Authorization & Security Boundaries",
+    "description": "RBAC, multi-tenant RLS, privilege separation, browser/extension security guards, and identity namespaces.",
+    "aliases": ["rbac", "rls", "security", "permissions", "tenancy"]
+  },
+  {
+    "slug": "external-boundaries",
+    "display_name": "External Protocols & Platform Boundaries",
+    "description": "Health probes, silent fallbacks, third-party daemon/scanner/share-target quirks, payload limits, and OS/OEM input/layout behavior.",
+    "aliases": ["protocols", "fallbacks", "oem", "integrations", "health-gates"]
+  },
+  {
+    "slug": "testing-verification",
+    "display_name": "Testing, Mutation & Review Verification",
+    "description": "Deterministic race tests, test-double vs real-dependency drift, mutation testing limits, and verifying review findings against actual code.",
+    "aliases": ["testing", "mutation", "reviews", "smoke-tests", "fakes"]
+  },
+  {
+    "slug": "ui-contracts",
+    "display_name": "UI & Authoring Contracts",
+    "description": "Cross-screen display consistency, user-facing action promises vs backend triggers, reveal-before-edit flows, and terminology stability.",
+    "aliases": ["ui", "copy", "ux", "contracts", "linting"]
+  }
+]

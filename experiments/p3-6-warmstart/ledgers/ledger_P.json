@@ -1,0 +1,317 @@
+{
+  "family": "P",
+  "repo": "passw_share/repo",
+  "head_sha": "0f25fb40a6f113466a35c34f7095f304964083e9",
+  "informative_episodes": [
+    {
+      "episode_id": "P-E1",
+      "incident_root_id": "retro:P:backup-authz-and-dedup",
+      "title": "Encrypted vault backup authorization, pre-parsing gate, category slug collision, and sourceId deduplication",
+      "date_window_iso": "2026-12-08T11:27:15Z/2026-12-14T15:05:21Z",
+      "commit_shas": [
+        "aff32d14f35261e2026981923bdf79084d0dcfe8",
+        "105afe109314f2bf12750b0bbad1f910032ecf48",
+        "20f6839bc3fc37fbf5597676af8432a3ea5e4b78",
+        "d34e19bd7d5a73a8d9d6a2123ae744f1816b1358",
+        "5aafd2dca57d25aa60822b5b65cb93f3aaa17a7b",
+        "3232d6c86eaec582819642547f18f16bd6fc8bbe"
+      ],
+      "files_and_refs": [
+        "apps/api/src/routes/backups.ts (preParsing hook calling backups.precheck before 16 MiB import body parsing)",
+        "apps/api/src/routes/backup-schema.ts (archiveBody adding optional sourceId alongside archiveId)",
+        "apps/api/src/services/backup-service.ts (rights(), normalizeSlug(), precheck(), mapped() origin key, sameVault check)",
+        "apps/api/src/db/postgres-layout-store.ts (catching PostgreSQL SQLSTATE 40001 serialization failure in save())",
+        "apps/extension/src/background/api-client.ts & router.ts (GET_BACKUP_RIGHTS -> GET /projects/:id/backup)",
+        "apps/api/test/backups.test.ts (tests: 'rejects unauthorized import pre-parsing and keeps category restore non-destructive on long/reused slugs', 'imports successive exports of one vault without duplicating what an earlier one brought')",
+        "docker/OPERATIONS.md ('Portable vault backups' section)"
+      ],
+      "current_code_fact": [
+        "In backup-service.ts, shared-project backup rights require active project_admin membership first (non-admins receive FORBIDDEN identically to unknown project IDs) and then either creator status or explicit PROJECT_BACKUP_ADMINS / PROJECT_RESTORE_ADMINS delegation; personal import is additionally gated by config.allowPersonalVaults.",
+        "POST /projects/:id/backup/{export,import} runs backups.precheck() in Fastify's preParsing hook before parsing up to 16 MiB JSON bodies, and rate-limits both project and server backup authorization endpoints.",
+        "Backup import derives deterministic IDs using hashToken([projectId, archive.sourceId ?? archive.archiveId, kind, source]), truncates/normalizes category slugs before lookup (disambiguating reused mapped IDs via 'category-slug'), and checks sameVault via archive.sourceId === projectId || entry-ID presence."
+      ],
+      "retrospective_observation": [
+        "Initial checkpoint (aff32d14) granted project backup rights to createdBy regardless of current role, returned {export:false,import:false} instead of 403 for non-members, matched categories by raw slug, and keyed mapped import IDs by random per-export archiveId.",
+        "Immediate hardening (105afe10) revoked createdBy-only access after transfer/removal, added normalizeSlug(), per-item canCreateSecret + audit events, cross-vault lookup for previously restored entries, and same-vault folder matching via surviving entry IDs.",
+        "Same-day hardening (20f6839b) moved authz/rate-limit checks into preParsing before body parsing, fixed 64-char slug truncation collisions and reused mapped category IDs, and mapped PG 40001 in PostgresLayoutStore.save() to conflict.",
+        "ALLOW_PERSONAL_VAULTS (d34e19bd) disabled personal import in backup-service.ts rights(); scenario review the next day (5aafd2dc) caught that keying mapped IDs by random archiveId duplicated all entries when importing a newer snapshot of the same vault (fixed via sourceId) and that the extension always offered import without querying GET /projects/:id/backup.",
+        "A later review fix (3232d6c8) updated sameVault in backup-service.ts to also check archive.sourceId === projectId so folder restoration still recognizes the source vault even if no original entries remain."
+      ],
+      "explicit_review_or_decision": [
+        "105afe10 commit message & docker/OPERATIONS.md: 'Creating a project grants nothing after its creator stops being its project administrator, for example after a transfer. A new owner after a transfer needs a delegation entry. Server admin roles grant nothing here.'",
+        "105afe10 & docker/OPERATIONS.md: archive sealing changed to a separate 12+ character browser-only passphrase rather than the account password.",
+        "5aafd2dc commit message ('From the 2026-12-09 scenario review'): switched import ID derivation from archiveId to sourceId and added server backup-rights query in extension."
+      ],
+      "hypothesis": "Initial backup implementation modeled idempotency around re-importing the exact same archive file (archiveId) rather than successive periodic snapshots of the same source vault (sourceId), and treated personal import as unconditionally enabled before ALLOW_PERSONAL_VAULTS was introduced.",
+      "negative_or_ambiguous_evidence": [
+        "20f6839b, d34e19bd, 5aafd2dc, and 3232d6c8 are multi-concern commits shared with other subsystems; only their backup-related hunks belong to this root.",
+        "Existing unit/integration tests in apps/api/test/backups.test.ts verify these cases in test suites, not production restore volume or failure rates.",
+        "Legacy archives lacking sourceId still fall back to archive.archiveId for backward compatibility, meaning successive legacy exports remain non-deduplicated."
+      ],
+      "uncertainty": "Extension UI changes in VaultPopup.tsx for GET_BACKUP_RIGHTS were past the per-commit diff truncation in 5aafd2dc, so only the background api-client.ts and router.ts handlers were directly inspected in diff.",
+      "alternative_explanation": "The staged progression (WIP checkpoint -> hardening -> scenario review -> edge-case fix) could reflect an intentional iterative checkpointing workflow rather than unplanned post-release defects.",
+      "scope_and_applicability": "Applies to portable snapshot/backup export-import subsystems with deterministic non-destructive restore, delegated admin rights, large upload limits, and feature flags that selectively disable writes.",
+      "candidate_transferable_angle": "Idempotent restore across repeated exports requires keying deterministic IDs on stable source-container identity (sourceId) rather than per-export random IDs, and authorization/rate-limit checks on large import endpoints must run before payload parsing."
+    },
+    {
+      "episode_id": "P-E3",
+      "incident_root_id": "retro:P:extension-autofill-and-sw-lock",
+      "title": "Extension autofill overlay clickjacking/formaction guards and deliberately dropped MV3 service-worker key persistence",
+      "date_window_iso": "2026-12-07T11:18:06Z/2026-12-14T15:05:21Z",
+      "commit_shas": [
+        "63233c3f92f1585224d12a1f7bd679fbe7ea81cb",
+        "8f4ba620f2cc7a1c04c891cd8ee4d650021c1b2c",
+        "20f6839bc3fc37fbf5597676af8432a3ea5e4b78",
+        "5aafd2dca57d25aa60822b5b65cb93f3aaa17a7b",
+        "3232d6c86eaec582819642547f18f16bd6fc8bbe"
+      ],
+      "files_and_refs": [
+        "apps/extension/src/background/vault-crypto.ts, session-store.ts, vault-lock.ts (63233c3f added extractable key + storage.session mirroring; 8f4ba620 dropped it; 20f6839b added stale-session lockNow() cleanup when ramKey is null)",
+        "apps/extension/src/background/api-client.ts (20f6839b masked activeUser and rejected login/connect while locked)",
+        "apps/extension/src/background/router.ts (63233c3f kept fillHandles across profile/lock changes for PROFILE_CHANGED vs FILL_EXPIRED on SW restart)",
+        "apps/extension/src/content/index.ts (event.isTrusted and event.code === 'KeyP' macOS hotkey guard)",
+        "apps/extension/src/content/form-detector.ts (20f6839b ancestor hidden check in isFillableInput() + form[action] isSafeFormAction(); 3232d6c8 added form.elements formaction check via isSafeActionUrl())",
+        "apps/extension/src/content/overlay.ts (8f4ba620 HOST_LOCKED_STYLES + IntersectionObserver v2; 5aafd2dc 3-state menuVisibility 'ready'|'settling'|'covered' + showNotice(); 3232d6c8 observe-only-when-open + guard moved before 2-step username-only fill)",
+        "apps/extension/test/content.test.ts (3232d6c8 test asserting verifyFormTarget rejects cross-origin submit button formaction)"
+      ],
+      "current_code_fact": [
+        "Master-password vault keys remain RAM-only inside the MV3 service worker (not mirrored to chrome.storage.session); if the SW restarts with stale sessions present while ramKey is null, vault-lock.ts triggers lockNow() and BackgroundApiClient hides active users and rejects auth mutations with LOCKED.",
+        "createFillPortal() in overlay.ts locks host styles with inline !important, observes menu visibility with IntersectionObserver v2 only while open (ignoring hidden callbacks and unobserving on close), classifies clicks into 'ready' (>=400 ms visible), 'settling', or 'covered', and enforces this check before both 2-step username-only fills and password fills.",
+        "verifyFormTarget() in form-detector.ts checks ancestor element visibility and validates both form[action] and every form element's formaction attribute against same-origin and HTTPS-downgrade rules."
+      ],
+      "retrospective_observation": [
+        "In 63233c3f, a review-fix branch made the master-password AES key extractable and stored it in chrome.storage.session to survive ~30 s idle MV3 SW restarts, and added IntersectionObserver v2 clickjacking protection plus FILL_EXPIRED handling.",
+        "In merge commit 8f4ba620, main's security stance overrode 63233c3f: key persistence in storage.session was deliberately dropped while overlay clickjacking guards and trusted hotkey checks were re-applied onto main's rewritten createFillPortal().",
+        "20f6839b reinforced both areas: wiped stale sessions when SW restarts locked, checked hidden ancestors in isFillableInput(), and added form[action] origin/protocol validation.",
+        "5aafd2dc fixed a UX/false-positive bug in the 8f4ba620 visibility guard: a binary boolean treated clicks during the initial 400 ms settling window as 'covered' and replaced the menu options with an error; it was split into 'ready'/'settling'/'covered' with non-destructive showNotice().",
+        "3232d6c8 fixed three residual gaps in the guards themselves: (a) formaction on submit buttons bypassed form[action] checking, (b) permanently observing a hidden menu polluted visibility state across opens, and (c) checking menuVisibility() after the 2-step username-only branch left username autofill unguarded."
+      ],
+      "explicit_review_or_decision": [
+        "8f4ba620 commit message: 'The master-password key persistence is dropped here: main deliberately keeps the vault locked after a service-worker restart.'",
+        "5aafd2dc commit message ('From the 2026-12-09 scenario review'): 'Autofill menu: a click before visibility is confirmed keeps the options and asks to click again; only a reported hidden menu shows the covered notice.'",
+        "3232d6c8 commit message: 'Fix review findings: ... formaction/overlay guards ...'"
+      ],
+      "hypothesis": "Security guards added iteratively to browser autofill (visibility observer, form action checks) repeatedly exposed subtle lifecycle and HTML-spec edge cases (observer state while hidden, 2-step branch ordering, button formaction override), while UX convenience (surviving SW restarts) directly conflicted with the repository's threat-model boundary for master-password mode.",
+      "negative_or_ambiguous_evidence": [
+        "20f6839b, 5aafd2dc, and 3232d6c8 are shared multi-concern commits.",
+        "In non-layout test environments (jsdom), IntersectionObserver v2 (isVisible) is unavailable and falls back to checkVisibility() or true, so real browser timing/occlusion behavior is not directly proved by unit tests alone.",
+        "The full diff of vault-lock.ts/session-store.ts inside merge 8f4ba620 was not printed in combined-diff output beyond stat lines, though the dropped persistence is explicitly stated in 8f4ba620's commit message and confirmed by 20f6839b's ramKey === null behavior."
+      ],
+      "uncertainty": "Whether the decision to keep the vault locked on SW restart caused user friction in practice is not observable from git history.",
+      "alternative_explanation": "Because two parallel branches developed overlapping extension hardening independently before 8f4ba620, the dropped key persistence may reflect prioritizing main's established security invariant during conflict resolution rather than a formal security incident.",
+      "scope_and_applicability": "Applies to Chrome MV3 browser extensions implementing credential autofill overlays, content-script form validation, and RAM-only key-locking semantics.",
+      "candidate_transferable_angle": "Browser autofill guards need to treat observer lifecycle as open-scoped with a distinct 'settling' state (avoiding false-positive 'covered' lockouts), place visibility checks ahead of early-return branches (e.g., username-only fill), and validate element-level formaction alongside form[action]."
+    },
+    {
+      "episode_id": "P-E4",
+      "incident_root_id": "retro:P:rbac-project-only-and-agent-domain-boundary",
+      "title": "Project-only sharing, server-admin isolation, capability-driven UI, and agent email domain reservation guard",
+      "date_window_iso": "2026-12-07T09:48:28Z/2026-12-15T07:16:55Z",
+      "commit_shas": [
+        "a0f2bdeeaf3831f90eae1b3b7323d8c7a91e1a8b",
+        "8006a7ca11eb410e47e2c8abed24af2bd58f4558",
+        "c33e88ad7df753225cf7c3c02a6ce46c96ed8924",
+        "934a98f37cd82741a28de56eda5e6219777d9333"
+      ],
+      "files_and_refs": [
+        "apps/api/src/db/migrations.ts (007_project_ownership adding can_create_projects & 'deleted' tombstone; 010_member_manager_role adding 'member_manager')",
+        "apps/api/src/routes/projects.ts (a0f2bdee /admin/projects transfer/delete blocking agent targets; 8006a7ca listProjectsWithCapabilities, /projects/:id/eligible-principals, /projects/:id/access)",
+        "apps/api/src/routes/users.ts & schemas.ts (8006a7ca /me returning capabilities, PATCH /admin/users/:id/role, addMemberBody accepting userId XOR email)",
+        "apps/api/test/concurrency.test.ts (8006a7ca replacing personal-vault stale-shares test with 'blocks direct grants on personal vaults under project-only sharing' -> 403)",
+        "apps/api/test/agents.test.ts (8006a7ca adding project membership before shared-project grant)",
+        "apps/web/src/app/App.tsx, AdminPanel.tsx, UserAccessControls.tsx, AccessExplain.tsx (c33e88ad adopting canAccount(...) capabilities)",
+        "apps/api/src/services/auth-service.ts & apps/api/test/auth.test.ts (934a98f3 rejecting invitations whose email ends with AGENT_EMAIL_DOMAIN with INVALID_INPUT / 400)"
+      ],
+      "current_code_fact": [
+        "Server admins manage users, metadata, and project ownership transfers/deletions without gaining implicit secret access; shared-project creation requires canCreateProjects (default false for new users).",
+        "Sharing is restricted to shared projects with active project membership (direct grants on personal vaults return 403), UI controls are gated by server-computed capabilities from /me, /projects, and /secrets, and project membership management includes the intermediate member_manager role.",
+        "AuthService.invite() rejects any invitation email ending with AGENT_EMAIL_DOMAIN (HTTP 400) because core uses that domain to identify agent service accounts that bypass the active project-membership check."
+      ],
+      "retrospective_observation": [
+        "a0f2bdee (2026-12-07) established server-admin isolation (removing super_admin implicit share) and project ownership transfer/deletion with user tombstones.",
+        "8006a7ca and c33e88ad (2026-12-15 07:02-07:03Z) moved to project-only sharing (disallowing personal-vault direct grants), required active project membership for human grants, added member_manager, and moved web permission checks to server-returned capabilities.",
+        "Thirteen minutes later, 934a98f3 (2026-12-15 07:16Z) closed a privilege-bypass boundary created by the new membership check: core exempted agent service accounts by email domain, so AuthService.invite() had to reject human invitations on AGENT_EMAIL_DOMAIN; the same commit aligned member_manager UI controls with core canManageProjectRole."
+      ],
+      "explicit_review_or_decision": [
+        "a0f2bdee commit message: 'Server admins manage, never read: super_admin loses implicit share on every project.'",
+        "934a98f3 commit message & auth-service.ts comment: 'The agent mail domain marks service accounts: core lets those skip the project-membership check, so a human account must never be created on it.'"
+      ],
+      "hypothesis": "Using an email-domain convention inside packages/core to recognize service accounts (rather than a dedicated persisted account-type column) coupled authorization bypass semantics to an unreserved identifier namespace until invitation validation was explicitly constrained.",
+      "negative_or_ambiguous_evidence": [
+        "c33e88ad and 934a98f3 are shared with P-E6 (terminology changes).",
+        "In 8006a7ca, packages/core/src/access.ts and capabilities.ts hunks were past the per-commit diff truncation limit in round2_evidence.txt, and in 934a98f3 MemberForm.tsx and member-form.test.tsx were also past truncation; the agent-domain core exemption is documented in auth-service.ts comments and tested in auth.test.ts rather than directly inspected in access.ts.",
+        "In 8006a7ca's apps/api/src/routes/projects.ts diff (line 2616), addProjectMember checks agents.isAgentUser(body.userId) only when body.userId is provided (not body.email), leaving open whether core or another layer rejects agent emails there."
+      ],
+      "uncertainty": "Whether bootstrap admin creation or other user-creation paths besides AuthService.invite() also reject AGENT_EMAIL_DOMAIN was not observable in the extracted diffs.",
+      "alternative_explanation": "934a98f3 occurred 13 minutes after 8006a7ca/c33e88ad and may represent immediate post-commit self-review during the same development session before deployment.",
+      "scope_and_applicability": "Applies to multi-tenant RBAC systems where service accounts and human accounts share a users table and authorization rules special-case service accounts via naming/email conventions.",
+      "candidate_transferable_angle": "Whenever core authorization exempts a synthetic/service principal class using a string convention (such as an email domain), every human account-provisioning entry point must reserve and reject that namespace—or service-account status should be a non-forgeable typed attribute."
+    },
+    {
+      "episode_id": "P-E5",
+      "incident_root_id": "retro:P:secret-url-domain-and-reveal-edit",
+      "title": "Secret login URL driving domain and reveal-before-edit card model replacing preserveUrl/domain form fields",
+      "date_window_iso": "2026-12-08T18:40:31Z/2026-12-14T16:45:57Z",
+      "commit_shas": [
+        "d34e19bd7d5a73a8d9d6a2123ae744f1816b1358",
+        "3235fdf47edb138e72cc9f35b268d483f08266ed",
+        "3f536dcbd10da04cdb184336a70243fc57d100aa"
+      ],
+      "files_and_refs": [
+        "apps/extension/src/popup/EditSecretForm.tsx & QuickSaveForm.tsx (d34e19bd baseline had separate Domain + 'Replace URL' sending preserveUrl:true; 3235fdf4 removed Domain field, prefilled Login page from payload.url or https://secret.domain, and dropped preserveUrl:true)",
+        "apps/api/test/backups.test.ts (3235fdf4 reveal response assertion changed from {password} to {password, url})",
+        "apps/extension/src/popup/VaultPopup.tsx (3235fdf4 switched to 3-state CardView 'secret'|'details'|'edit', hiding URL until reveal and offering 'Open login page' only after reveal)",
+        "apps/web/src/features/vault/SecretList.tsx & apps/web/src/app/styles.css (3f536dcb aligned web secret cards to closed -> 'secret' -> 'details' -> inline 'edit', keeping username hidden until reveal and removing unrevealed Edit/Move/Copy/Delete buttons)"
+      ],
+      "current_code_fact": [
+        "POST /secrets/:id/reveal returns url alongside password (keeping full login URLs out of list summaries), while domain is derived from the login page URL hostname rather than entered in a separate form field.",
+        "Both extension and web secret cards use a 3-view revealed progression ('secret' -> 'details' -> 'edit'); closed cards display title, domain, and sharing badge without username or full URL, and editing uses the already-revealed payload directly without a 'Replace URL' / preserveUrl workaround."
+      ],
+      "retrospective_observation": [
+        "Before 3235fdf4 (verified in d34e19bd and 5aafd2dc diffs), summaries did not expose url, so EditSecretForm rendered a separate 'Domain (optional)' input plus 'Replace URL (optional)' ('Leave blank to keep current URL') and sent preserveUrl:true when blank; web secret cards showed Edit/Move/Copy/Delete buttons on closed rows and previously exposed usernames before reveal.",
+        "3235fdf4 reversed these data-entry and exposure boundaries: reveal responses now include url, forms accept only 'Login page (optional)' with live autofill-domain preview (removing the Domain field and preserveUrl from EditSecretForm), and older domain-only entries are hydrated as https://<domain> on edit.",
+        "3f536dcb brought web SecretList.tsx to the same closed/secret/details/inline-edit model, keeping username hidden until reveal and eliminating the separate modal 'Load current values' edit flow."
+      ],
+      "explicit_review_or_decision": [
+        "3235fdf4 commit message: 'The URL stays out of summaries (read-level data) and now comes with an explicit reveal, so the edit forms show and edit the current value instead of \"Replace URL\".'",
+        "3f536dcb commit message: 'Closed card: title, domain on the second line, eye. Nothing else before a reveal... Edit happens inside the card with the revealed values (no second reveal, no \"Load current values\").'"
+      ],
+      "hypothesis": "Treating URL as write-only during edit (via preserveUrl) and duplicating domain as a manual field created UX friction and drift between URL and autofill domain; returning url inside the existing explicit reveal response resolved both without leaking URLs into unrevealed list metadata.",
+      "negative_or_ambiguous_evidence": [
+        "Earlier Round 1 commits 66ce948c6307c017ccb8fa3cdc43a6a249c11721 and 5522569ff06f3717ef2c93c68750732d61d4b1c4 were not extracted in round2_evidence.txt, so the pre-change state here is anchored on verified diffs from d34e19bd and 5aafd2dc rather than those earlier commits.",
+        "packages/core/src/vault.ts and apps/web/src/features/vault/SecretForm.tsx hunks in 3235fdf4 were past the per-commit diff truncation limit.",
+        "preserveUrl remains accepted in apps/api/src/routes/schemas.ts (still present for backward compatibility with older clients)."
+      ],
+      "uncertainty": "Whether deriving domain exclusively from login URL causes edge cases for non-HTTP secrets (e.g., SSH/database credentials that previously used a bare domain without a URL) cannot be determined from the extracted UI diffs alone (the comment in EditSecretForm notes older domain-only entries are prefixed with https:// on edit).",
+      "alternative_explanation": "This change may be a straightforward product/UX convergence between the extension and web clients rather than a correction of a functional bug.",
+      "scope_and_applicability": "Applies to secret managers and credential UIs that separate low-sensitivity list metadata from explicit reveal payloads while supporting inline editing and hostname-based autofill matching.",
+      "candidate_transferable_angle": "When a field is excluded from list summaries for sensitivity reasons (like full login URLs), returning it on explicit reveal enables normal read-modify-write editing and removes fragile client-side 'leave blank to preserve' sentinel flags."
+    },
+    {
+      "episode_id": "P-E6",
+      "incident_root_id": "retro:P:project-vs-vault-terminology-oscillation",
+      "title": "Repeated UI and client-route terminology oscillation between 'Project' and 'Vault' (with 'My Vault' personal exception)",
+      "date_window_iso": "2026-12-14T19:53:36Z/2026-12-16T07:20:56Z",
+      "commit_shas": [
+        "b18e628ce94c79cd307522b252401113ce42eca8",
+        "c33e88ad7df753225cf7c3c02a6ce46c96ed8924",
+        "934a98f37cd82741a28de56eda5e6219777d9333",
+        "28f15f8bf09bfbcb055f01edc923b1be687485a4"
+      ],
+      "files_and_refs": [
+        "apps/shared/projects.mjs (b18e628c introduced projectLabel/projectSummary; 28f15f8b reverted 'Shared vault.' -> 'Shared project.')",
+        "apps/extension/src/popup/VaultPopup.tsx & apps/extension/test/popup.test.tsx (b18e628c renamed Vault -> Project; 28f15f8b reverted test expectation 'Shared vault.' -> 'Shared project.')",
+        "apps/web/src/features/audit/AdminPanel.tsx, SharedProjectsSection.tsx, AgentsSection.tsx, UserAccessControls.tsx, UserStatusForm.tsx (c33e88ad used 'Vaults'; 934a98f3 changed to 'Projects'; 5e6f61a8 changed back to 'Vaults'; 28f15f8b reverted to 'Projects')",
+        "apps/web/src/features/sharing/AccessExplain.tsx, GrantForm.tsx, CategoryForm.tsx (c33e88ad used 'vault'/'Shared Vault'; 934a98f3 changed to 'project'/'shared project'; 28f15f8b reverted again)",
+        "apps/web/src/app/routes.ts & Sidebar.tsx & App.tsx (28f15f8b changed /vaults/:id -> /projects/:id and /admin/vaults -> /admin/projects while keeping /vault for My Vault)"
+      ],
+      "current_code_fact": [
+        "As of 28f15f8b (merged at HEAD), shared containers are labeled 'Project'/'Projects' in web and extension UI copy, role labels ('Project admin'), and web client URLs (/projects/:id, /admin/projects), while the personal container remains 'My Vault' at /vault and the HTTP API remains /projects.",
+        "Internal TypeScript symbols and filenames still mix both terms (e.g., VaultTabs, VaultTab, VaultsPage, NewVaultDialog.tsx, VaultAccessPanel.tsx, serverVaultsManage alongside Project and SharedProjectsSection.tsx)."
+      ],
+      "retrospective_observation": [
+        "Terminology flipped across four observable transitions within 36 hours: b18e628c (Dec 14 19:53Z) standardized UI on 'Project' ('Personal Vault' for personal) via apps/shared/projects.mjs.",
+        "c33e88ad (Dec 15 07:03Z) introduced 'Vaults' / 'Shared Vault' / 'vault' in AdminPanel.tsx, GrantForm.tsx, and AccessExplain.tsx; 13 minutes later, 934a98f3 (Dec 15 07:16Z) renamed them back to 'Projects' / 'shared project' / 'project'.",
+        "Later on Dec 15 (5e6f61a8, not extracted standalone in round2_evidence.txt but directly evidenced by the removed lines in 28f15f8b), the web shell rebuild adopted 'Vault' wording and /vaults/:id, /admin/vaults routes (per its Round 1 log note referencing docs/screens).",
+        "On Dec 16 (28f15f8b, 31 files, 100+/100-), all shared-store UI copy, role text, shared helper summary, test assertions, and web routes were reverted back to 'Project' (/projects/:id, /admin/projects), preserving only 'My Vault' (/vault)."
+      ],
+      "explicit_review_or_decision": [
+        "b18e628c commit message: 'Naming: Project/Projects everywhere; a personal project shows as \"Personal Vault\" (display only, apps/shared/projects.mjs).'",
+        "934a98f3 commit message: '\"Vaults\" -> \"Projects\", \"Vault admin role\" -> \"Project admin\", \"Shared Vault\" wording -> shared project.'",
+        "28f15f8b commit message: 'Web: call shared stores Project again; only My Vault keeps the vault name. UI text, roles (Project admin) and URLs (/projects/:id, /admin/projects). The personal project stays My Vault at /vault.'"
+      ],
+      "hypothesis": "External design specs (referenced in 5e6f61a8's log as docs/screens, which is not tracked in HEAD) and mixed internal component names (Vault* vs Project*) repeatedly pulled UI implementations toward 'Vault' despite prior decisions to keep 'Project' for shared stores.",
+      "negative_or_ambiguous_evidence": [
+        "Standalone diff of 5e6f61a82ad8e5aff7e87ad0df0ea3a50bc0614a was not extracted in round2_evidence.txt; its Vault wording and /vaults routes are verified via the exact '-' diff lines of 28f15f8b.",
+        "c33e88ad and 934a98f3 are shared with P-E4.",
+        "Because 28f15f8b is the penultimate commit before HEAD merge 0f25fb40, there is no subsequent commit history to confirm whether the naming stayed stable afterward."
+      ],
+      "uncertainty": "The exact contents of the referenced docs/screens specification are not present in tracked files, so the cause of the discrepancy between spec terminology and product terminology cannot be inspected directly.",
+      "alternative_explanation": "Different authoring sessions or parallel branches (c33e88ad vs b18e628c; 5e6f61a8 following a UI mockup) may simply have lacked a single persisted glossary checked during implementation.",
+      "scope_and_applicability": "Applies to multi-client apps (web + extension + API) where domain entities have nuanced user-facing exceptions (e.g., personal instance vs shared instances) and internal code uses legacy synonyms.",
+      "candidate_transferable_angle": "When UI copy and routes intentionally diverge from legacy internal names or design mockups (e.g., 'Project' for shared stores, 'My Vault' only for personal), centralizing naming rules and route prefixes prevents repeated multi-file rename churn across sessions."
+    }
+  ],
+  "routine_baselines": [
+    {
+      "baseline_id": "P-R1",
+      "commit_sha": "a5127d8d73997fd630b88fd57e3b62464ee6bdaa",
+      "date_iso": "2026-11-27T20:12:15Z",
+      "title": "feat(web): show project, secret, domain and login details on AI agent grants",
+      "files_and_refs": [
+        "apps/web/src/features/audit/AgentsSection.tsx (added secretsById, categoriesById, formatSecretOption, describeGrant)",
+        "apps/web/test/agents.test.tsx (updated grant assertion to verify human-readable secret/project/level text)"
+      ],
+      "calibration_verdict": "NO_WRITE",
+      "rationale": "Self-contained 2-file UI display enhancement resolving grant target IDs to human-readable labels with updated test coverage. No failed assumption, bugfix, security boundary change, revert, or follow-up correction observed."
+    },
+    {
+      "baseline_id": "P-R2",
+      "commit_sha": "2816455ded60b888a3a19dcff05a15b0e7bde100",
+      "date_iso": "2026-11-27T20:30:51Z",
+      "title": "feat(web,docker): serve Chrome extension zip and optional Web Store install link",
+      "files_and_refs": [
+        "apps/web/src/features/auth/ConnectClientPanel.tsx (added resolveExtensionStoreUrl() validating https: URL and conditional Web Store vs .zip download link)",
+        "apps/web/test/connect-client.test.tsx (asserted /downloads/passwshare-extension.zip href)",
+        "docker/Dockerfile.web & docker/docker-compose.yml (added VITE_EXTENSION_STORE_URL arg and zipped apps/extension/dist into web dist)"
+      ],
+      "calibration_verdict": "NO_WRITE",
+      "rationale": "Routine 4-file build/packaging and UI link addition with standard https: protocol check and test. No incident, reversal, or corrective follow-up observed."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "candidate_id": "P-E2",
+      "title": "Secret share revocation (revokeShares), stale access-list concurrency (sharesSeen), and personal-vault RBAC fix",
+      "commit_shas": [
+        "d34e19bd7d5a73a8d9d6a2123ae744f1816b1358",
+        "5aafd2dca57d25aa60822b5b65cb93f3aaa17a7b",
+        "3232d6c86eaec582819642547f18f16bd6fc8bbe"
+      ],
+      "reason_dropped": "Dropped due to high commit overlap with P-E1/P-E3 (2 of 3 commits shared), truncated core vault.ts diff hunks in round2_evidence.txt (leaving the 3232d6c8 personal revokeShares RBAC fix unverified at code level), and immediate policy obsoletion one day later when 8006a7ca (P-E4) prohibited direct sharing on personal vaults altogether (replacing the personal-vault sharesSeen concurrency test in apps/api/test/concurrency.test.ts with a 403 block test)."
+    },
+    {
+      "candidate_id": "P-E7",
+      "title": "Security/multi-replica hardening (KEK validation, Postgres rate limits) and parallel-branch merge reconciliation",
+      "commit_shas": [
+        "f9ff8666b8257dee53a5d3e5125a612234a4ad03",
+        "9fed5202c15916cb352840ec489eed7c503c2159",
+        "8d906ff85c604e898d75a50fe6f39511925aba99",
+        "5cc7ec622f2a26a76e2c803f7ac689413ac08d41"
+      ],
+      "reason_dropped": "Dropped because diff inspection showed f9ff8666 (placeholder KEK check, __Host- cookie, extension 5xx refresh retention) and 9fed5202 (PostgresRateLimitStore, DB timeouts, expired-row pruning) are mostly clean one-shot hardening commits rather than a repeated-correction chain; 5cc7ec62 was only a 2-line post-merge cleanup (unused import in app.ts and one test fixture KEK in postgres.test.ts), and merge commit 8d906ff8 was not extracted to verify the origin of both postgres-rate-limiter.ts and postgres-rate-limit-store.ts remaining tracked."
+    }
+  ],
+  "shared_commit_notes": [
+    {
+      "commit_sha": "20f6839bc3fc37fbf5597676af8432a3ea5e4b78",
+      "shared_across": ["P-E1", "P-E3"],
+      "split_boundary": "Single bundled hardening commit spanning distinct subsystems: P-E1 uses only apps/api/src/routes/backups.ts, backup-service.ts, postgres-layout-store.ts, and backups.test.ts; P-E3 uses only apps/extension/src/background/{vault-lock.ts,api-client.ts} and apps/extension/src/content/form-detector.ts. Do not count as two independent review passes."
+    },
+    {
+      "commit_sha": "d34e19bd7d5a73a8d9d6a2123ae744f1816b1358",
+      "shared_across": ["P-E1", "P-E5", "rejected:P-E2"],
+      "split_boundary": "Single feature commit: P-E1 references only the allowPersonalVaults gating added to backup-service.ts rights(); P-E5 references only EditSecretForm.tsx/QuickSaveForm.tsx as pre-3235fdf4 baseline evidence of Domain + Replace URL/preserveUrl. Do not double-count across episodes."
+    },
+    {
+      "commit_sha": "5aafd2dca57d25aa60822b5b65cb93f3aaa17a7b",
+      "shared_across": ["P-E1", "P-E3", "rejected:P-E2"],
+      "split_boundary": "Single 2026-12-09 scenario-review commit fixing unrelated findings across subsystems: P-E1 uses backup-schema.ts, backup-service.ts, backups.test.ts, and extension GET_BACKUP_RIGHTS; P-E3 uses apps/extension/src/content/overlay.ts (3-state visibility). Must be counted once as a single review pass, not multiple independent confirmations."
+    },
+    {
+      "commit_sha": "3232d6c86eaec582819642547f18f16bd6fc8bbe",
+      "shared_across": ["P-E1", "P-E3", "rejected:P-E2"],
+      "split_boundary": "Single review-findings commit: P-E1 uses only the 1-line sameVault sourceId check in backup-service.ts; P-E3 uses only form-detector.ts (formaction), content.test.ts, and overlay.ts (observer lifecycle + 2-step ordering). Do not count as separate review rounds."
+    },
+    {
+      "commit_sha": "c33e88ad7df753225cf7c3c02a6ce46c96ed8924",
+      "shared_across": ["P-E4", "P-E6"],
+      "split_boundary": "Single web capability-adoption commit: P-E4 tracks capability-driven permission gating (canAccount); P-E6 tracks the UI label shift introducing 'Vaults'/'Shared Vault' in AdminPanel.tsx, GrantForm.tsx, and AccessExplain.tsx."
+    },
+    {
+      "commit_sha": "934a98f37cd82741a28de56eda5e6219777d9333",
+      "shared_across": ["P-E4", "P-E6"],
+      "split_boundary": "Single follow-up commit: P-E4 tracks the security boundary fix reserving AGENT_EMAIL_DOMAIN in auth-service.ts (and member_manager UI guards); P-E6 tracks the wording reversion from 'Vaults'/'Shared Vault' back to 'Projects'/'shared project'."
+    }
+  ]
+}

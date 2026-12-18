@@ -1,0 +1,8 @@
+[
+  {"episode_source":"retro:V:sip-health-gate-ami-ttl","tool":"recall","args":{"scope":"external-boundaries","query":"health probe daemon protocol silent fallback permission","limit":10}},
+  {"episode_source":"retro:V:sip-health-gate-ami-ttl","tool":"recall","args":{"scope":"auth-security","query":"privilege separation read write permission","limit":10}},
+  {"episode_source":"retro:V:session-data-cross-process-lock","tool":"recall","args":{"scope":"concurrency-state","query":"sqlite lock cross-process mutex transaction ttl cache","limit":10}},
+  {"episode_source":"retro:V:session-data-cross-process-lock","tool":"recall","args":{"scope":"data-integrity","query":"sqlite schema lock deduplication consistency","limit":10}},
+  {"episode_source":"retro:V:prebuilt-opening-key-and-model-digest","tool":"recall","args":{"scope":"testing-verification","query":"silent fallback cache key contract test mock","limit":10}},
+  {"episode_source":"retro:V:dnc-promise-end-reason-lint","tool":"recall","args":{"scope":"ui-contracts","query":"user promise backend trigger consistency lint","limit":10}}
+]

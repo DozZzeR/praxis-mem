@@ -1,0 +1,516 @@
+{
+  "family": "V (vertical-unit)",
+  "repos": [
+    {
+      "name": "fotodetstvo-voice-bot",
+      "head": "0ea64a06685e8b749d16c6bdd03aa29a136eb927",
+      "role": "client voice-bot host consuming voice_bot_core submodule"
+    },
+    {
+      "name": "voice_bot_demo",
+      "head": "5a3c84a6dcce3f5dd9cf515407799bbf13e5ba70",
+      "role": "multi-channel demo/text host consuming voice_bot_core submodule"
+    },
+    {
+      "name": "voice_bot_core",
+      "head": "30a346b7a6681655e5d6df96399f015e162b82e6",
+      "role": "shared core package/submodule used by both host repositories"
+    }
+  ],
+  "informative_episodes": [
+    {
+      "chain_id": "V-E1",
+      "incident_root_id": "retro:V:sip-health-gate-ami-ttl",
+      "title": "SIP health gate: fail-closed AMI polling outage -> fail-open -> passive Registry subscription -> trunk-index TTL expiry",
+      "date_window": "2026-08-19 to 2026-08-25",
+      "repos_involved": [
+        "voice_bot_core"
+      ],
+      "shared_family_flag": "Single Family V root in voice_bot_core; companion wiring/config commits in fotodetstvo-voice-bot (e.g., AMI manager config and submodule bumps) are derived consumers of this same root, not independent confirmations.",
+      "commits": [
+        {
+          "repo": "voice_bot_core",
+          "sha": "70341db65de493b8995ab8a78f224cf79c3d4ffb",
+          "date": "2026-08-19T21:05:53+02:00",
+          "summary": "Adds synchronous AMI polling probe check_sip_registered() sending PJSIPShowRegistrations and returning False on any error or empty table."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "25c978c03f586fb48073cc0bd21e9e14bacc2605",
+          "date": "2026-08-20T18:10:18+02:00",
+          "summary": "Changes check_sip_registered() to fail-open (return True on greeting/login/socket errors, Response: Error, or empty table) and updates action name to PJSIPShowRegistrationsOutbound."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "e31f4982000a1d3f7573a16d48f4b924c4599a17",
+          "date": "2026-08-20T20:25:11+02:00",
+          "summary": "Deletes engine/sip_health.py and engine/test_sip_health.py; replaces polling with passive AMI Event: Registry subscription in AmiDtmfClient -> engine/sip_state.py."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "ff9de92b9628b820e3f98442a065e91a70879da2",
+          "date": "2026-08-25T16:21:31+02:00",
+          "summary": "Removes TTL from _INDEX_KEY (sip_trunks) in engine/sip_state.py:record_registration() by changing cache.set(..., ttl) to cache.set(..., None)."
+        }
+      ],
+      "files_and_tests_observed": {
+        "before_deleted": [
+          "voice_bot_core:engine/sip_health.py (created in 70341db6, modified in 25c978c0, deleted in e31f4982)",
+          "voice_bot_core:engine/test_sip_health.py (created in 70341db6 with ParseFramesTests/RegistrationStatusTests, extended with FailOpenTests in 25c978c0, deleted in e31f4982)"
+        ],
+        "after_active": [
+          "voice_bot_core:engine/ami_dtmf.py (AmiDtmfClient.__init__ on_registry callback, _note_registry handling Event: Registry)",
+          "voice_bot_core:engine/media_worker.py (serve() passes _note_registration -> engine.sip_state.record_registration)",
+          "voice_bot_core:engine/sip_state.py (record_registration writes _INDEX_KEY with timeout=None in ff9de92b)",
+          "voice_bot_core:engine/test_sip_state.py (SipStateTests.test_the_trunk_index_does_not_expire)"
+        ]
+      },
+      "evidence_ledger": {
+        "current_code_fact": [
+          "In 70341db6, engine/sip_health.py:check_sip_registered() sent Action: PJSIPShowRegistrations, read until RegistrationDetailComplete, and returned False on bad greeting, login failure, OSError/TimeoutError, or empty registered list.",
+          "In 70341db6, engine/test_sip_health.py tested only _parse_frames() and an in-test _simulate() helper over synthetic wire strings; it did not execute check_sip_registered() against a socket or error frame.",
+          "In 25c978c0, engine/sip_health.py switched greeting/login/OSError/refused/empty-table branches to return True and changed the action to PJSIPShowRegistrationsOutbound; FailOpenTests tested a local _check() re-implementation of the parsing logic rather than calling check_sip_registered().",
+          "In e31f4982, engine/sip_health.py and its tests were removed; AmiDtmfClient added handling for Event: Registry via on_registry -> engine.sip_state.record_registration().",
+          "In ff9de92b, engine/sip_state.py changed cache.set(_INDEX_KEY, sorted(known), ttl) to cache.set(_INDEX_KEY, sorted(known), None) inside the `if trunk not in known:` branch, pinned by SipStateTests.test_the_trunk_index_does_not_expire."
+        ],
+        "retrospective_observation": [
+          "Commit 25c978c0 records that the 2026-08-19 fail-closed probe logged 'SIP trunks DOWN' 482 times and placed zero calls for a day because the AMI user lacked permissions and Asterisk 16+ rejected PJSIPShowRegistrations as Invalid/unknown command.",
+          "Commit e31f4982 records that AMI actions require WRITE privilege (which failed under write=originate) whereas Registry events arrive on READ privilege over the already-open AmiDtmfClient connection, prompting full replacement of active polling with passive subscription.",
+          "Commit ff9de92b records a live measurement on a host on 2026-08-25 where the sip_trunks index key had lower remaining TTL (221s) than live per-trunk keys (528s/552s) because the index was only written when a new trunk appeared, leaving may_dial() logging 'no registration heard... dialling anyway' for 13 hours."
+        ],
+        "explicit_review_or_decision": [
+          "Explicitly documented fail-open invariant in 25c978c0 and e31f4982: unknown/unobservable trunk state must permit dialing and log loudly; only positively observed down state may block dialing.",
+          "Explicitly documented architectural decision in e31f4982: prefer passive subscription on an existing READ-privileged event stream over adding WRITE-privileged polling actions."
+        ],
+        "hypothesis": [
+          "The passive subscription design shifts failure-detection coverage to depend on the media worker's AMI client remaining connected and writing to shared cache; if that process is down, fail-open allows dialing without registration visibility."
+        ]
+      },
+      "negative_or_ambiguous_evidence": [
+        "In 25c978c0, FailOpenTests tested an inlined copy (_check) of the verdict logic rather than check_sip_registered(), and the module docstring in 25c978c0 contained a stray pasted logger.error(...) call (lines 266-271 of diff).",
+        "In ff9de92b, storing _INDEX_KEY with timeout=None prevents expiry of the registry, but relies on Redis not evicting _INDEX_KEY under memory pressure and assumes trunk names are bounded (old trunk names remain in the index until cache flush, filtered out only when trunk_states() finds their per-trunk keys expired)."
+      ],
+      "uncertainty": [
+        "No quantitative measurement of missed-outage rate (false negatives under fail-open) is present in the inspected commits.",
+        "Commit e31f4982's diff for engine/sip_state.py body was truncated in the Round 2 extract; only the ff9de92b hunk around record_registration() was directly inspected."
+      ],
+      "alternative_explanation": [
+        "For the index-TTL bug in ff9de92b, refreshing _INDEX_KEY's TTL on every record_registration() call would also have prevented expiry while keeping bounded retention, rather than setting timeout=None."
+      ],
+      "scope_and_applicability": "Applies to outbound-gate health checks backed by external daemon protocols (like Asterisk AMI) and two-level cache structures (index key + per-item TTL keys) in shared Redis caches.",
+      "candidate_transferable_angle": "Health-gate probes whose own transport/permission failures are indistinguishable from target outages can cause self-inflicted total downtime if designed fail-closed; separately, in cache-backed registries where item freshness is tracked via per-item TTLs, giving the registry index key its own TTL while updating it only on new-member insertion causes silent index expiry while members remain live."
+    },
+    {
+      "chain_id": "V-E2",
+      "incident_root_id": "retro:V:session-data-cross-process-lock",
+      "title": "Cross-process session_data lost-update race: select_for_update SQLite no-op -> Redis serialized() mutex -> two-layer lock",
+      "date_window": "2026-08-24",
+      "repos_involved": [
+        "voice_bot_core",
+        "fotodetstvo-voice-bot"
+      ],
+      "shared_family_flag": "Grouped single Family V incident spanning core helper (voice_bot_core) and its host callers (fotodetstvo-voice-bot); host caller migration is derived from the core fix, not an independent confirmation.",
+      "commits": [
+        {
+          "repo": "voice_bot_core",
+          "sha": "1f3394422baef1e5cabc7c0bef133afe15450921",
+          "date": "2026-08-24T12:50:44+02:00",
+          "summary": "Adds dialogs/session_data.py:merge_session_data() performing transactional read-modify-write under select_for_update() and updating the caller's in-memory session_data."
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "1276e2c050ff7a5b83df326eed8db4c5ac4dffa4",
+          "date": "2026-08-24T12:50:47+02:00",
+          "summary": "Migrates finish_call, _finish_empty_softphone_call, audit_session, and handle_call_event_task to merge_session_data() and removes session_data from finish_call's subsequent update_fields."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "60d85a3ebc11f93476b61aa519fcbdb1ba90f174",
+          "date": "2026-08-24T13:12:14+02:00",
+          "summary": "Replaces select_for_update() with cross-process Redis mutex engine.locks.serialized(f'session_data:{pk}', ttl=10, acquire_timeout=5.0) after recognizing select_for_update() is a no-op on SQLite."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "bee31199293aaa9ef6afe2ce40f0ef4467667a06",
+          "date": "2026-08-24T14:13:08+02:00",
+          "summary": "Re-adds select_for_update() inside serialized() as a second layer against cache-lock TTL expiry on Postgres and pins both lock order and select_for_update invocation in tests."
+        }
+      ],
+      "files_and_tests_observed": {
+        "voice_bot_core": [
+          "dialogs/session_data.py (merge_session_data, _LOCK_TTL_SECONDS=10, _LOCK_WAIT_SECONDS=5.0)",
+          "dialogs/test_session_data.py (MergeSessionDataTests.test_a_stale_caller_does_not_erase_a_newer_writer; MergeSessionDataLockingTests.test_the_key_is_held_during_the_merge, test_a_held_key_blocks_the_write_rather_than_letting_it_through, test_the_row_is_locked_too_not_only_the_cache_key)"
+        ],
+        "fotodetstvo-voice-bot": [
+          "core/apps/contacts/media_dialog_client.py (InProcessDialogClient.finish_call, _finish_empty_softphone_call)",
+          "core/apps/contacts/watcher.py (audit_session)",
+          "core/apps/integrations/tasks.py (handle_call_event_task)",
+          "core/voice_bot_core (submodule pin -> 1f339442)"
+        ]
+      },
+      "evidence_ledger": {
+        "current_code_fact": [
+          "In 1f339442, merge_session_data() wrapped UserSession.objects.select_for_update().get(pk=pk) inside transaction.atomic() and caught broad Exception returning False.",
+          "In 1276e2c0, finish_call removed 'session_data' from update_fields (leaving ['updated_at']) after calling merge_session_data() so a subsequent session.save(update_fields=...) would not clobber the merged JSON column.",
+          "In 60d85a3e, merge_session_data() wrapped the atomic read-modify-write in engine.locks.serialized(f'session_data:{pk}', ttl=10, acquire_timeout=5.0), catching LockAcquireTimeout and returning False without writing.",
+          "In bee31199, UserSession.objects.select_for_update().get(pk=pk) was restored inside serialized(); MergeSessionDataLockingTests updated its spy from UserSession.objects.get to QuerySet.get and added test_the_row_is_locked_too_not_only_the_cache_key spying on QuerySet.select_for_update."
+        ],
+        "retrospective_observation": [
+          "Commit 1f339442 records a live 2026-08-24 session where call_summary (written by the Celery webhook handler from a stale pre-LLM copy) was present while live_call_finished_at (written by finish_call in the media worker) was lost, causing channels.py to treat the line as busy for 15 minutes.",
+          "Commit 1f339442 notes that an existing test caught the need to update the caller's in-memory session_or_pk.session_data so subsequent CRM report generation does not read stale keys.",
+          "Commit 60d85a3e identifies that Django's select_for_update() is a documented no-op on SQLite, so concurrent writers would fail with 'database is locked', which merge_session_data()'s broad except Exception would swallow silently.",
+          "Commit bee31199 notes that a cache lock alone has a TTL expiry hole under a stalled holder, while select_for_update() does not expire until transaction end (effective once running on Postgres)."
+        ],
+        "explicit_review_or_decision": [
+          "Explicitly documented design boundary across 1f339442/60d85a3e/bee31199: out-of-band key additions use merge_session_data(), whereas the dialog turn loop keeps its optimistic _rev guard because losing a state-machine turn must be detected rather than merged."
+        ],
+        "hypothesis": [
+          "Because all four call sites in 1276e2c0 ignore the boolean return value of merge_session_data(), a LockAcquireTimeout or Redis cache outage will still result in an un-persisted key (logged as a warning rather than raised)."
+        ]
+      },
+      "negative_or_ambiguous_evidence": [
+        "The test suite runs on SQLite, so test_the_row_is_locked_too_not_only_the_cache_key only asserts via monkeypatch spy that QuerySet.select_for_update was called; it does not empirically verify row-lock blocking on Postgres.",
+        "Commit 1276e2c0 calls session.refresh_from_db(fields=['session_data']) immediately after merge_session_data() in media_dialog_client.py and watcher.py, duplicating the in-memory update that merge_session_data() already performs on success (and silently discarding the attempted update on failure).",
+        "No live multi-process contention test against real Redis + SQLite is present in the diff; MergeSessionDataLockingTests uses Django's default test cache."
+      ],
+      "uncertainty": [
+        "Whether Redis cache-key prefixing (CACHE_KEY_PREFIX) is consistently configured across all processes sharing this lock key in deployment is not visible in these four commits.",
+        "Whether engine.locks.serialized() performs owner-checked lock release (to avoid deleting a re-acquired lock after TTL expiry) is not visible in the extracted diffs."
+      ],
+      "alternative_explanation": [
+        "Separating critical lifecycle fields like live_call_finished_at into dedicated database columns (instead of a shared JSON blob) or using SQLite's BEGIN IMMEDIATE / Postgres jsonb_set atomic SQL updates would eliminate whole-column read-modify-write clobbers without requiring an external Redis mutex."
+      ],
+      "scope_and_applicability": "Applies to Django applications performing cross-process read-modify-write updates on shared JSON columns under SQLite (where select_for_update is a no-op) with planned or actual Postgres deployment.",
+      "candidate_transferable_angle": "Pairing a broad exception-swallowing fallback around a database lock that is a no-op on the active backend (select_for_update on SQLite) converts contention errors into silent dropped writes; combining a cross-process mutex with a transaction-scoped row lock covers both SQLite contention and cache-lock TTL expiry on Postgres, provided callers also avoid overwriting the JSON column in subsequent partial saves."
+    },
+    {
+      "chain_id": "V-E3",
+      "incident_root_id": "retro:V:prebuilt-opening-key-and-model-digest",
+      "title": "Pre-rendered opening silently bypassed by key mismatch (start_prompt vs opening) and token-cache staleness across TTS model switch (GF-90 / GF-92)",
+      "date_window": "2026-08-28 to 2026-09-01",
+      "repos_involved": [
+        "fotodetstvo-voice-bot",
+        "voice_bot_core"
+      ],
+      "shared_family_flag": "Grouped single Family V incident spanning host planner/resolver (fotodetstvo-voice-bot) and shared token-cache contract (voice_bot_core); cross-repo commits are coupled parts of one fix, not independent confirmations.",
+      "commits": [
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "b98f521ad16ed516b1b98c402c2c1d5bccbaa89f",
+          "date": "2026-08-28T18:05:43+02:00",
+          "summary": "Adds PRERENDER_TTS_MODEL_ID (default eleven_v3) and prerender_tts_provider() in pre_call_planner.py; explicitly notes model is not yet included in cache keys."
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "c6d296366464092696bfe65a9556543c43a913f6",
+          "date": "2026-09-01T10:45:30+02:00",
+          "summary": "Fixes _lookup_callplan_audio() key translation (start_prompt -> opening), binds lookup to session_data['work_item_id'] instead of latest contact work item, and adds _prebuilt_matches_text() digest check."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "eb1c3f20b05dba76019691c4f3f1ff6385a3ef00",
+          "date": "2026-09-01T15:13:53+02:00",
+          "summary": "Exposes ElevenLabsTtsProvider.model_id and promotes _digest to public token_digest(voice_id, value, model='') in engine/voice/audio_token.py."
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "dc19de630c8d84c657ece6fd9dc56428a7bf8b37",
+          "date": "2026-09-01T15:14:11+02:00",
+          "summary": "Updates _prebuilt_matches_text() in graph_runtime.py to query model_id from prerender_tts_provider() and call public token_digest() so planner and freshness check cannot diverge."
+        }
+      ],
+      "files_and_tests_observed": {
+        "fotodetstvo-voice-bot": [
+          "core/apps/contacts/pre_call_planner.py (prerender_tts_provider, build_call_plan)",
+          "core/apps/contacts/test_pre_call_planner.py (PrerenderTtsProviderTests)",
+          "core/apps/contacts/graph_runtime.py (_PLAN_AUDIO_KEY_BY_STEP, _prebuilt_matches_text, _lookup_callplan_audio, GraphAudioResolver.resolve)",
+          "core/apps/contacts/test_prebuilt_opening.py (PreBuiltOpeningTests, PreBuiltFreshnessTests.test_file_rendered_by_the_prerender_model_is_recognised)",
+          "core/config/settings.py (PRERENDER_TTS_MODEL_ID)",
+          "core/.env.example"
+        ],
+        "voice_bot_core": [
+          "engine/providers/tts_elevenlabs.py (ElevenLabsTtsProvider.model_id property)",
+          "engine/voice/audio_token.py (get_or_render_token, token_digest)",
+          "engine/test_audio_token.py (TokenDigestTests, TokenRenderTests)"
+        ]
+      },
+      "evidence_ledger": {
+        "current_code_fact": [
+          "Before c6d29636, _lookup_callplan_audio() in graph_runtime.py queried contact.work_items.order_by('-created_at').first().call_plan.pre_built_audio.get(step_key), while engine.call_planner stored opening audio under 'opening' rather than 'start_prompt'.",
+          "In c6d29636, _lookup_callplan_audio() added _PLAN_AUDIO_KEY_BY_STEP = {'start_prompt': 'opening'}, switched work item lookup to session.session_data['work_item_id'], and added _prebuilt_matches_text() comparing token filename stem against _token_digest(resolve_voice_id(), reply_text).",
+          "In eb1c3f20, token_digest(voice_id, value, model='') hashes '{voice_id}\\0{model}\\0{value}' when model is non-empty and keeps legacy '{voice_id}\\0{value}' when model is empty; get_or_render_token() reads getattr(tts, 'model_id', '').",
+          "In dc19de63, _prebuilt_matches_text() imports prerender_tts_provider(), reads getattr(provider, 'model_id', ''), and passes it to token_digest()."
+        ],
+        "retrospective_observation": [
+          "Commit b98f521a explicitly noted at rollout time that model was not yet in cache keys so previously rendered text would continue returning old v2 files.",
+          "Commit c6d29636 records that Level 0 pre-built opening had never fired in production (19 of 19 live turns from 2026-08-29 logged audio=dynamic_tts with a 3-4s pause), meaning the GF-90 eleven_v3 rollout had no audible effect until the key mismatch was discovered via a manager complaint on 2026-08-31.",
+          "Commit eb1c3f20 records that 13 previously rendered v2 token files remained addressable on disk after switching pre-render to eleven_v3, verified on 2026-09-01."
+        ],
+        "explicit_review_or_decision": [
+          "Commit b98f521a documents the decision to keep voice_id and voice_settings shared between pre-render and runtime while allowing model_id to differ, citing a 2026-08-28 blind A/B and seam check (reported in commit/docstring text).",
+          "Commit eb1c3f20 documents promoting _digest to public token_digest specifically so host freshness verification imports the single digest formula rather than maintaining a parallel copy."
+        ],
+        "hypothesis": [
+          "Because the audio resolver silently fell back to dynamic_tts on a cache/plan miss, neither unit tests (which did not couple planner and resolver before c6d29636) nor call completion metrics surfaced that the pre-built tier had a 0% hit rate."
+        ]
+      },
+      "negative_or_ambiguous_evidence": [
+        "The tracked doc planning/bugs/scenario-callplan-opening/SUMMARY.md describes an earlier local hotfix (v2 scenario work items vs legacy phrase pack) and does NOT document the GF-92 key mismatch or GF-90 model digest chain.",
+        "In dc19de63, _prebuilt_matches_text() reads model_id from prerender_tts_provider() but still reads voice_id from resolve_voice_id(), which could diverge if ELEVENLABS_VOICE_ID and SCENARIO_AUDIO_VOICE_ID resolution differs between the two helpers.",
+        "test_file_rendered_by_the_prerender_model_is_recognised mocks prerender_tts_provider directly rather than executing full build_call_plan() -> GraphAudioResolver.resolve() with PRERENDER_TTS_MODEL_ID configured.",
+        "Blind A/B stress-error and seam-detection numbers (0/5 vs 4/5, 3/6) are commit-message/docstring reports rather than committed datasets."
+      ],
+      "uncertainty": [
+        "Whether any CallPlan records produced by a non-default tts argument passed directly to build_call_plan(work_item, tts=...) could fail _prebuilt_matches_text() (which always inspects prerender_tts_provider()) is not tested in the inspected diffs.",
+        "Commit c6d29636's test file diff was truncated after line 1710 in the Round 2 extract, so PlannerResolverKeyContractTests details were not directly inspected line-by-line."
+      ],
+      "alternative_explanation": [
+        "Storing the rendered text (or a content hash + model metadata) directly alongside the URL in CallPlan.pre_built_audio, or writing the opening under 'start_prompt' directly in call_planner, would avoid reconstructing the cache digest formula on the read path."
+      ],
+      "scope_and_applicability": "Applies to tiered audio/asset caches with silent runtime fallbacks where producer (pre-planner) and consumer (runtime resolver) share string keys and content-addressed filenames across a core/host boundary.",
+      "candidate_transferable_angle": "When an optimization tier degrades silently into a live fallback, contract drift between writer and reader (lookup key name, cache-key dimensions such as model_id) can leave the optimization completely inactive without raising errors; pinning producer and consumer through a shared public key/digest contract and an end-to-end hit-rate test catches silent bypasses."
+    },
+    {
+      "chain_id": "V-E4",
+      "incident_root_id": "retro:V:uis-recording-webhook-reconciler",
+      "title": "Async UIS webhook race on call recording attachment: premature-link suppression + Celery --concurrency=1 still loses recordings -> refresh_from_db + periodic reconciler (GF-69 -> GF-96)",
+      "date_window": "2026-08-13 to 2026-09-01",
+      "repos_involved": [
+        "fotodetstvo-voice-bot"
+      ],
+      "shared_family_flag": "Single host repository (fotodetstvo-voice-bot) within Family V.",
+      "commits": [
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "a77066a54b46260594848391e11a41f70db4482c",
+          "date": "2026-08-13T20:26:49+02:00",
+          "summary": "GF-69: changes _attach_late_recording() to return early without posting a link comment when report_comment_ids is not yet present."
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "cda9d485a0fb22e6b6326661d9666390c5845d47",
+          "date": "2026-08-13T20:37:52+02:00",
+          "summary": "GF-69: adds --concurrency=1 to deploy/systemd/celery.service.template to serialize call webhook processing."
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "d6acce3ff3e03963b1e7d4c8ab24533d17d4f618",
+          "date": "2026-09-01T17:04:10+02:00",
+          "summary": "GF-96: adds attempt.refresh_from_db(fields=['recording_url']) before attaching in _post_final_report() and adds periodic idempotent attach_missing_recordings_task reconciler."
+        }
+      ],
+      "files_and_tests_observed": {
+        "fotodetstvo-voice-bot": [
+          "core/apps/integrations/tasks.py (_attach_late_recording, _post_final_report, attach_missing_recordings_task)",
+          "deploy/systemd/celery.service.template (ExecStart ... --concurrency=1)",
+          "core/config/settings.py (RECORDING_RECONCILE_WINDOW_HOURS, RECORDING_RECONCILE_INTERVAL_SECONDS — in diff stat)",
+          "core/apps/integrations/test_tasks.py (LateRecordingAttachTests, RecordingRaceTests.test_recording_saved_while_the_report_was_publishing_still_gets_attached, RecordingReconcilerTests)"
+        ]
+      },
+      "evidence_ledger": {
+        "current_code_fact": [
+          "In a77066a5, _attach_late_recording() returns immediately if item.raw_payload['report_comment_ids'] is empty, relying on _post_final_report() to attach the recording later.",
+          "In cda9d485, deploy/systemd/celery.service.template appended --concurrency=1 to the Celery worker ExecStart command.",
+          "In d6acce3f, _post_final_report() calls attempt.refresh_from_db(fields=['recording_url']) after saving report_comment_ids and before checking whether to attach the recording.",
+          "In d6acce3f, attach_missing_recordings_task queries BotWorkItem(recording_attached=False, updated_at__gte=since), filters for non-empty report_comment_ids and a linked CallAttempt with non-empty recording_url, attaches via _attach_recording_to_comments(), and sets recording_attached=True."
+        ],
+        "retrospective_observation": [
+          "Commit a77066a5 and cda9d485 (GF-69) intended premature-link suppression plus single-consumer Celery serialization to eliminate the verdict-vs-recording race.",
+          "Commit d6acce3f (GF-96) records a live 2026-09-01 incident where finalizer read the attempt at 13:33:39 (no recording_url), enrichment saved recording_url at 13:33:40 and yielded because report_comment_ids were not saved yet, and finalizer finished writing report_comment_ids at 13:33:43 while still holding its 3-second-stale in-memory attempt — so both sides yielded and no recording was attached.",
+          "Commit d6acce3f notes that refresh_from_db() narrows the window without closing it completely, making state-based reconciliation (attach_missing_recordings_task) the primary closure mechanism."
+        ],
+        "explicit_review_or_decision": [
+          "Explicitly documented architectural shift in d6acce3f: move from relying on webhook arrival/execution ordering to periodic idempotent state reconciliation over the incomplete state (report_comment_ids present AND recording_url present AND recording_attached=False), bounded by a 48h window."
+        ],
+        "hypothesis": [
+          "The 1-second overlap between 13:33:39 and 13:33:40 despite cda9d485's --concurrency=1 template implies either the systemd unit change was not active/reloaded on that host, or one of the two writers executed outside the single Celery worker (e.g., synchronous webhook/view or another worker/process)."
+        ]
+      },
+      "negative_or_ambiguous_evidence": [
+        "There is an unresolved tension between cda9d485 (--concurrency=1 committed 2026-08-13 to serialize UIS webhooks) and d6acce3f (two UIS-driven paths overlapping within 1 second on 2026-09-01); the commit message in d6acce3f does not explain why serialization was bypassed in production.",
+        "attach_missing_recordings_task selects the latest CallAttempt with non-empty recording_url (.order_by('-id').first()) rather than explicitly binding to the CallAttempt ID that generated report_comment_ids, which could attach a different attempt's recording if a work item is later retried/re-opened before reconciliation runs."
+      ],
+      "uncertainty": [
+        "Exact runtime process topology on the 2026-09-01 production host (whether celery.service actually ran with --concurrency=1 or multiple instances/threads) cannot be verified from the git diff alone.",
+        "Settings diff lines for RECORDING_RECONCILE_WINDOW_HOURS/INTERVAL_SECONDS and RecordingReconcilerTests body were truncated in the Round 2 extract."
+      ],
+      "alternative_explanation": [
+        "Using a database-level lock or row-level state machine transition around (report_comment_ids, recording_url, recording_attached) could also close the race immediately on the second event without waiting up to 15 minutes for a periodic reconciler."
+      ],
+      "scope_and_applicability": "Applies to asynchronous multi-webhook integrations where two independent external events must join into a single downstream side effect (attaching a media artifact to a previously created CRM comment).",
+      "candidate_transferable_angle": "When two asynchronous handlers each yield to the other based on partial state ('if B isn't ready, B will do it'), stale in-memory reads create a mutual-yield dead zone where neither acts; refreshing before the check narrows the window, while an idempotent state reconciler over the persisted incomplete state closes the ordering assumption."
+    },
+    {
+      "chain_id": "V-E7",
+      "incident_root_id": "retro:V:dnc-promise-end-reason-lint",
+      "title": "Scenario DNC promise performed no opt-out -> end_reason-bound opt-out across channels + shared-config Studio linter guard",
+      "date_window": "2026-08-30",
+      "repos_involved": [
+        "voice_bot_demo",
+        "voice_bot_core"
+      ],
+      "shared_family_flag": "Grouped single Family V incident spanning host channel adapters/settings (voice_bot_demo) and shared Studio linter (voice_bot_core); cross-repo commits are coordinated halves of one fix, not independent confirmations.",
+      "commits": [
+        {
+          "repo": "voice_bot_demo",
+          "sha": "9a8fb5acee467e2ff462cb9b238607013f4961b5",
+          "date": "2026-08-30T18:36:15+03:00",
+          "summary": "Adds DNC_END_REASONS and ends_in_opt_out() in audience/services.py and wires Telegram and WhatsApp adapters to trigger honour_opt_out(..., announce=False, keep=goodbye) on matching end_reason."
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "eedf1949d7f75508f700932913abdeca0d83eebc",
+          "date": "2026-08-30T19:21:44+03:00",
+          "summary": "Adds _unkept_removal_promises() to studio/services/scenario_lint.py emitting WARNING removal_promised_but_not_honoured when phrase text promises removal on an end_reason outside settings.DNC_END_REASONS."
+        },
+        {
+          "repo": "voice_bot_demo",
+          "sha": "f6ddfd094538a03f531228fed8e54ab09930d880",
+          "date": "2026-08-30T19:22:01+03:00",
+          "summary": "Defines DNC_END_REASONS once in voice_bot_demo/config/settings.py and bumps voice_bot_core submodule to eedf1949."
+        }
+      ],
+      "files_and_tests_observed": {
+        "voice_bot_demo": [
+          "audience/services.py (DNC_END_REASONS, ends_in_opt_out)",
+          "audience/tests/test_scenario_opt_out.py (EndReasonReadingTests, GraphDrivenOptOutTests)",
+          "telegram_adapter/services.py (diff stat: +42/-..., honour_opt_out with announce=False, keep=...)",
+          "whatsapp_adapter/services.py (diff stat: +37/-...)",
+          "config/settings.py (DNC_END_REASONS)",
+          "voice_bot_core (submodule pin -> eedf1949)"
+        ],
+        "voice_bot_core": [
+          "studio/services/scenario_lint.py (_REMOVAL_PROMISE_RE, _DNC_END_REASONS, _unkept_removal_promises)",
+          "studio/tests/test_scenario_lint.py (LintCase base, RemovalPromiseLintTests)"
+        ]
+      },
+      "evidence_ledger": {
+        "current_code_fact": [
+          "In 9a8fb5ac, audience/services.py defines DNC_END_REASONS = ('wrong_number_or_dnc', 'opted_out', 'do_not_contact') and ends_in_opt_out(end_reason), reading settings.DNC_END_REASONS with that fallback.",
+          "In 9a8fb5ac, GraphDrivenOptOutTests pins that honour_opt_out(announce=False, keep=goodbye) sets opted_out_at, does not enqueue a duplicate farewell, preserves the scenario's own pending farewell message while cancelling other pending messages with error='opted_out', and logs that the scenario closed the dialog rather than attributing words to the user.",
+          "In eedf1949, studio/services/scenario_lint.py compiles Russian-only _REMOVAL_PROMISE_RE and checks active step variants against settings.DNC_END_REASONS (fallback _DNC_END_REASONS), returning WARNING code removal_promised_but_not_honoured.",
+          "In f6ddfd09, voice_bot_demo/config/settings.py sets DNC_END_REASONS explicitly so adapters and linter read one host-level setting."
+        ],
+        "retrospective_observation": [
+          "Commit 9a8fb5ac records a live run where an insult routed to the scaffold's ending, the bot replied promising removal from the list, closed the dialog, and left opted_out_at null and the peer row enabled, leaving the person eligible for subsequent campaigns.",
+          "Commit eedf1949 notes that binding runtime opt-out to end_reason alone still left authors able to write removal-promise text on non-DNC endings silently, motivating a Studio lint check."
+        ],
+        "explicit_review_or_decision": [
+          "Explicitly documented design choices: bind runtime opt-out to structured end_reason (not reply text) so Studio copy edits cannot silently break compliance; apply to both text channels so cascade does not retry via the other channel; emit WARNING (not ERROR) in the linter to surface silent mismatches without blocking quoting or edge-case phrasing."
+        ],
+        "hypothesis": [
+          "If a deployment adds non-Russian scenarios (which later happened in Family V with en/sr/sw), _REMOVAL_PROMISE_RE in eedf1949 (hardcoded Russian patterns) will silently miss unkept removal promises in other languages until localized."
+        ]
+      },
+      "negative_or_ambiguous_evidence": [
+        "The linter regex _REMOVAL_PROMISE_RE in eedf1949 only matches Russian phrasing, creating an immediate language boundary inside the shared core.",
+        "Fallback tuples ('wrong_number_or_dnc', 'opted_out', 'do_not_contact') are still duplicated in both voice_bot_demo:audience/services.py and voice_bot_core:studio/services/scenario_lint.py; single-sourcing depends on the host remembering to define settings.DNC_END_REASONS.",
+        "In 9a8fb5ac, the Round 2 diff excerpt included audience/services.py and audience/tests/test_scenario_opt_out.py, while the telegram_adapter/services.py and whatsapp_adapter/services.py hunks were truncated."
+      ],
+      "uncertainty": [
+        "Whether fotodetstvo-voice-bot (the other host in Family V) also defined settings.DNC_END_REASONS or honoured those end_reasons in its voice/CRM workflow was not inspected in this Round 2 bundle."
+      ],
+      "alternative_explanation": [
+        "Making DNC opt-out a first-class boolean/action field on ScenarioStep/ScenarioResponseVariant (with a dedicated UI toggle) rather than an implicit convention over string end_reason slugs would eliminate string-list drift between core linter and host adapters altogether."
+      ],
+      "scope_and_applicability": "Applies to dialogue/workflow authoring systems where user-facing copy is editable independently of structured state-machine transition/ending codes that drive side effects (opt-out, billing, escalation).",
+      "candidate_transferable_angle": "When runtime side effects (such as DNC opt-out) are triggered by structured outcome labels while user-facing copy is freely editable, a silent contract gap allows the system to promise an action it never executes; pairing structured runtime triggers with a static linter reading the same configured label set surfaces copy-vs-action mismatches at authoring time."
+    }
+  ],
+  "routine_baselines": [
+    {
+      "baseline_id": "V-R1",
+      "repo": "fotodetstvo-voice-bot",
+      "sha": "5ffcd3547c1683f97247d854348c2205d4cd8a77",
+      "date": "2026-08-22T21:39:42+02:00",
+      "title": "feat(healthcheck): add help page with service descriptions and color legend",
+      "files_and_tests_observed": [
+        "core/apps/integrations/healthcheck_views.py (adds @login_required healthcheck_help view)",
+        "core/apps/integrations/templates/integrations/healthcheck.html (adds footer link to healthcheck-help)",
+        "core/apps/integrations/templates/integrations/healthcheck_help.html (new static HTML/CSS help page)",
+        "core/apps/integrations/urls.py (diff stat: +3/-1)"
+      ],
+      "current_code_fact": [
+        "Adds a standard login-protected Django view rendering a static HTML template and links it from the existing healthcheck dashboard footer; no tests added or modified."
+      ],
+      "calibration_rationale": "NO_WRITE baseline: straightforward additive static UI documentation page with no bugfix, assumption reversal, concurrency/protocol trap, or non-obvious boundary."
+    },
+    {
+      "baseline_id": "V-R2",
+      "repo": "voice_bot_core",
+      "sha": "30a346b7a6681655e5d6df96399f015e162b82e6",
+      "date": "2026-10-03T20:19:09+02:00",
+      "title": "feat(l10n): a manifest can leave a language out of the switchers (listed='false'); sw is not offered yet",
+      "files_and_tests_observed": [
+        "l10n/catalogs/language.sw.xml (adds listed='false')",
+        "l10n/languages.py (Language.listed field, _parse, describe(codes, active=''))",
+        "l10n/templatetags/l10n_tags.py (lang_switcher, l10n_bootstrap pass active lang)",
+        "l10n/views.py (catalog_json passes active lang)",
+        "l10n/tests/test_request.py (UnlistedLanguageTests: 3 unit tests)"
+      ],
+      "current_code_fact": [
+        "Adds an optional boolean manifest attribute listed (default True), filters unlisted languages out of describe()['languages'] unless currently active, marks sw as listed='false', and verifies switcher exclusion plus direct ?lang=sw access in 3 tests."
+      ],
+      "calibration_rationale": "NO_WRITE baseline: clean, self-contained feature flag with predictable semantics, passing unit tests, and no failure, reversal, or hidden edge-case incident."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "chain_id": "V-E5",
+      "repos_involved": [
+        "fotodetstvo-voice-bot"
+      ],
+      "commits": [
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "9473f7d9265eab16e43087cb8b8f6b1eb1aec2fb"
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "36dd8a35a5608425ba9e3cdb4cd6629abb1b5dc3"
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "22a4351222916414053de99d75f0499b32d76273"
+        },
+        {
+          "repo": "fotodetstvo-voice-bot",
+          "sha": "0ea64a06685e8b749d16c6bdd03aa29a136eb927"
+        }
+      ],
+      "observed_signal": "Real fixes verified in diffs: 3rd-party iframe cookie rejection required moving from Django session to Megaplan checkUserSign + X-Widget-Admin-Token header; APIv1 GET HMAC required including query string (pinned against official doc vector); group-based access cached empty membership for 300s until rate-limited 30s recheck on miss was added.",
+      "reason_rejected": "Bundles three distinct sub-problems under one feature ticket (browser 3rd-party iframe cookies, vendor APIv1 GET HMAC canonicalization, and group-membership negative caching) and omits intermediate commits (8971f85b508b9182109a91ee17a8dba1751909d8 Bearer fallback and 860beac98e5c422dcb21ca59e28418864692309b group-auth introduction) from the Round 2 diff bundle, making it less cohesive than V-E1..V-E4 and V-E7."
+    },
+    {
+      "chain_id": "V-E6",
+      "repos_involved": [
+        "voice_bot_core",
+        "voice_bot_demo"
+      ],
+      "commits": [
+        {
+          "repo": "voice_bot_core",
+          "sha": "d4dfa7d25bfbf131130da872bbf80877ae6f736a"
+        },
+        {
+          "repo": "voice_bot_core",
+          "sha": "a5966999e852f0e005a8da14843d7cdda9dcc677"
+        },
+        {
+          "repo": "voice_bot_demo",
+          "sha": "c568c3eb3dd8dfc1400ecd82d23086c5911c9bfb"
+        }
+      ],
+      "observed_signal": "Strong explicit code-review catch verified in diffs: d4dfa7d2's docstring claimed only system fields passed through localize(), which was contradicted by telegram_adapter/views.py and whatsapp_adapter/views.py calling localize(item.text) on both system and user-typed messages; a5966999 split pure localize() from localize_system() with a >=14-char fixed-text floor on regex templates and caching, and c568c3eb updated call sites.",
+      "reason_rejected": "Dropped to keep the final ledger at 5 tightest episodes because intermediate commit 569a650068dcf2755c71c904b5320994480ce1eb (which introduced legacy_patterns() and the weak placeholder templates fixed in a5966999) was absent from the Round 2 evidence bundle, leaving the causal middle step unverified in diff form."
+    }
+  ],
+  "lineage_notes": {
+    "shared_ancestry": "All three repositories belong to one Family V architecture: voice_bot_core is a shared Git submodule mounted inside both fotodetstvo-voice-bot (core/voice_bot_core) and voice_bot_demo (voice_bot_core). Cross-repo patches within V-E1, V-E2, V-E3, V-E6, and V-E7 are therefore coordinated or derived halves of single incidents and are grouped under one incident_root_id each, never counted as independent cross-project confirmations.",
+    "inspected_docs_notes": [
+      "fotodetstvo-voice-bot:planning/bugs/scenario-callplan-opening/SUMMARY.md documents an earlier isolated hotfix (v2 scenario start_prompt vs legacy phrase pack) rather than the GF-90/GF-92 chain in V-E3; noted as non-matching context to prevent false attribution.",
+      "voice_bot_core:l10n/CONTRACT.md documents the manifest+XML language contract, contract.lock anti-tampering rule, and explicit non-coverage boundaries (translation quality, phone region, browser Intl.PluralRules, non-matching grammar); it does not cover the legacy plain-Russian system-text heuristic in V-E6."
+    ],
+    "redactions_applied": "Specific SIP trunk account logins, hostnames, phone numbers, employee/customer/work-item numeric IDs, author emails/machine names, and sample API keys/voice IDs observed in the raw diffs were omitted or abstracted to preserve privacy."
+  }
+}

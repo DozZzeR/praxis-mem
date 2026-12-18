@@ -1,0 +1,259 @@
+{
+  "schema_version": "p3-6-inventory/v1",
+  "created_at": "2026-12-18T07:52:00Z",
+  "trialmem_engine_commit": "705b3db",
+  "authorized_by": "tm-msg-20261218-lumen-to-gemini-04 + owner approval",
+  "pre_registered_consolidation_order": ["Q", "P", "V", "F"],
+  "privacy_and_isolation_rules": {
+    "target_excluded_from_warm_transfer": "DozerClawBot",
+    "never_read_patterns": [
+      ".env",
+      "oauth.json",
+      "prefs.json",
+      "keystore.properties",
+      "local.properties",
+      "*.docx",
+      "*.pdf",
+      "*.sqlite3",
+      "deploy-overrides/*"
+    ],
+    "only_committed_tracked_snapshots": true,
+    "no_raw_client_code_in_mempalace_or_committed_corpus": true
+  },
+  "families": {
+    "Target": {
+      "role": "excluded_field_target_inventory_only",
+      "repos": [
+        {
+          "name": "DozerClawBot",
+          "path": "D:\\Data\\project\\DozerClawBot\\repo\\repo",
+          "branch": "main",
+          "head_sha": "4ade62043b252b17b51e071744c5733839e65113",
+          "root_sha": "daa5a3904afa425d5b0516ff327e2d91c0af1d00",
+          "commits": 189,
+          "tracked_files": 287,
+          "dirty_entries": 0,
+          "date_range": ["2026-07-02 20:55:22 +0000", "2026-11-26 13:37:58 +0100"],
+          "stack": "TypeScript / Node >=22 / better-sqlite3 / Vitest",
+          "included_in_warm_transfer": false,
+          "notes": "Field study target; ALL historical lessons/diagnoses strictly excluded from T_warm_transfer and M_warm_transfer."
+        }
+      ]
+    },
+    "Q": {
+      "role": "retrospective_source_family",
+      "repos": [
+        {
+          "name": "dev.keslorod.quickexpense",
+          "path": "D:\\Data\\project\\dev.keslorod.quickexpense",
+          "branch": "claude/accounts-currency-wizard",
+          "head_sha": "faff3c6a815329d633d65253341e4b02418c660b",
+          "root_sha": "280c45f412f04380a99e8ac38bd2d825e8c82366",
+          "commits": 203,
+          "tracked_files": 365,
+          "dirty_entries": 6,
+          "date_range": ["2025-09-19 13:13:54 +0200", "2026-12-11 09:16:10 +0100"],
+          "stack": "Kotlin / Android / Gradle (204 .kt, 32 test files, 22 docs/md)",
+          "included_in_warm_transfer": true,
+          "notes": "Dirty working tree (6 entries) ignored; inspect ONLY committed tracked history up to head_sha. Never read keystore.properties or local.properties."
+        }
+      ]
+    },
+    "P": {
+      "role": "retrospective_source_family",
+      "repos": [
+        {
+          "name": "passw_share/repo",
+          "path": "D:\\Data\\project\\passw_share\\repo",
+          "branch": "main",
+          "head_sha": "0f25fb40a6f113466a35c34f7095f304964083e9",
+          "root_sha": "ce9d512179f08892104f47b277adb123a2479207",
+          "commits": 68,
+          "tracked_files": 249,
+          "dirty_entries": 0,
+          "date_range": ["2026-11-24 21:51:18 +0100", "2026-12-16 08:39:40 +0100"],
+          "stack": "TypeScript / React / Node (136 .ts, 62 .tsx, 51 test files)",
+          "included_in_warm_transfer": true,
+          "notes": "Primary repo. Local sibling review docs (review-encrypted-backups-2026-12-08.md, BACKUPS-HANDOFF-2026-12-08.md, astra-report.md) may be checked read-only if sanitized; personal CV files strictly excluded."
+        },
+        {
+          "name": "passw_share/model_test/{01..04}",
+          "path": "D:\\Data\\project\\passw_share\\model_test",
+          "branch": "master",
+          "head_sha": "multiple (1 commit each: 25ee6838, 80d65bdb, 242bbdc3, 5718ed46)",
+          "commits": 1,
+          "tracked_files": 3,
+          "dirty_entries": "6-8",
+          "date_range": ["2026-11-22", "2026-11-22"],
+          "stack": "1-commit model benchmark sandboxes",
+          "included_in_warm_transfer": false,
+          "notes": "Excluded: 1-commit benchmark sandboxes, not independent production history."
+        }
+      ]
+    },
+    "V": {
+      "role": "retrospective_source_family",
+      "shared_ancestry_notes": "ALL vertical-unit repos belong to ONE family V. _wt_studio_ui is a confirmed git worktree of fotodetstvo-voice-bot (same root 4c4ded53). voice_bot_core/repo HEAD (26ece8e5) is a proven direct git ancestor of voice_bot_demo/voice_bot_core (30a346b7, same root ca751d6c). voice_bot_demo embeds voice_bot_core as a git submodule (branch=demo). fotodetstvo-voice-bot-deploy is a derived deploy snapshot of fotodetstvo-voice-bot. fotodetstvo-voice-bot shares 13 domain Python module basenames with voice_bot_core. Incidents across V repos MUST NEVER be counted as independent confirmation.",
+      "repos": [
+        {
+          "name": "calling-bot (root)",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot",
+          "branch": "INVALID (.git stub with only info/)",
+          "head_sha": null,
+          "commits": 0,
+          "included_in_warm_transfer": false,
+          "notes": "Not a valid git repository (contains only .git/info). Workspace container holding sub-repos and docs."
+        },
+        {
+          "name": "fotodetstvo-voice-bot",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot\\fotodetstvo-voice-bot",
+          "branch": "feat/widget-admin-megaplan-sign",
+          "head_sha": "0ea64a06685e8b749d16c6bdd03aa29a136eb927",
+          "root_sha": "4c4ded534c3d5a3b97d6fd291c37a55e734f5c27",
+          "commits": 405,
+          "tracked_files": 350,
+          "dirty_entries": 0,
+          "date_range": ["2026-06-24 20:23:55 +0700", "2026-10-14 08:19:55 +0200"],
+          "stack": "Python / Django / React-TSX (183 .py, 40 .tsx, 100 test files, 79 docs/md)",
+          "included_in_warm_transfer": true
+        },
+        {
+          "name": "_wt_studio_ui",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot\\_wt_studio_ui",
+          "branch": "feat/i18n",
+          "head_sha": "c3a8183beea646858f56b1462153b5d8e532b460",
+          "root_sha": "4c4ded534c3d5a3b97d6fd291c37a55e734f5c27",
+          "commits": 293,
+          "tracked_files": 293,
+          "dirty_entries": 0,
+          "date_range": ["2026-06-24 20:23:55 +0700", "2026-10-03 17:25:08 +0200"],
+          "stack": "Git worktree of fotodetstvo-voice-bot",
+          "included_in_warm_transfer": false,
+          "notes": "Excluded as duplicate worktree of fotodetstvo-voice-bot."
+        },
+        {
+          "name": "fotodetstvo-voice-bot-deploy",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot\\fotodetstvo-voice-bot-deploy",
+          "branch": "main",
+          "head_sha": "ef72befd677fd09c311164d11295fb38fc821ca5",
+          "root_sha": "f70165612898d39c06b795ecb32966bcf204fe31",
+          "commits": 24,
+          "tracked_files": 291,
+          "dirty_entries": 0,
+          "date_range": ["2026-07-12 18:07:40 +0200", "2026-09-01 18:54:41 +0200"],
+          "stack": "Derived deploy mirror of fotodetstvo-voice-bot",
+          "included_in_warm_transfer": false,
+          "notes": "Excluded as derived deploy snapshot of fotodetstvo-voice-bot."
+        },
+        {
+          "name": "voice_bot_demo",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot\\voice_bot_demo",
+          "branch": "fix/linguist-review",
+          "head_sha": "5a3c84a6dcce3f5dd9cf515407799bbf13e5ba70",
+          "root_sha": "90d6869920222398f6170e0da76800ee10343b9a",
+          "commits": 144,
+          "tracked_files": 291,
+          "dirty_entries": 3,
+          "date_range": ["2026-07-22 19:00:44 +0000", "2026-10-03 20:19:09 +0200"],
+          "stack": "Python / Django / JS (191 .py, 64 test files, 22 docs/md)",
+          "included_in_warm_transfer": true,
+          "notes": "Same family V; dirty=3 ignored; embeds voice_bot_core submodule."
+        },
+        {
+          "name": "voice_bot_demo/voice_bot_core",
+          "path": "D:\\Data\\project\\vertical-unit\\calling-bot\\voice_bot_demo\\voice_bot_core",
+          "branch": "fix/linguist-review",
+          "head_sha": "30a346b7a6681655e5d6df96399f015e162b82e6",
+          "root_sha": "ca751d6c8eb39984abde4e9abee5789e13d15ba0",
+          "commits": 190,
+          "tracked_files": 236,
+          "dirty_entries": 0,
+          "date_range": ["2026-07-21 10:23:57 +0000", "2026-10-03 20:19:09 +0200"],
+          "stack": "Python (199 .py, 62 test files)",
+          "included_in_warm_transfer": true,
+          "notes": "Same family V; direct descendant of voice_bot_core/repo."
+        },
+        {
+          "name": "voice_bot_core/repo",
+          "path": "D:\\Data\\project\\vertical-unit\\voice_bot_core\\repo",
+          "branch": "main",
+          "head_sha": "26ece8e510f4de90c80e2e27e690ef29469b70fb",
+          "root_sha": "ca751d6c8eb39984abde4e9abee5789e13d15ba0",
+          "commits": 5,
+          "tracked_files": 99,
+          "dirty_entries": 0,
+          "date_range": ["2026-07-21 10:23:57 +0000", "2026-07-22 22:38:30 +0200"],
+          "stack": "Python (92 .py, 15 test files)",
+          "included_in_warm_transfer": false,
+          "notes": "Excluded as strict 5-commit ancestor already contained inside voice_bot_demo/voice_bot_core."
+        }
+      ]
+    },
+    "F": {
+      "role": "retrospective_source_family",
+      "shared_ancestry_notes": "ALL Faith repos belong to ONE domain/product lineage (Kenya ESG carbon accounting): ecokenia/kam-flow-demo (Oct 21-Nov 1) -> kenyaESG/engine (Nov 5-6, copied data from ecokenia/repo/engine) -> kenyaESG/backend (Nov 11-15, shares 30+ ESG CSV/JSON tables with engine and UI fonts/styles with ecokenia). Distinct git roots, shared product lineage: MUST NOT count cross-repo incidents within F as independent confirmation.",
+      "repos": [
+        {
+          "name": "ecokenia/kam-flow-demo",
+          "path": "D:\\Data\\project\\Faith\\ecokenia\\repo\\kam-flow-demo",
+          "branch": "main",
+          "head_sha": "09bfa123e4c98b925d5f0a8868d9da21c6ce70e9",
+          "root_sha": "a6aeff26f1eced7888db26691ab7c2fb3849a87f",
+          "commits": 48,
+          "tracked_files": 91,
+          "dirty_entries": 0,
+          "date_range": ["2026-10-21 20:43:36 +0200", "2026-11-01 10:27:51 +0100"],
+          "stack": "JavaScript / React / Cloudflare Worker (26 .jsx, 25 .js, 13 tests, 10 docs)",
+          "included_in_warm_transfer": true
+        },
+        {
+          "name": "ecokenia/repo/engine",
+          "path": "D:\\Data\\project\\Faith\\ecokenia\\repo\\engine",
+          "branch": null,
+          "head_sha": null,
+          "commits": 0,
+          "included_in_warm_transfer": false,
+          "notes": "Not a git repository; superseded by git-tracked kenyaESG/engine."
+        },
+        {
+          "name": "kenyaESG/engine",
+          "path": "D:\\Data\\project\\Faith\\kenyaESG\\engine",
+          "branch": "main",
+          "head_sha": "8ec6c6d221fbabfd3859f2155ef1462647514b88",
+          "root_sha": "16fcd16750fecafecae4602854fd17c1b9dea65b",
+          "commits": 9,
+          "tracked_files": 57,
+          "dirty_entries": 0,
+          "date_range": ["2026-11-05 19:57:58 +0000", "2026-11-06 06:48:42 +0000"],
+          "stack": "JS / CSV / Python (13 .js, 26 .csv, 3 tests)",
+          "included_in_warm_transfer": true
+        },
+        {
+          "name": "kenyaESG/backend",
+          "path": "D:\\Data\\project\\Faith\\kenyaESG\\backend",
+          "branch": "review-fixes",
+          "head_sha": "f4a7e98f631ebe4ddc5463fdc222880fc0cf5371",
+          "root_sha": "7bae8e5cd7aa06d0da5c61666ee03bd6fea2ba48",
+          "commits": 94,
+          "tracked_files": 235,
+          "dirty_entries": 0,
+          "date_range": ["2026-11-11 00:19:03 +0100", "2026-11-15 21:44:00 +0100"],
+          "stack": "TypeScript / pnpm / PostgreSQL / Vitest / Stryker (118 .ts, 22 .tsx, 12 .sql, 68 test files, REVIEW.md)",
+          "included_in_warm_transfer": true
+        },
+        {
+          "name": "kenyaESG/mobile/{df_gemini,df_off,df_on}",
+          "path": "D:\\Data\\project\\Faith\\kenyaESG\\mobile",
+          "branch": "master/main",
+          "head_sha": "704c7bc7 / 2041fbb6 / 6d6b8295",
+          "commits": "1-3",
+          "dirty_entries": "0-15",
+          "date_range": ["2026-11-20", "2026-11-21"],
+          "stack": "Small mobile A/B runs",
+          "included_in_warm_transfer": false,
+          "notes": "Excluded: 1-3 commit benchmark/prototype runs."
+        }
+      ]
+    }
+  }
+}

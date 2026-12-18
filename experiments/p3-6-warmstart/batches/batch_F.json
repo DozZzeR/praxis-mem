@@ -1,0 +1,123 @@
+[
+  {
+    "episode_source": "retro:F:factor-verification-status-gate",
+    "tool": "remember",
+    "args": {
+      "text": "In reference-data-driven calculation engines where prototype placeholders and primary-source constants coexist, separate exploratory screening profiles (permitting unverified rows) from status-gated reporting profiles (allowing only official/verified/provisional rows). Track verification status per reporting dimension (e.g., per GWP assessment set) and enforce via an automated test that every verified/official factor, method, and blend row has a matching SHA-256 primary-source entry in a verification ledger, keeping single-checker 'verified' distinct from domain-expert 'official'.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "data-integrity",
+      "applies": ["reference-data", "verification-ledger", "status-gating", "compliance-calc", "sha256-provenance"],
+      "excludes": ["exploratory-screening", "non-regulated-estimates"],
+      "premise": "Versioned lookup tables drive auditable compliance or scientific calculations where unverified constants, proxy factors, and primary-source-checked values may coexist.",
+      "alternatives": "Maintain separate physical datasets for draft vs production releases if a single status-filtered dataset risks accidental cross-contamination.",
+      "why": "Retrospective git ledger F-E3 (single Family F lineage: kenyaESG/engine commits 77791e19, 8a80bb10, 7ae000cb, c29e084f; downstream port into kenyaESG/backend is same lineage, not independent confirmation). Primary-PDF checks caught memory-typed fuel densities, an erroneous SF6 AR6 GWP (25200->24300), wood moisture NCV mismatch, and LPG forklift classification mismatch. Caveats: status reached single-checker 'verified' (not unassigned domain-expert 'official'), DESNZ values are UK proxies, LPG forklift remained deferred, and src/library.js diffs were truncated."
+    }
+  },
+  {
+    "episode_source": "retro:F:role-union-no-self-review",
+    "tool": "remember",
+    "args": {
+      "text": "In multi-tenant RBAC systems where one user can hold multiple independent relationship links to the same tenant (e.g., internal org role, holding-group owner, external consultant/auditor) without a strict linear hierarchy, model authorization as a union of all active roles (roles[] + canAny) combined with explicit deny-overrides for separation of duties (such as forbidding self-review when holding any company-side role), rather than collapsing links via a strongest-role-wins ranking. Keep role-category predicates in the domain layer rather than ad-hoc API string-prefix checks.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["rbac", "multi-tenant", "role-union", "separation-of-duties", "deny-override"],
+      "excludes": ["single-role-per-tenant", "strict-linear-hierarchy"],
+      "premise": "Users can simultaneously hold multiple independent tenant access links whose permissions overlap non-hierarchically or require separation-of-duties bans.",
+      "alternatives": "Require users to explicitly switch active role context per session if simultaneous permission union violates audit attribution requirements.",
+      "why": "Retrospective git ledger F-E4 (kenyaESG/backend commits 74f44d60, 82845998, f1a7b3a8; DECISIONS.md 2.2-2.3). A STRENGTH ranking produced test-order bias and a Stryker tie-breaker survivor (group_owner vs company_admin) before owner clarification reversed it to roles[] union + self-review ban. Caveats: API code later slipped in a fragile r.startsWith('consultant_') heuristic (caught in REVIEW.md chunk 3), consultant_managed rights remained an open question at HEAD, and domain access.ts/identity.ts diffs in f1a7b3a8 were truncated."
+    }
+  },
+  {
+    "episode_source": "retro:F:deterministic-race-test-lock",
+    "tool": "remember",
+    "args": {
+      "text": "Do not rely on naive Promise.all parallel requests to test PostgreSQL row-level locking (SELECT ... FOR UPDATE): timing-based tests can pass/fail in isolated single-test (-t) runs yet miss overlap under full-file scheduling jitter, letting a lock-removed mutant survive. Instead, hold the target rows in an external FOR UPDATE transaction, fire the competing requests, poll pg_stat_activity until wait_event_type = 'Lock' reaches the expected waiter count, commit to release them simultaneously, and verify the test fails on a lock-removed mutant in a full-file run.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "testing-verification",
+      "applies": ["postgres", "race-testing", "for-update", "pg-stat-activity", "mutation-testing"],
+      "excludes": ["shared-noisy-test-db", "sqlite-tests"],
+      "premise": "Integration tests run against an isolated PostgreSQL test database to verify row-lock serialization invariants (e.g., last-admin guard or status-transition race).",
+      "alternatives": "Inject an explicit in-process barrier/latch hook around the transaction critical section if pg_stat_activity cannot be isolated from concurrent test activity.",
+      "why": "Retrospective git ledger F-E5 (kenyaESG/backend commits 9f3d0523, a2e19a0e, 2fc5c4c3, 2a18329c; later reuse in f60a30ed is intra-lineage reuse, not independent confirmation). A Promise.all race test failed 3/3 in isolated runs against a dropped-FOR-UPDATE mutant yet let the mutant survive in full-file runs until replaced by an external lock-holder + pg_stat_activity barrier. Caveats: querying pg_stat_activity by datname assumes no unrelated locked query runs concurrently, and 3/3 full-file results are commit-message self-reports."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "When integrating external scanners or daemons behind lightweight test doubles, pair host-side fakes with at least one containerized real-dependency smoke test and exact-string protocol parsing: fakes can mask behavioral drift (such as ClamAV matching EICAR only at byte 0 vs fake includes(), host AV quarantining EICAR in temp dirs, or loose suffix checks like endsWith('OK') accepting 'stream: NOT OK'). Separately, always verify external code-review findings against the implemented state machine before applying them, as roadmap-grounded advice can break live transitions.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "testing-verification",
+      "applies": ["test-doubles", "smoke-tests", "clamav", "protocol-parsing", "code-review-verification"],
+      "excludes": ["pure-unit-logic", "in-memory-domain"],
+      "premise": "Unit/integration suites mock an external binary/protocol (such as clamd INSTREAM) or evaluate review recommendations authored against design/roadmap documentation.",
+      "alternatives": "Run the real dependency in CI via testcontainers when startup time and RAM allow, using synthetic non-AV-triggering tokens (e.g., FAKE_VIRUS) only for host-OS runs.",
+      "why": "Retrospective git ledger F-E6 (kenyaESG/backend commits 61240376, 5a898859, 6838cb54). Real ClamAV smoke testing invalidated fake-clamd's substring EICAR match (prepending '%PDF-1.4\\n' returned clean) and hit Windows host-AV quarantine; mutation testing caught weak 2-byte JPEG checks and endsWith('OK') matching 'stream: NOT OK'; and REVIEW #10's suggestion to block 'draft' on report.request_review was explicitly rejected because periods.ts only models draft/in_review/signed_off/submitted. Caveats: EICAR offset-0 is a special synthetic signature; storage.ts/files.ts diffs were truncated."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "When deciding whether to send external notifications (e.g., SMTP alerts) inside or after a database transaction, move notifications post-commit whenever a notification failure rolling back the transaction would undo a security-critical or safety-critical state transition (such as rolling back a virus-infected quarantine verdict to pending_scan, causing repeated scans and duplicate alerts). Treat this as a domain-dependent trade-off rather than a universal rule: workflows where missed alerts are worse than duplicates (e.g., deadline reminders) may deliberately keep sends in-transaction.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "concurrency-state",
+      "applies": ["transactions", "post-commit", "smtp-alerts", "security-verdict", "side-effects"],
+      "excludes": ["at-least-once-deadline-alerts", "outbox-pattern"],
+      "premise": "A background worker persists a state transition and emits an external network notification (such as email) without a transactional outbox queue.",
+      "alternatives": "Write the notification intent into a transactional outbox table inside the DB commit and dispatch asynchronously from a separate worker to decouple durability from delivery.",
+      "why": "Retrospective git ledger F-E6 (kenyaESG/backend commit 6838cb54; REVIEW.md section 9). Sending virus-found emails inside the scan transaction caused SMTP errors to roll back infected verdicts to pending_scan, whereas REVIEW.md explicitly contrasted deadlines.ts keeping reminder emails inside the transaction ('prefer duplicate over lost alert'). Recorded as hypothesis because the right boundary is domain-dependent and packages/db/src/files.ts body was truncated in round2_evidence (verified via files.int.test.ts and REVIEW.md)."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "In PostgreSQL multi-tenant RLS architectures using session-local settings (set_config), verify user tenant membership and write-role predicates inside RLS policies via SECURITY DEFINER helpers rather than trusting app.company_id equality alone, and revoke fail-open ALTER DEFAULT PRIVILEGES so new tables default closed. Whenever tightening RLS blocks cross-tenant reads, check whether write-only external actors appending to a hash-chained audit journal can still obtain the prior chain tip (e.g., via a narrow SECURITY DEFINER last-hash helper) so appends do not see prev_hash = null and fork the chain.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "auth-security",
+      "applies": ["postgres", "rls", "multi-tenant", "security-definer", "hash-chain-audit"],
+      "excludes": ["single-tenant-db", "read-write-same-tenant"],
+      "premise": "PostgreSQL RLS provides database-layer tenant isolation alongside application checks, and external cross-tenant actors may have append-only audit journal permissions.",
+      "alternatives": "Route cross-tenant audit appends through a dedicated SECURITY DEFINER append_event() procedure that computes prev_hash atomically under a per-tenant lock.",
+      "why": "Retrospective git ledger F-E7 (kenyaESG/backend commits 87702272, 202dab08, 074e84e1). Despite ~100% domain Stryker and block-scoped LLM mutation testing, a whole-system read-only security review caught forged-context RLS, fail-open default privileges, and missing write-role policies; tightening RLS then surfaced a cross-firm hash-chain split fixed via app_journal_last_hash(). Caveats: section-8 DECISIONS.md entries (1.5, 8.3, 8.4) remain unconfirmed pending owner approval, RLS bypass was defense-in-depth, and migration 0011/events.ts diffs were partially truncated."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "In PostgreSQL connection-pool transaction wrappers (e.g., withTenant), track active PoolClient instances in a WeakSet and throw before issuing BEGIN on nested reuse of the same connection: issuing a nested BEGIN/COMMIT on one pg PoolClient silently commits the outer transaction early. Also pass any ROLLBACK failure error to client.release(err) so the pool destroys the dirty connection instead of returning an in-transaction/broken client to subsequent callers.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "concurrency-state",
+      "applies": ["postgres", "connection-pool", "transaction-wrapper", "nested-transaction", "rollback-handling"],
+      "excludes": ["explicit-savepoint-nesting", "single-dedicated-connection"],
+      "premise": "Application code wraps pooled PostgreSQL clients (e.g., node-postgres PoolClient) in a helper that manages BEGIN/SET LOCAL/COMMIT/ROLLBACK lifecycles.",
+      "alternatives": "Support intentional nesting explicitly via SQL SAVEPOINT / RELEASE SAVEPOINT / ROLLBACK TO SAVEPOINT rather than issuing nested BEGIN/COMMIT.",
+      "why": "Retrospective git ledger F-E7 (kenyaESG/backend commits 87702272, 03014576, 074e84e1; pinned by tenancy.int.test.ts). Whole-system security review caught that nested withTenant() on one PoolClient silently committed the outer transaction early and that failed rollbacks could return broken clients to the pool; fixed via inTenant WeakSet and client.release(broken). Caveat: broader section-8 review dispositions in DECISIONS.md remain proposed/unconfirmed at HEAD."
+    }
+  },
+  {
+    "episode_source": "retro:F:F-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "F-R1",
+      "reason": "Routine 2-file UI styling and CSS keyframe pulse polish for demo guide step navigation; no failed assumption, bugfix, reversal, boundary defect, or transferable engineering lesson."
+    }
+  },
+  {
+    "episode_source": "retro:F:F-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "F-R2",
+      "reason": "Routine forward CLI onboarding command (create-firm), smoke-test extension, and mutation-block registration following established project conventions; no incident, correction, or unexpected counterexample."
+    }
+  }
+]

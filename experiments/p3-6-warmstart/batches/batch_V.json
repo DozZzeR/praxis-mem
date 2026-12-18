@@ -1,0 +1,108 @@
+[
+  {
+    "episode_source": "retro:V:sip-health-gate-ami-ttl",
+    "tool": "remember",
+    "args": {
+      "text": "For outbound health gates querying external daemons (e.g., Asterisk AMI), avoid fail-closed gating when probe-side transport, permission, or command-name errors cannot be distinguished from real target outages: fail-closed turns probe misconfiguration into 100% self-inflicted downtime. Block outbound work only on positively observed down state (fail-open with loud logging on unknown/unobservable state), and prefer passive subscription on an existing READ-privileged event stream over adding WRITE-privileged polling actions.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "external-boundaries",
+      "applies": ["health-gate", "external-daemon", "fail-open", "passive-subscription", "least-privilege"],
+      "excludes": ["security-authz-gate", "safety-critical-interlock"],
+      "premise": "An operational pre-flight health gate protects outbound availability (not security/safety invariants) over an external daemon protocol whose probe errors can mimic target unavailability.",
+      "alternatives": "Keep fail-closed gating only if false permits cause unacceptable harm and probe health is verified end-to-end against real daemon permissions and wire responses.",
+      "why": "Retrospective git ledger V-E1 (single Family V root in voice_bot_core commits 70341db6, 25c978c0, e31f4982; host wiring commits are derived consumers, not independent confirmations). A fail-closed AMI probe blocked all calls for a day (482 false DOWN logs) due to missing WRITE privilege and an invalid Asterisk 16+ action name, while initial unit tests only exercised synthetic wire helpers. Caveats: fail-open introduces unmeasured false-negative risk if the passive listener process goes down, and e31f4982's sip_state.py body was truncated in diff extract."
+    }
+  },
+  {
+    "episode_source": "retro:V:sip-health-gate-ami-ttl",
+    "tool": "remember",
+    "args": {
+      "text": "In shared caches (e.g., Redis) storing a two-level registry—an index key listing known member IDs alongside per-member keys whose liveness is tracked by per-member TTLs—do not assign the index key a TTL if it is only written when a new member is first inserted. Existing members will keep refreshing their own keys while the index key silently expires, blinding readers to live members. Either omit TTL on a bounded index key (filtering expired members via per-member keys) or refresh the index key's TTL on every member heartbeat.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "concurrency-state",
+      "applies": ["redis", "cache-ttl", "two-level-index", "registry-key", "heartbeat"],
+      "excludes": ["unbounded-member-cardinality", "eviction-prone-cache"],
+      "premise": "A cache-backed directory uses a single index key to enumerate members whose individual freshness is maintained via separate per-member TTL keys.",
+      "alternatives": "Refresh the index key's TTL on every member heartbeat write to keep bounded retention, or use a Redis sorted set (ZSET) scored by expiry timestamp.",
+      "why": "Retrospective git ledger V-E1 (voice_bot_core commit ff9de92b). Live host inspection showed the sip_trunks index key had lower remaining TTL (221s) than live per-trunk keys (528s/552s) because record_registration() only wrote _INDEX_KEY inside `if trunk not in known:`, leaving readers blind for 13 hours. Caveats: setting timeout=None assumes Redis will not evict _INDEX_KEY under memory pressure and that member cardinality stays bounded; refreshing TTL on every write is a valid alternative."
+    }
+  },
+  {
+    "episode_source": "retro:V:session-data-cross-process-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When multiple processes perform read-modify-write merges on a shared JSON column in Django/ORM apps that run on SQLite (or SQLite now, Postgres later), do not rely on select_for_update() wrapped in a broad except Exception: select_for_update() is a no-op on SQLite, turning database-is-locked contention into silent dropped writes. Combine a cross-process mutex (e.g., Redis lock) with inner select_for_update() (protecting Postgres against cache-lock TTL expiry), omit the JSON column from callers' subsequent save(update_fields=...), and keep optimistic revision guards for state-machine turns.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "concurrency-state",
+      "applies": ["django", "sqlite", "postgres", "select-for-update", "cross-process-lock", "json-column"],
+      "excludes": ["state-machine-optimistic-rev", "dedicated-scalar-columns"],
+      "premise": "Out-of-band concurrent workers merge independent keys into a shared JSON column across processes on SQLite and/or Postgres.",
+      "alternatives": "Move critical lifecycle timestamps/flags into dedicated columns, or use atomic DB-level JSON updates (Postgres jsonb_set) or SQLite BEGIN IMMEDIATE transactions.",
+      "why": "Retrospective git ledger V-E2 (single Family V incident spanning voice_bot_core 1f339442, 60d85a3e, bee31199 and derived host migration fotodetstvo-voice-bot 1276e2c0). A stale webhook overwrite erased live_call_finished_at; SQLite select_for_update() was a no-op under broad exception handling, requiring Redis mutex + inner select_for_update() + dropping session_data from finish_call update_fields. Caveats: callers ignoring boolean False still drop writes on LockAcquireTimeout/Redis outage; SQLite tests only spy on select_for_update without Postgres contention proof; lock owner-check and CACHE_KEY_PREFIX consistency were not visible in diffs."
+    }
+  },
+  {
+    "episode_source": "retro:V:prebuilt-opening-key-and-model-digest",
+    "tool": "remember",
+    "args": {
+      "text": "When a pre-rendered or cached optimization tier degrades silently into a live runtime fallback on lookup misses, contract drift between producer and consumer—such as mismatched lookup key names or omitted rendering dimensions (e.g., model_id) in content-addressed digests—can leave the optimization at a 0% hit rate with zero errors. Share one public key/digest function incorporating all rendering parameters across producer and freshness check, bind lookup to the exact session/work-item ID rather than 'latest for entity', and test end-to-end cache hits rather than isolated mocks.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "external-boundaries",
+      "applies": ["silent-fallback", "tiered-cache", "cache-key-contract", "content-digest", "hit-rate-test"],
+      "excludes": ["fail-fast-cache-miss", "single-process-in-memory-cache"],
+      "premise": "A pre-computed asset/cache tier silently falls back to live generation on misses across a producer/consumer or core/host boundary.",
+      "alternatives": "Store rendered text plus model/version metadata directly alongside the pre-built artifact pointer instead of reconstructing cache digests on the read path, and alert on hit-rate drops.",
+      "why": "Retrospective git ledger V-E3 (single Family V incident across fotodetstvo-voice-bot b98f521a, c6d29636, dc19de63 and voice_bot_core eb1c3f20; coupled halves of one fix, not independent confirmations). Storing under 'opening' while reading 'start_prompt' caused 19/19 live turns to fall back to dynamic TTS (3-4s pause), and omitting model_id left 13 stale v2 tokens addressable after switching models. Caveats: freshness check still reads voice_id from a separate helper than prerender_tts_provider(), the model test mocks the provider instead of running full build->resolve, and blind A/B numbers are commit-text reports."
+    }
+  },
+  {
+    "episode_source": "retro:V:uis-recording-webhook-reconciler",
+    "tool": "remember",
+    "args": {
+      "text": "When two asynchronous webhook/worker handlers must join independent artifacts into one downstream side effect, mutual-yield logic ('if the other artifact is absent, its handler will finish the join') combined with stale in-memory ORM objects creates a dead zone where both sides yield and the side effect never fires—even when single-worker serialization was intended. Refresh the relevant fields from DB after persisting state to narrow the race window, and add a bounded periodic idempotent reconciler over persisted incomplete rows (binding explicitly to the originating artifact/attempt ID).",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "concurrency-state",
+      "applies": ["async-webhooks", "mutual-yield-race", "stale-orm-read", "state-reconciler", "idempotency"],
+      "excludes": ["synchronous-request-response", "atomic-db-state-lock"],
+      "premise": "Two asynchronous external events arrive out of order and must join into an idempotent downstream side effect without assuming strict worker serialization.",
+      "alternatives": "Coordinate both events through an atomic row-level database lock/state transition around (artifactA, artifactB, joined) if immediate latency matters more than periodic reconciliation.",
+      "why": "Retrospective git ledger V-E4 (fotodetstvo-voice-bot commits a77066a5, cda9d485, d6acce3f). After GF-69 added early-yield suppression and --concurrency=1, a live 2026-09-01 race still lost a recording when finalizer held a 3s-stale attempt while enrichment saved recording_url and yielded. Caveats: there is an unresolved tension explaining why --concurrency=1 did not prevent the 1s overlap in production (runtime topology not verifiable from git), and the reconciler's .order_by('-id').first() query risks attaching a later retried attempt's recording unless bound to the originating attempt ID."
+    }
+  },
+  {
+    "episode_source": "retro:V:dnc-promise-end-reason-lint",
+    "tool": "remember",
+    "args": {
+      "text": "In authorable dialogue or workflow systems where user-facing copy is freely editable independently of structured outcome codes that execute compliance side effects (e.g., DNC opt-out), bind runtime side effects strictly to structured outcome codes across every outbound channel (preventing copy edits from breaking compliance or cascade retries on other channels), and pair that with a static authoring linter reading the same single-sourced configured code list to warn when copy promises an action on a non-triggering outcome.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "ui-contracts",
+      "applies": ["authoring-contracts", "compliance-opt-out", "structured-outcomes", "static-linter", "multi-channel"],
+      "excludes": ["first-class-action-toggle", "hardcoded-copy"],
+      "premise": "User-facing copy is edited by authors separately from string outcome labels that drive compliance or workflow side effects across one or more channels.",
+      "alternatives": "Model mandatory side effects (like DNC opt-out) as a first-class boolean/action schema field with a dedicated authoring UI toggle rather than a string convention over outcome labels.",
+      "why": "Retrospective git ledger V-E7 (single Family V incident across voice_bot_demo 9a8fb5ac, f6ddfd09 and voice_bot_core eedf1949; coordinated halves of one fix, not independent confirmations). A live bot promised list removal without setting opted_out_at. Recorded as hypothesis because generalizing regex-based promise linting has real limits: eedf1949's _REMOVAL_PROMISE_RE only matches Russian phrasing (silently missing other languages), fallback DNC_END_REASONS tuples remain duplicated if hosts forget settings, adapter hunks were truncated in 9a8fb5ac, and cross-host adoption was not inspected."
+    }
+  },
+  {
+    "episode_source": "retro:V:V-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "V-R1",
+      "reason": "Routine login-protected static HTML help page linked from the healthcheck dashboard footer; purely additive UI documentation with no bugfix, assumption reversal, concurrency/protocol trap, or transferable boundary."
+    }
+  },
+  {
+    "episode_source": "retro:V:V-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "V-R2",
+      "reason": "Clean, self-contained boolean manifest flag (listed='false') filtering unlisted languages from switchers with 3 passing unit tests and no failure mode, reversal, or cross-project edge case."
+    }
+  }
+]

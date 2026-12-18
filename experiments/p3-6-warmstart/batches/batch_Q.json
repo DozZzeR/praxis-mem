@@ -1,0 +1,123 @@
+[
+  {
+    "episode_source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "In SQLite/Room schemas where fixed-ID parent rows are referenced by child tables with ON DELETE CASCADE, avoid OnConflictStrategy.REPLACE on parent inserts: SQLite executes REPLACE as DELETE+INSERT and silently wipes existing child rows on every re-insert. Use OnConflictStrategy.IGNORE (insertIfAbsent) for idempotent seeding, and explicitly provision lazy-seeded built-in parent rows via IGNORE before child inserts on fresh-install sync/restore paths to avoid foreign-key failures.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "data-integrity",
+      "applies": ["sqlite", "room", "fk-cascade", "builtin-seeds", "sync-restore"],
+      "excludes": ["upsert-do-update", "no-cascade-fk"],
+      "premise": "Parent rows have stable/fixed IDs referenced by ON DELETE CASCADE child foreign keys, and built-in rows may be lazily seeded rather than pre-populated at DB creation.",
+      "alternatives": "Use SQLite/Room @Upsert (INSERT ... ON CONFLICT DO UPDATE) when parent columns must be updated in place without triggering delete cascades, or restrict generic REPLACE DAOs on FK-parent tables.",
+      "why": "Retrospective git ledger Q-E1 (commits 53b47501, 83184302, a8cfff28). Re-inserting a fixed-ID built-in tag via Room REPLACE wiped prior child join links via ON DELETE CASCADE; over two months later, sync recurred both hazards on fresh installs by calling REPLACE and assuming the lazy-seeded built-in already existed. Note: 53b47501 pre-fix Kotlin hunks were reconstructed from 83184302 diffs; the fix-time instrumented test verifies FK safety post-fix, not production frequency."
+    }
+  },
+  {
+    "episode_source": "retro:Q:ask-ai-external-share-and-payload-limits",
+    "tool": "remember",
+    "args": {
+      "text": "When exporting structured datasets from Android to external AI/chat apps via ACTION_SEND, design around three transport boundaries: switch from inline Intent text to a FileProvider stream well below Android's ~1 MB Binder cap (e.g., ~250k UTF-8 chars), guard against silent receiver-side file truncation with compact/tabular serialization, bounded record budgets preserving full aggregates, and a trailing end_of_data sentinel, and embed instructions inside a text/plain file (with clipboard fallback) because some receivers reject application/json or drop EXTRA_TEXT when a file stream is attached.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "external-boundaries",
+      "applies": ["android-share", "action-send", "binder-limit", "llm-export", "payload-compaction"],
+      "excludes": ["direct-api-upload", "first-party-receiver"],
+      "premise": "Target receivers are undocumented third-party Android share targets (such as consumer AI chat apps) accepting inline text or FileProvider attachments.",
+      "alternatives": "Use a direct authenticated API upload or structured file format when the receiver contract is documented and guarantees non-truncation and MIME/EXTRA_TEXT preservation.",
+      "why": "Retrospective git ledger Q-E2 (commits bc62e446, 487eda35, 4821a40b, 78312f87). Binder ~1 MB is an OS limit, while ~348k silent file truncation, application/json refusal, and dropping EXTRA_TEXT with attachments were empirically observed against one target (Gemini). Recorded as hypothesis because third-party app quirks vary across clients/versions, compaction ratios (0.54x tabular vs 0.73x short keys) come from commit notes rather than automated benchmarks, and downstream LLM accuracy was not measured."
+    }
+  },
+  {
+    "episode_source": "retro:Q:search-live-to-paged-find-reversal",
+    "tool": "remember",
+    "args": {
+      "text": "When implementing keyset-paginated search over SQLite with mutable sort keys (e.g., createdAt, id) feeding a keyed UI list such as Compose LazyColumn, deduplicate appended pages by stable entity ID against already-displayed items: editing a row's sort key backward can make it reappear in a later cursor page and crash with duplicate keys. Where SQLite's ASCII-only LIKE or nested child-row predicates prevent pure-SQL filtering, pair coarse SQL keyset queries with bounded in-code refinement batches.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "concurrency-state",
+      "applies": ["sqlite", "keyset-pagination", "compose-lazycolumn", "unicode-search", "deduplication"],
+      "excludes": ["immutable-sort-key", "offset-pagination", "full-text-icu"],
+      "premise": "Results are fetched incrementally via a keyset cursor over a column users can edit, rendered in a UI list requiring unique item keys, or require non-ASCII case-insensitive / nested-child text matching on standard SQLite.",
+      "alternatives": "Use SQLite FTS/ICU extensions if available for Unicode matching, or reload from the first page / snapshot version when a visible row's sort key is mutated.",
+      "why": "Retrospective git ledger Q-E4 (commits 857d9569, c01cbcf0, 81bd2d58). Moving from in-memory filtering to SQL keyset pagination kept Cyrillic/split-item matching in bounded Kotlin batches and immediately hit a LazyColumn duplicate-key crash when a date-edited row reappeared in a later page. Limitations: no automated tests for cursor deduplication appeared in these diffs, and the broader UX reversal from live search to explicit Find had unquantified latency thresholds."
+    }
+  },
+  {
+    "episode_source": "retro:Q:split-parent-category-semantics",
+    "tool": "remember",
+    "args": {
+      "text": "When an entity's displayed classification (e.g., single category vs Mixed/Unsorted on split records) is derived from parent and child rows, compute it through one shared domain function backed by the same aggregation logic used for analytics, and reuse it across list, detail, and export views. Avoid ad-hoc per-screen DAO/SQL shortcuts (such as checking whether any child has a category), which silently diverge from analytics and produce conflicting labels across screens.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "ui-contracts",
+      "applies": ["derived-classification", "cross-screen-consistency", "analytics-alignment", "split-records"],
+      "excludes": ["stored-scalar-field", "independent-view-semantics"],
+      "premise": "Multiple views (list, detail, export) and analytics must agree on the effective classification derived from hierarchical or split records.",
+      "alternatives": "Materialize the derived classification on write via a single domain reducer if list-query latency makes on-read aggregation prohibitively expensive.",
+      "why": "Retrospective git ledger Q-E5 (commit 45b164d3). A list-screen DAO shortcut (splitSortedIds) labeled any categorized split as Mixed while the detail screen showed Unsorted; centralizing effectiveCategoryOf on top of StatisticsAggregation.buildCategoryFragments aligned Home, Details, and CSV export. Note: no automated tests for effectiveCategoryOf appeared in the extracted diffs."
+    }
+  },
+  {
+    "episode_source": "retro:Q:split-parent-category-semantics",
+    "tool": "remember",
+    "args": {
+      "text": "In hierarchical or split-allocation editors where a parent classification serves as the fallback for unallocated remainders or untyped child items, do not auto-clear and hide the parent field as soon as a child diverges. Keep it visible with an explicit remainder-role label (e.g., category of the rest) and hide it only when the total is fully allocated and every child item has an explicit classification, so users do not lose track of where unallocated amounts count.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "ui-contracts",
+      "applies": ["split-allocation", "fallback-classification", "form-visibility", "ux-clarity"],
+      "excludes": ["mandatory-full-allocation", "separate-remainder-entity"],
+      "premise": "A parent entity's classification doubles as the fallback bucket for unallocated remainders or untyped children in partial splits.",
+      "alternatives": "Model the unallocated remainder as an explicit child line item with its own classification field instead of overloading the parent field.",
+      "why": "Retrospective git ledger Q-E5 (commits 1ba15b34, 9dc00937). Clearing and hiding the parent category on split divergence caused closed-test users to lose track of where unallocated money counted, prompting a reversal to retain and relabel the field. Recorded as hypothesis because this comes from one app's closed test without automated UI tests, and overloading parent categoryId for multiple roles may have contributed to the confusion."
+    }
+  },
+  {
+    "episode_source": "retro:Q:hyperos-ime-composition-and-double-inset",
+    "tool": "remember",
+    "args": {
+      "text": "In Jetpack Compose text inputs that enforce casing or formatting on short codes, do not reconstruct TextFieldValue(transformedText, cursor) on every onValueChange: rebuilding TextFieldValue discards the active IME composition span and can restart composition, dropping or lagging keystrokes when keyboard suggestions are active. Preserve the incoming TextFieldValue unchanged when text is already valid, render display-only casing via VisualTransformation, and disable autocorrect for structured codes.",
+      "kind": "practice",
+      "basis": "observation",
+      "topic": "external-boundaries",
+      "applies": ["jetpack-compose", "android-ime", "textfieldvalue", "visual-transformation", "input-formatting"],
+      "excludes": ["plain-string-textfield", "non-ime-input"],
+      "premise": "A Compose TextField manages TextFieldValue state directly and normalizes or uppercases user input while soft keyboards with composition/suggestions may be active.",
+      "alternatives": "Normalize casing only on submit/persistence while keeping raw input untouched during editing, or offer one-tap preset chips for common codes.",
+      "why": "Retrospective git ledger Q-E7 (commits f43bdd5d, c3e13b6b). Rebuilding TextFieldValue with uppercase() on every keystroke caused dropped/lagging letters on HyperOS (Android 16) when IME suggestions were active; preserving TextFieldValue when unchanged, disabling autoCorrectEnabled, and using an uppercase VisualTransformation fixed it. Note: no automated UI test reproduces the IME bug; the composition-reset mechanism likely affects other Android IMEs beyond HyperOS."
+    }
+  },
+  {
+    "episode_source": "retro:Q:hyperos-ime-composition-and-double-inset",
+    "tool": "remember",
+    "args": {
+      "text": "In custom Android/Compose bottom overlays, applying full WindowInsets.ime bottom padding (e.g., imePadding()) can double-pad and push the sheet off-screen on OEM ROMs (observed on HyperOS / Android 16) that simultaneously shrink the activity window for the keyboard and still report full IME insets. When targeting full-screen API 30+ layouts, guard by measuring the overlay's actual gap to the screen bottom (via maximumWindowMetrics) and subtracting that gap from max(ime, navigationBars) bottom inset, clamped at 0.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "topic": "external-boundaries",
+      "applies": ["android-ime", "oem-quirks", "hyperos", "compose-insets", "bottom-overlay"],
+      "excludes": ["split-screen", "freeform-window", "pre-api-30"],
+      "premise": "A custom bottom overlay runs in a full-screen window on API 30+ where OEM window resizing and WindowInsets.ime reporting may overlap.",
+      "alternatives": "Use platform-managed ModalBottomSheet/Dialog inset handling or audit Activity windowSoftInputMode and edge-to-edge WindowCompat.setDecorFitsSystemWindows interaction on affected OEM builds.",
+      "why": "Retrospective git ledger Q-E7 (commits f43bdd5d, c3e13b6b). A HyperOS (Android 16) tester reported a custom BottomOverlay with navigationBarsPadding().imePadding() being pushed off the top of the screen; subtracting measured gapBelow fixed it. Recorded as hypothesis because no automated UI test reproduces it, it is unverified whether windowSoftInputMode/edge-to-edge interaction contributed, and maximumWindowMetrics gapBelow assumes a full-screen API 30+ window (unsafe in split-screen/freeform)."
+    }
+  },
+  {
+    "episode_source": "retro:Q:Q-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "Q-R1",
+      "reason": "Routine single-shot AppCompat night-mode setting using standard SharedPreferences and AppCompatDelegate.setDefaultNightMode; textbook Android practice with no failure mode, reversal, or cross-project edge case."
+    }
+  },
+  {
+    "episode_source": "retro:Q:Q-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "Q-R2",
+      "reason": "Trivial 9-line UI footer displaying BuildConfig.VERSION_NAME and VERSION_CODE; zero architectural subtlety, bugfix, or transferable engineering lesson."
+    }
+  }
+]
