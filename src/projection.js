@@ -20,16 +20,16 @@ function truncateClean(text, maxLen) {
 
 function extractPremiseHint(item) {
   if (item.premise && String(item.premise).trim()) {
-    return truncateClean(item.premise, 160);
+    return String(item.premise).replace(/\s+/g, ' ').trim();
   }
   const why = String(item.latest_why || '').trim();
   if (!why) return '';
   const m = why.match(/(?:VALIDITY PREMISE\s*\/?\s*REVISIT TRIGGER|VALIDITY PREMISE|REVISIT TRIGGER|Valid ONLY[^.]*\.)[:\s-]*(.*)$/i);
-  if (m) return truncateClean(m[1] || m[0], 160);
+  if (m) return truncateClean(m[1] || m[0], 400);
   return '';
 }
 
-export function formatCompactLine(item, { includePremise = true } = {}) {
+export function formatCompactLine(item, { includePremise = true, includeApplicabilityTag = true } = {}) {
   const ref = item.short_ref || item.claim_id;
   const tags = [`${ref}:v${item.version}`];
   if (item.kind === 'practice' && item.practice_decision === 'trial') {
@@ -43,7 +43,7 @@ export function formatCompactLine(item, { includePremise = true } = {}) {
   if (item.kind === 'decision') {
     tags.push('decision');
   }
-  if (item.applicability === 'unknown') {
+  if (includeApplicabilityTag && item.applicability === 'unknown') {
     tags.push('advisory');
   }
   const unverifiedMarker = (item.kind === 'practice' && item.practice_decision === 'trial' && item.status === 'candidate')
@@ -99,31 +99,40 @@ export function projectCompact(rawItems, {
   not_applicable = [],
 } = {}) {
   const deduped = deduplicateItems(rawItems);
+  const dedupContested = contested.length ? deduplicateItems(contested).slice(0, 3) : [];
+  const dedupNA = not_applicable.length ? deduplicateItems(not_applicable).slice(0, 2) : [];
   const lines = [];
   const included = [];
   let omittedForBudget = 0;
+
+  // Reserve space for a compact contested warning signal ONLY when contested claims exist
+  const reservedContestedLine = dedupContested.length
+    ? `! [+${dedupContested.length} contested warning(s) omitted by budget: ${dedupContested.map(c => `${c.short_ref || c.claim_id}:v${c.version}`).join(', ')}; use inspect]`
+    : null;
 
   // Optional scope hints header (only if provided and fits budget)
   let hintLine = null;
   if (scope_hints.length) {
     const candidateHint = `Scopes: ${scope_hints.map(s => s.path).join(', ')}`;
-    if (fitsBudget(candidateHint, { token_budget, budget_chars })) {
+    const hintCheck = reservedContestedLine ? `${candidateHint}\n${reservedContestedLine}` : candidateHint;
+    if (fitsBudget(hintCheck, { token_budget, budget_chars })) {
       hintLine = candidateHint;
     }
   }
 
   for (const item of deduped) {
     if (included.length >= limit) break;
-    let line = formatCompactLine(item, { includePremise: true });
-    let candidateLines = hintLine ? [hintLine, ...lines, line] : [...lines, line];
+    // NEVER drop premise or applicability conditions to squeeze an incomplete claim into budget.
+    const line = formatCompactLine(item, { includePremise: true });
+    const candidateLines = [
+      ...(hintLine ? [hintLine] : []),
+      ...lines,
+      line,
+      ...(reservedContestedLine ? [reservedContestedLine] : []),
+    ];
     if (!fitsBudget(candidateLines.join('\n'), { token_budget, budget_chars })) {
-      // Gracefully drop optional premise hint before dropping the claim itself (never drop conditions!)
-      line = formatCompactLine(item, { includePremise: false });
-      candidateLines = hintLine ? [hintLine, ...lines, line] : [...lines, line];
-      if (!fitsBudget(candidateLines.join('\n'), { token_budget, budget_chars })) {
-        omittedForBudget++;
-        continue;
-      }
+      omittedForBudget++;
+      continue;
     }
     lines.push(line);
     included.push({
@@ -145,13 +154,14 @@ export function projectCompact(rawItems, {
 
   // Separate non-actionable conflict warnings for authorized contested claims
   const includedContested = [];
-  if (contested.length) {
-    const dedupContested = deduplicateItems(contested).slice(0, 3);
+  let omittedContested = 0;
+  if (dedupContested.length) {
     const header = 'Contested (requires review, do not apply blindly):';
     const cLines = [];
+    const omittedContestedRefs = [];
     for (const c of dedupContested) {
       const cl = formatContestedLine(c);
-      const trial = [...allLines, ...(cLines.length ? [] : [header]), ...cLines, cl];
+      const trial = [...allLines, ...(cLines.length ? [] : [header]), cl];
       if (fitsBudget(trial.join('\n'), { token_budget, budget_chars })) {
         if (!cLines.length) allLines.push(header);
         cLines.push(cl);
@@ -165,19 +175,29 @@ export function projectCompact(rawItems, {
           applicability: c.applicability,
           reason: c.reason ?? null,
         });
+      } else {
+        omittedContested++;
+        omittedContestedRefs.push(`${c.short_ref || c.claim_id}:v${c.version}`);
+      }
+    }
+    if (omittedContested > 0) {
+      const indicator = `! [+${omittedContested} contested warning(s) omitted by budget: ${omittedContestedRefs.join(', ')}; use inspect]`;
+      if (fitsBudget([...allLines, indicator].join('\n'), { token_budget, budget_chars })) {
+        allLines.push(indicator);
       }
     }
   }
 
   // Separate concise non-actionable notice for top authorized direct-hit excluded claims
   const includedNotApplicable = [];
-  if (not_applicable.length) {
-    const dedupNA = deduplicateItems(not_applicable).slice(0, 2);
+  let omittedNotApplicable = 0;
+  if (dedupNA.length) {
     const header = 'Not applicable in current context:';
     const naLines = [];
+    const omittedNaRefs = [];
     for (const na of dedupNA) {
       const nl = formatNotApplicableLine(na);
-      const trial = [...allLines, ...(naLines.length ? [] : [header]), ...naLines, nl];
+      const trial = [...allLines, ...(naLines.length ? [] : [header]), nl];
       if (fitsBudget(trial.join('\n'), { token_budget, budget_chars })) {
         if (!naLines.length) allLines.push(header);
         naLines.push(nl);
@@ -190,6 +210,15 @@ export function projectCompact(rawItems, {
           kind: na.kind,
           outside_reason: na.outside_reason ?? null,
         });
+      } else {
+        omittedNotApplicable++;
+        omittedNaRefs.push(`${na.short_ref || na.claim_id}:v${na.version}`);
+      }
+    }
+    if (omittedNotApplicable > 0) {
+      const naIndicator = `~ [+${omittedNotApplicable} not_applicable omitted by budget: ${omittedNaRefs.join(', ')}]`;
+      if (fitsBudget([...allLines, naIndicator].join('\n'), { token_budget, budget_chars })) {
+        allLines.push(naIndicator);
       }
     }
   }
@@ -210,6 +239,8 @@ export function projectCompact(rawItems, {
     contested: includedContested,
     not_applicable: includedNotApplicable,
     omitted_for_budget: omittedForBudget,
+    omitted_contested: omittedContested,
+    omitted_not_applicable: omittedNotApplicable,
     response_chars: text.length,
     token_estimate: estimateTokens(text),
     token_estimator: TOKEN_ESTIMATOR,
@@ -217,9 +248,11 @@ export function projectCompact(rawItems, {
 }
 
 export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000 } = {}) {
-  // Deduplicate all claims across batch cases by (claim_id, version) using compact short refs
+  // Deduplicate shared claim text by (claim_id, version), while preserving per-case applicability,
+  // contested warnings, and not_applicable notices independently per case.
   const dict = new Map();
-  const caseRefs = [];
+  const caseEntries = [];
+  let hasAnyWarnings = false;
   for (const entry of casesWithItems) {
     const refs = [];
     const seenInCase = new Set();
@@ -229,20 +262,39 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
       if (!dict.has(canonicalKey)) dict.set(canonicalKey, { item, displayRef });
       if (!seenInCase.has(canonicalKey)) {
         seenInCase.add(canonicalKey);
-        refs.push(canonicalKey);
+        refs.push({
+          key: canonicalKey,
+          ref: displayRef,
+          claim_id: item.claim_id,
+          version: item.version,
+          applicability: item.applicability,
+        });
       }
     }
-    caseRefs.push({ case_id: entry.case_id, refs });
+    const contested = deduplicateItems(entry.contested ?? []).slice(0, 3).map(c => ({
+      ref: `${c.short_ref || c.claim_id}:v${c.version}`,
+      claim_id: c.claim_id,
+      version: c.version,
+      reason: c.reason ?? null,
+    }));
+    const notApplicable = deduplicateItems(entry.not_applicable ?? []).slice(0, 2).map(na => ({
+      ref: `${na.short_ref || na.claim_id}:v${na.version}`,
+      claim_id: na.claim_id,
+      version: na.version,
+      outside_reason: na.outside_reason ?? null,
+    }));
+    if (contested.length || notApplicable.length) hasAnyWarnings = true;
+    caseEntries.push({ case_id: entry.case_id, refs, contested, not_applicable: notApplicable });
   }
 
-  if (!dict.size) {
+  if (!dict.size && !hasAnyWarnings) {
     return {
       format: 'compact_batch',
       text: '',
       unique_claims: 0,
       included: [],
       omitted_for_budget: 0,
-      cases: caseRefs.map(c => ({ case_id: c.case_id, refs: [] })),
+      cases: caseEntries.map(c => ({ case_id: c.case_id, refs: [], items: [], contested: [], not_applicable: [] })),
       response_chars: 0,
       token_estimate: 0,
       token_estimator: TOKEN_ESTIMATOR,
@@ -253,16 +305,30 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
   const noteLines = [];
   let omitted = 0;
 
+  const formatCaseLine = (c, keptKeys) => {
+    const active = c.refs
+      .filter(r => keptKeys.has(r.key))
+      .map(r => (r.applicability === 'unknown' ? `${r.ref} [advisory]` : r.ref));
+    const parts = [active.length ? active.join(', ') : 'none'];
+    if (c.contested.length) {
+      parts.push(`contested: ${c.contested.map(x => x.ref).join(', ')}`);
+    }
+    if (c.not_applicable.length) {
+      parts.push(`not_applicable: ${c.not_applicable.map(x => `${x.ref} (${x.outside_reason || 'outside'})`).join(', ')}`);
+    }
+    return `- ${c.case_id}: ${parts.join(' ; ')}`;
+  };
+
   const render = (notes, keptKeys) => {
-    const refLines = caseRefs.map(c => {
-      const active = c.refs.filter(k => keptKeys.has(k)).map(k => dict.get(k).displayRef);
-      return `- ${c.case_id}: ${active.length ? active.join(', ') : 'none'}`;
-    });
-    return ['Notes:', ...notes, 'By case:', ...refLines].join('\n');
+    const refLines = caseEntries.map(c => formatCaseLine(c, keptKeys));
+    return notes.length
+      ? ['Notes:', ...notes, 'By case:', ...refLines].join('\n')
+      : ['By case:', ...refLines].join('\n');
   };
 
   for (const [key, { item }] of dict.entries()) {
-    const line = formatCompactLine(item);
+    // Shared note omits per-case applicability tag (carried per-case in "By case:") and keeps full premise!
+    const line = formatCompactLine(item, { includePremise: true, includeApplicabilityTag: false });
     const nextKeys = new Set([...includedKeys, key]);
     const nextNotes = [...noteLines, line];
     if (!fitsBudget(render(nextNotes, nextKeys), { token_budget, budget_chars })) {
@@ -273,7 +339,13 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
     noteLines.push(line);
   }
 
-  const text = noteLines.length ? render(noteLines, includedKeys) : '';
+  let text = (noteLines.length || hasAnyWarnings) ? render(noteLines, includedKeys) : '';
+  if (omitted > 0 && text) {
+    const footer = `[+${omitted} omitted by budget; use inspect or increase budget]`;
+    if (fitsBudget(`${text}\n${footer}`, { token_budget, budget_chars })) {
+      text = `${text}\n${footer}`;
+    }
+  }
   return {
     format: 'compact_batch',
     text,
@@ -286,14 +358,21 @@ export function projectBatch(casesWithItems, { token_budget, budget_chars = 8000
         ref: displayRef,
         version: item.version,
         status: item.status,
-        applicability: item.applicability,
       };
     }),
     omitted_for_budget: omitted,
-    cases: caseRefs.map(c => ({
-      case_id: c.case_id,
-      refs: c.refs.filter(k => includedKeys.has(k)).map(k => dict.get(k).displayRef),
-    })),
+    cases: caseEntries.map(c => {
+      const activeItems = c.refs
+        .filter(r => includedKeys.has(r.key))
+        .map(({ ref, claim_id, version, applicability }) => ({ ref, claim_id, version, applicability }));
+      return {
+        case_id: c.case_id,
+        refs: activeItems.map(x => x.ref),
+        items: activeItems,
+        contested: c.contested,
+        not_applicable: c.not_applicable,
+      };
+    }),
     response_chars: text.length,
     token_estimate: estimateTokens(text),
     token_estimator: TOKEN_ESTIMATOR,

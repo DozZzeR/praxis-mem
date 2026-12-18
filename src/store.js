@@ -823,7 +823,7 @@ export class Store {
   recallBatch({ agent_id, cases, format = 'compact', token_budget, budget_chars = 8000 }) {
     const tStart = performance.now();
     const perCase = cases.map(c => {
-      const { candidates } = this._retrieveLiteCandidates({
+      const { candidates, contested, not_applicable } = this._retrieveLiteCandidates({
         agent_id,
         query: c.query,
         present: c.present,
@@ -831,7 +831,7 @@ export class Store {
         topic_ids: c.topic_ids,
         include_descendants: c.include_descendants,
       });
-      return { case_id: c.case_id, items: candidates.slice(0, c.limit) };
+      return { case_id: c.case_id, items: candidates.slice(0, c.limit), contested, not_applicable };
     });
     if (format === 'compact') {
       const result = projectBatch(perCase, { token_budget, budget_chars });
@@ -854,17 +854,48 @@ export class Store {
       });
       return result;
     }
-    const notes = {};
-    const mappedCases = [];
+    const allNotes = new Map();
     for (const entry of perCase) {
-      const refs = [];
       for (const c of entry.items) {
         const key = `${c.claim_id}:v${c.version}`;
-        if (!notes[key]) notes[key] = this._enrichItem(c);
-        if (!refs.includes(key)) refs.push(key);
+        if (!allNotes.has(key)) {
+          const enriched = this._enrichItem(c);
+          // Separate shared claim definition from per-case applicability
+          const { applicability: _caseApp, ...sharedNote } = enriched;
+          allNotes.set(key, sharedNote);
+        }
       }
-      mappedCases.push({ case_id: entry.case_id, refs });
     }
-    return { format: 'full_batch', notes, cases: mappedCases };
+    const notes = {};
+    let omittedForBudget = 0;
+    const buildPayload = curNotes => {
+      const mappedCases = perCase.map(entry => {
+        const keptItems = [];
+        const seen = new Set();
+        for (const c of entry.items) {
+          const key = `${c.claim_id}:v${c.version}`;
+          if (!curNotes[key] || seen.has(key)) continue;
+          seen.add(key);
+          keptItems.push({ ref: key, claim_id: c.claim_id, version: c.version, applicability: c.applicability });
+        }
+        return {
+          case_id: entry.case_id,
+          refs: keptItems.map(x => x.ref),
+          items: keptItems,
+          contested: entry.contested.map(x => ({ claim_id: x.claim_id, short_ref: x.short_ref, version: x.version, reason: x.reason ?? null })),
+          not_applicable: entry.not_applicable.map(x => ({ claim_id: x.claim_id, short_ref: x.short_ref, version: x.version, outside_reason: x.outside_reason ?? null })),
+        };
+      });
+      return { format: 'full_batch', notes: curNotes, cases: mappedCases };
+    };
+    for (const [key, note] of allNotes.entries()) {
+      const trial = { ...notes, [key]: note };
+      const serialized = JSON.stringify(buildPayload(trial));
+      const fitsChars = serialized.length <= budget_chars;
+      const fitsTok = token_budget === undefined || estimateTokens(serialized) <= token_budget;
+      if (fitsChars && fitsTok) notes[key] = note;
+      else omittedForBudget++;
+    }
+    return { ...buildPayload(notes), omitted_for_budget: omittedForBudget };
   }
 }
