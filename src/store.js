@@ -362,14 +362,26 @@ export class Store {
     if (args.action !== 'revise' && JSON.stringify(args.claim) !== head.body) {
       throw Error('status_change_requires_same_claim');
     }
+    let bundledEpisode = null;
+    if (args.episode) {
+      const e = args.episode;
+      bundledEpisode = this.addEpisode(e.text, e.source, e.derived_from, e.origin ?? 'agent_report');
+    }
+    const resolvedEvidence = args.evidence.map(e => ({
+      ...e,
+      episode: e.episode === '$new' ? bundledEpisode : e.episode,
+    }));
+    if (resolvedEvidence.some(e => !e.episode)) {
+      throw Error('missing_bundled_episode');
+    }
     const previous = this.links(head.id,head.rev);
-    this._assertEvidenceLinkIntegrity(head.id, args.evidence.map(e => e.episode), { trustedHost });
+    this._assertEvidenceLinkIntegrity(head.id, resolvedEvidence.map(e => e.episode), { trustedHost });
     const mapLink = e => {
       const old = previous.find(p => p.episode === e.episode && p.polarity === e.polarity);
       if (!old?.context) return e;
       return {...e, context:old.context, fit:applicability(args.claim,JSON.parse(old.context))};
     };
-    const nextLinks = args.evidence.map(mapLink);
+    const nextLinks = resolvedEvidence.map(mapLink);
     if (args.action === 'revise' && args.from_counterexample) {
       if (args.carry_evidence) {
         throw Error('carry_evidence_with_counterexample_forbidden');

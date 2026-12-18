@@ -336,15 +336,6 @@ export class CognitiveFacade {
       throw Error('carry_evidence_with_counterexample_forbidden');
     }
 
-    // Record honest new episode for the revision / contestation / retirement
-    const epRes = this.store.call('commit_experience', {
-      key: `cog-ep-${randomUUID()}`,
-      episode: {
-        source: this.ctx?.episodeSource || 'agent_report',
-        text: `${action.toUpperCase()} ${this.store.shortRef(resolvedId)}:v${head.rev}: ${reason}`.slice(0, 800),
-      },
-    });
-
     const nextClaim = action === 'revise'
       ? {
           kind: curBody.kind,
@@ -364,14 +355,19 @@ export class CognitiveFacade {
       : curBody;
 
     const polarity = (action === 'contest' || fromCounterexample) ? 'contra' : 'pro';
+    // Bundle the revision episode atomically inside propose_revision so CAS conflicts or failures leave ZERO orphan episodes
     const revInput = {
       key: `cog-rev-${randomUUID()}`,
       claim_id: resolvedId,
       expected_revision: head.rev,
       action,
       reason,
+      episode: {
+        source: this.ctx?.episodeSource || 'agent_report',
+        text: `${action.toUpperCase()} ${this.store.shortRef(resolvedId)}:v${head.rev}: ${reason}`.slice(0, 800),
+      },
       claim: nextClaim,
-      evidence: [{ episode: epRes.episode, polarity, why: reason }],
+      evidence: [{ episode: '$new', polarity, why: reason }],
       carry_evidence: Boolean(args.carry_evidence && action === 'revise'),
       from_counterexample: fromCounterexample,
     };

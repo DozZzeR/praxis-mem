@@ -52,6 +52,7 @@ export const schemas = {
   }).strict(),
   propose_revision: z.object({
     key: id, claim_id: id, expected_revision: revision, reason: short,
+    episode: observation.optional(),
     claim, evidence: z.array(link).min(1).max(20),
     topic_ids: z.array(id).max(20).optional(),
     action: z.enum(['revise', 'contest', 'retire']).default('revise'),
