@@ -1,0 +1,155 @@
+[
+  {
+    "episode_source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "Never use SQLite INSERT OR REPLACE (e.g., Room OnConflictStrategy.REPLACE) to ensure fixed-ID parent rows exist when child tables reference them with ON DELETE CASCADE: REPLACE executes DELETE+INSERT and silently wipes existing child links. Use INSERT OR IGNORE (or ON CONFLICT DO UPDATE) across both local and sync writers.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["sqlite", "foreign-keys"],
+      "topic": "data-integrity",
+      "why": "Observed twice in dev.keslorod.quickexpense (Room/SQLite): TagDao.insert (REPLACE) wiped prior expense_tags links on every receipt scan (53b47501 -> fixed in 83184302 via insertIfAbsent/IGNORE), and recurred two months later in FamilySyncManager (a8cfff28) because sync still called the generic REPLACE-based insert.",
+      "alternatives": "Use ON CONFLICT DO UPDATE (SQLite upsert) when parent columns must be updated in place without triggering ON DELETE CASCADE, or deprecate/lint against REPLACE-based inserts on FK-referenced parent DAOs."
+    }
+  },
+  {
+    "episode_source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "When built-in catalog rows with fixed IDs are lazily seeded on local writes, sync and restore ingestion must explicitly provision those built-ins (idempotently via ignore/no-op on conflict) before inserting child rows; otherwise fresh-install imports fail with foreign-key violations. Test ingestion against an empty database.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["foreign-keys"],
+      "premise": "when fixed-ID built-in catalog rows are lazily seeded on first local use rather than pre-populated at database creation",
+      "topic": "data-integrity",
+      "why": "Observed in dev.keslorod.quickexpense commit a8cfff28: SyncMergeEngine assumed lazy-seeded built-in rows (has_receipt, unsorted) already existed locally, causing SQLITE_CONSTRAINT_FOREIGNKEY on fresh installs until reconcileCatalog emitted them and FamilySyncTest verified fresh-install Room insertion.",
+      "alternatives": "Pre-populate all fixed-ID built-in rows unconditionally inside database creation/migration callbacks rather than lazily on first feature use."
+    }
+  },
+  {
+    "episode_source": "retro:Q:ask-ai-external-share-and-payload-limits",
+    "tool": "remember",
+    "args": {
+      "text": "External AI/chat tools may silently truncate large structured exports without error. Cap detail rows within a conservative character budget while keeping full-dataset aggregates, compact the wire format (e.g., positional rows plus a column header; pretty-print only for local preview), and end with an explicit end_of_data sentinel.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": [],
+      "premise": "when exporting structured multi-record datasets to external AI or chat tools with undocumented or bounded payload limits",
+      "topic": "external-boundaries",
+      "why": "Observed empirically in dev.keslorod.quickexpense (bc62e446, 487eda35, 4821a40b) after Gemini silently truncated a 1.4M-char pretty JSON export around ~348k chars; led to a 200k-char cap, positional tabular rows (reported 0.54x size in commit notes), 366-day item detail cap, and end_of_data=true. Hypothesis because truncation thresholds are client-specific and downstream LLM accuracy on tabular vs keyed JSON was not benchmarked.",
+      "alternatives": "Use compact keyed JSON with short field names if downstream LLM comprehension degrades on positional arrays, or chunk exports into multiple explicit attachments."
+    }
+  },
+  {
+    "episode_source": "retro:Q:ask-ai-external-share-and-payload-limits",
+    "tool": "remember",
+    "args": {
+      "text": "Android ACTION_SEND inline text hits the ~1 MB Binder transaction limit (cap well below ~250k chars for encoding overhead) and must switch to a FileProvider attachment. Because some receivers (e.g., Gemini) reject application/json and drop EXTRA_TEXT when a file is attached, share as text/plain, embed the prompt in the file, and copy it to the clipboard as fallback.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": ["android"],
+      "premise": "when sharing large text payloads and prompts to external apps via Android ACTION_SEND intents",
+      "topic": "external-boundaries",
+      "why": "Observed in dev.keslorod.quickexpense (bc62e446, 78312f87; AiStatistics.kt and AskAiScreen.kt): MAX_INLINE=250_000 guards Android's ~1 MB Binder limit, while text/plain MIME, in-file prompt embedding, and clipboard copy worked around Gemini rejecting application/json and dropping EXTRA_TEXT with EXTRA_STREAM. Hypothesis because MIME/EXTRA_TEXT quirks are undocumented single-client behaviors that vary across target apps and versions."
+    }
+  },
+  {
+    "episode_source": "retro:Q:search-live-to-paged-find-reversal",
+    "tool": "remember",
+    "args": {
+      "text": "SQLite LIKE folds ASCII case only and silently misses non-ASCII (e.g., Cyrillic) case-insensitive matches. Avoid loading whole tables into memory to compensate; pair a coarse SQL keyset-cursor query on structured facets with bounded in-code batch refinement for Unicode text and nested child-row matching.",
+      "kind": "heuristic",
+      "basis": "observation",
+      "applies": ["sqlite"],
+      "excludes": ["sqlite-icu"],
+      "premise": "when implementing case-insensitive non-ASCII text search or nested child-item matching over paginated SQLite queries",
+      "topic": "data-integrity",
+      "why": "Observed in dev.keslorod.quickexpense (857d9569 -> reversed 30h later in c01cbcf0): full-period in-memory live filtering was replaced by SearchRepository's two-stage @RawQuery keyset-cursor filter plus bounded Kotlin batch refine() because SQLite LIKE is ASCII-only and cannot match Cyrillic case-insensitively or cleanly express per-split-item rules. Caveat: exact dataset/latency threshold motivating the live-to-Find UX reversal was not quantified.",
+      "alternatives": "Use SQLite FTS5 with the unicode61 tokenizer, bundle SQLite with the ICU extension, or maintain a dedicated normalized/lowercased search column."
+    }
+  },
+  {
+    "episode_source": "retro:Q:search-live-to-paged-find-reversal",
+    "tool": "remember",
+    "args": {
+      "text": "When paginating records ordered by a mutable sort key (e.g., editable timestamp) into a keyed UI list, editing an item so it crosses the cursor boundary causes it to reappear on a later page and trigger duplicate-key crashes or state corruption. Deduplicate appended pages by stable entity ID against already-loaded items.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["pagination"],
+      "premise": "when appending paginated results ordered by a mutable sort key into a keyed list UI",
+      "topic": "concurrency-state",
+      "why": "Observed in dev.keslorod.quickexpense commit 81bd2d58 (32 minutes after introducing SearchCursor(createdAt, id) pagination in c01cbcf0): editing an expense to an earlier date caused it to reappear in a subsequent keyset page and crash Compose LazyColumn with duplicate keys, fixed via HashSet deduplication by expenseId in AdvancedSearchViewModel. Caveat: no automated test was added for this fix in the diff."
+    }
+  },
+  {
+    "episode_source": "retro:Q:split-parent-category-semantics",
+    "tool": "remember",
+    "args": {
+      "text": "Avoid duplicating derived classification logic across ad-hoc DAO queries, screens, and exports; independent heuristics drift (e.g., list showing Mixed while details show Unsorted). Route every view and export through a single domain resolver backed by the same aggregation function used by analytics.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when a derived entity classification or summary label is shown across list, detail, and export views alongside analytics",
+      "topic": "ui-contracts",
+      "why": "Observed in dev.keslorod.quickexpense commit 45b164d3: Home labeled any categorized split Mixed via ExpenseDao.splitSortedIds() while TransactionDetailsScreen showed Unsorted. Fixed by deleting splitSortedIds() and routing Home, Details, and ExportWorker through CategoryDisplay.effectiveCategoryOf backed by StatisticsAggregation.buildCategoryFragments."
+    }
+  },
+  {
+    "episode_source": "retro:Q:split-parent-category-semantics",
+    "tool": "remember",
+    "args": {
+      "text": "In split/hierarchical editors where a parent classification serves as fallback for unallocated remainders or untyped children, do not clear or hide the parent field as soon as one child diverges—users lose track of where the remainder counts. Keep it visible with an explicit remainder label until allocation is complete and all children are classified.",
+      "kind": "heuristic",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when a parent record's classification acts as fallback/inheritance for unallocated remainders or untyped child items in a split editor",
+      "topic": "ui-contracts",
+      "why": "Observed in dev.keslorod.quickexpense (1ba15b34 -> reversed in 9dc00937 after closed testing): clearing and hiding the parent category picker on split divergence caused testers to lose track of unallocated amounts. Fixed in QuickAddScreen and SplitItemRow.UnallocatedRow by retaining the field as 'Category of the rest' until splitRestCents <= 0 and all top-level splits have categories.",
+      "alternatives": "Separate whole-entity classification from remainder fallback into an explicit remainder/unallocated row instead of overloading one parent field."
+    }
+  },
+  {
+    "episode_source": "retro:Q:hyperos-ime-composition-and-double-inset",
+    "tool": "remember",
+    "args": {
+      "text": "Reconstructing TextFieldValue (e.g., applying .uppercase() with a fresh TextRange) on every onValueChange discards TextFieldValue.composition, restarting IME composition and dropping/lagging characters when suggestions are active. Preserve the incoming TextFieldValue when text is unchanged, disable autocorrect for codes, and use VisualTransformation for display casing.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["jetpack-compose"],
+      "premise": "when normalizing or uppercasing short-code text inputs backed by TextFieldValue",
+      "topic": "external-boundaries",
+      "why": "Observed in dev.keslorod.quickexpense (f43bdd5d -> fixed in c3e13b6b after a HyperOS Android 16 tester report): SettingsScreen's currency TextValueSheet rebuilt TextFieldValue on every keystroke; fixed by preserving incoming TextFieldValue when transform(v.text) == v.text, setting autoCorrectEnabled=false, and adding UpperCaseTransformation with OffsetMapping.Identity. Caveat: no automated UI repro test was added."
+    }
+  },
+  {
+    "episode_source": "retro:Q:hyperos-ime-composition-and-double-inset",
+    "tool": "remember",
+    "args": {
+      "text": "Some OEM Android builds (observed on HyperOS/Android 16) shrink the window while still reporting full WindowInsets.ime, causing imePadding() on custom bottom overlays to double the offset and push sheets off-screen. Subtract any existing gap to maximumWindowMetrics before applying IME padding—only in full-screen windows, not multi-window/freeform.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": ["android"],
+      "excludes": ["multi-window", "freeform-window"],
+      "premise": "when positioning custom full-screen bottom overlays above the soft keyboard using IME insets",
+      "topic": "external-boundaries",
+      "why": "Observed in dev.keslorod.quickexpense (f43bdd5d -> c3e13b6b) via a HyperOS Android 16 tester report on BottomOverlay.kt. Hypothesis because it is a single-OEM workaround with no automated test, it is undocumented whether windowSoftInputMode/edge-to-edge interacted with the ROM quirk, and the screenHeightPx(view) gapBelow calculation assumes a full-screen bottom-aligned window (API 30+; breaks in multi-window/freeform).",
+      "alternatives": "Audit Activity windowSoftInputMode and edge-to-edge WindowCompat inset dispatch first, or use standard ModalBottomSheet / platform IME inset animations where supported."
+    }
+  },
+  {
+    "episode_source": "retro:Q:Q-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "Q-R1",
+      "reason": "Routine single-shot implementation of system/light/dark theme switching via SharedPreferences and AppCompatDelegate.setDefaultNightMode (dfe8b10c); no expectation mismatch, bugfix, reversal, or non-obvious failure mode."
+    }
+  },
+  {
+    "episode_source": "retro:Q:Q-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "Q-R2",
+      "reason": "Trivial 9-line UI footer rendering BuildConfig.VERSION_NAME and BuildConfig.VERSION_CODE in SettingsScreen (652c121d); zero architectural subtlety or transferable engineering lesson."
+    }
+  }
+]

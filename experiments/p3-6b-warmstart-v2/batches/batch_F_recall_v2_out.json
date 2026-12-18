@@ -1,0 +1,73 @@
+﻿[
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "reference data verification status gate hash chain audit ledger",
+      "scope": "data-integrity",
+      "limit": 5
+    },
+    "ok": true,
+    "output": "- [C26:v1, trial] {unverified} Content-addressed cache keys for generated assets must include every parameter that changes output (e.g., model_id alongside voice_id and input text); otherwise model upgrades serve stale legacy artifacts. Expose one public digest function shared by writer and freshness checker instead of duplicating hash formulas across modules. | premise: when caching generated assets (e.g., TTS audio, embeddings, rendered artifacts) by content digest across a producer and consumer\n- [C11:v1, trial] {unverified} Key deterministic restore IDs on a stable source-container identifier (sourceId) plus entity kind and source item ID, not a random per-export archiveId; keying on archiveId duplicates every item when importing successive snapshots of the same container. Also check archive.sourceId === targetId for same-container restore even if no original entries survive. | premise: when implementing non-destructive, idempotent restore across successive snapshot exports of the same source container\n- [C1:v1, trial, advisory] {unverified} Never use SQLite INSERT OR REPLACE (e.g., Room OnConflictStrategy.REPLACE) to ensure fixed-ID parent rows exist when child tables reference them with ON DELETE CASCADE: REPLACE executes DELETE+INSERT and silently wipes existing child links. Use INSERT OR IGNORE (or ON CONFLICT DO UPDATE) across both local and sync writers. (if: sqlite, foreign-keys)"
+  },
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "RBAC multi-role union separation of duties PostgreSQL RLS default privileges string heuristic",
+      "scope": "auth-security",
+      "limit": 5
+    },
+    "ok": true,
+    "output": "- [C13:v1, trial] {unverified} Never grant enduring privileged rights (such as backup export/restore) solely from an immutable createdBy column without verifying current active admin/owner membership. After ownership transfer or role removal, historical creators retain unintended access unless membership is checked first and post-transfer rights require explicit delegation. | premise: when authorizing privileged actions on shared or transferable resources that record a creator ID\n- [C17:v1, trial] {unverified} Avoid identifying authorization-exempt service accounts solely via string or email-domain conventions in a shared users table; prefer a non-forgeable typed account-type column. If a reserved namespace (e.g., an email domain) grants an authorization exemption, reject that namespace across every human creation, invitation, and email-change entry point. | premise: when human users and service/synthetic accounts share an identity store and authorization special-cases service accounts\n- [C12:v1, trial, advisory] {unverified} On endpoints accepting large import payloads (e.g., multi-megabyte JSON archives), run authorization prechecks and rate limits in a pre-parsing hook before reading or parsing the request body so unauthorized callers cannot force heavy parsing work. Return uniform 403 responses for non-members and unknown container IDs to avoid existence leaks. | premise: when exposing endpoints that accept large request bodies (e.g., multi-megabyte backup or bulk imports) (if: http-api)\n- [C16:v1, trial, advisory] {unverified} When an MV3 browser extension keeps vault encryption keys RAM-only in the service worker (locking on ~30 s idle restarts), worker termination drops the key while persisted session metadata survives, leaving stale active-user state or unguarded auth mutations. On startup with a null RAM key, immediately lock/clear stale sessions, mask active-user reads, and reject auth mutations. | premise: when an MV3 browser extension keeps vault encryption keys RAM-only in the service worker rather than persisting them across idle restarts (if: browser-extension)"
+  },
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "FOR UPDATE row lock transaction wrapper nested PoolClient rollback SMTP side effect race",
+      "scope": "concurrency-state",
+      "limit": 5
+    },
+    "ok": true,
+    "output": "- [C24:v1, trial] {unverified} When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot. | premise: when an out-of-band helper atomically merges keys into a shared ORM JSON/blob column while the caller still holds the parent model instance\n- [C27:v1, trial] {unverified} When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID. | premise: when two asynchronous event or webhook handlers must join independent state updates before executing a downstream side effect\n- [C23:v1, candidate, hypothesis] A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates. | premise: when protecting database read-modify-write transactions with a TTL-based cache or distributed mutex\n- [C22:v1, candidate, advisory] SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates. | premise: when performing concurrent cross-process read-modify-write updates on SQLite through an ORM (if: sqlite)"
+  },
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "external scanner ClamAV protocol reply parsing test double drift",
+      "scope": "external-boundaries",
+      "limit": 5
+    },
+    "ok": true,
+    "output": "- [C25:v1, trial] {unverified} When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates. | premise: when an optimization or pre-rendered cache tier degrades silently into a live fallback on miss\n- [C3:v1, candidate, hypothesis] External AI/chat tools may silently truncate large structured exports without error. Cap detail rows within a conservative character budget while keeping full-dataset aggregates, compact the wire format (e.g., positional rows plus a column header; pretty-print only for local preview), and end with an explicit end_of_data sentinel. | premise: when exporting structured multi-record datasets to external AI or chat tools with undocumented or bounded payload limits\n- [C20:v1, trial, advisory] {unverified} For operational outbound health gates whose probe errors (auth, unsupported command, transport timeout) are indistinguishable from target outages, fail open with loud logging when state is unknown and block only on positively observed down state. Prefer passive subscription on an existing READ-privileged event stream over WRITE-privileged polling. | premise: when gating non-security outbound operations on an external daemon or downstream health probe whose transport or permission errors can look like target downtime (not: security-gate, safety-critical)\n- [C10:v1, candidate, hypothesis, advisory] Some OEM Android builds (observed on HyperOS/Android 16) shrink the window while still reporting full WindowInsets.ime, causing imePadding() on custom bottom overlays to double the offset and push sheets off-screen. Subtract any existing gap to maximumWindowMetrics before applying IME padding—only in full-screen windows, not multi-window/freeform. | premise: when positioning custom full-screen bottom overlays above the soft keyboard using IME insets (if: android; not: multi-window, freeform-window)\n[+1 omitted by budget; use inspect or increase budget]"
+  },
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "deterministic race test mutation testing security review false positive fake real smoke test",
+      "scope": "testing-verification",
+      "limit": 5
+    },
+    "ok": true,
+    "output": "No matching memories."
+  },
+  {
+    "tool": "recall",
+    "episode_source": "retro:F:recall-check",
+    "agent_id": "retro_warm_v2_agent",
+    "args": {
+      "query": "FOR UPDATE select_for_update transaction lock race test review finding",
+      "limit": 6
+    },
+    "ok": true,
+    "output": "- [C24:v1, trial] {unverified} When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot. | premise: when an out-of-band helper atomically merges keys into a shared ORM JSON/blob column while the caller still holds the parent model instance\n- [C27:v1, trial] {unverified} When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID. | premise: when two asynchronous event or webhook handlers must join independent state updates before executing a downstream side effect\n- [C23:v1, candidate, hypothesis] A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates. | premise: when protecting database read-modify-write transactions with a TTL-based cache or distributed mutex\n- [C25:v1, trial] {unverified} When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates. | premise: when an optimization or pre-rendered cache tier degrades silently into a live fallback on miss\n- [C22:v1, candidate, advisory] SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates. (if: sqlite)"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {"episode_source":"retro:P:recall-check","tool":"recall","args":{"query":"backup restore sync import deduplication idempotent deterministic ID","scope":"data-integrity","limit":5}},
+  {"episode_source":"retro:P:recall-check","tool":"recall","args":{"query":"authorization RBAC pre-parsing rate limit service account email domain","scope":"auth-security","limit":5}},
+  {"episode_source":"retro:P:recall-check","tool":"recall","args":{"query":"UI cross-screen consistency edit form visibility terminology naming","scope":"ui-contracts","limit":5}},
+  {"episode_source":"retro:P:recall-check","tool":"recall","args":{"query":"payload size limit export overlay visibility guard external boundary","scope":"external-boundaries","limit":5}},
+  {"episode_source":"retro:P:recall-check","tool":"recall","args":{"query":"serialization conflict state reconciliation duplicate ID","scope":"concurrency-state","limit":5}}
+]

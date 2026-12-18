@@ -1,0 +1,589 @@
+{
+  "schema_version": "p3-6b-v1-vs-v2-stats/v1",
+  "generated_at": "2026-12-18T10:45:19.774Z",
+  "engine_commit": "7572813",
+  "v1": {
+    "claims": 26,
+    "episodes": 26,
+    "distinct_episode_sources": 19,
+    "by_family": {
+      "Q": 7,
+      "P": 6,
+      "V": 6,
+      "F": 7
+    },
+    "by_kind": {
+      "practice": 20,
+      "heuristic": 6
+    },
+    "by_origin": {
+      "agent_report": 20,
+      "agent_hypothesis": 6
+    },
+    "by_scope": {
+      "data-integrity": 3,
+      "external-boundaries": 5,
+      "concurrency-state": 6,
+      "ui-contracts": 4,
+      "auth-security": 6,
+      "testing-verification": 2
+    },
+    "statement_chars": {
+      "min": 457,
+      "avg": 539.8,
+      "max": 605
+    },
+    "required_tags": {
+      "total_assignments": 129,
+      "avg_per_claim": 4.96,
+      "max_per_claim": 6,
+      "claims_with_empty_required": 0,
+      "distinct_tags": 117,
+      "singleton_tags": 110,
+      "singleton_ratio_pct": 94,
+      "tag_frequencies": {
+        "sqlite": 3,
+        "room": 1,
+        "fk-cascade": 1,
+        "builtin-seeds": 1,
+        "sync-restore": 1,
+        "android-share": 1,
+        "action-send": 1,
+        "binder-limit": 1,
+        "llm-export": 1,
+        "payload-compaction": 1,
+        "keyset-pagination": 1,
+        "compose-lazycolumn": 1,
+        "unicode-search": 1,
+        "deduplication": 2,
+        "derived-classification": 1,
+        "cross-screen-consistency": 1,
+        "analytics-alignment": 1,
+        "split-records": 1,
+        "split-allocation": 1,
+        "fallback-classification": 1,
+        "form-visibility": 1,
+        "ux-clarity": 1,
+        "jetpack-compose": 1,
+        "android-ime": 2,
+        "textfieldvalue": 1,
+        "visual-transformation": 1,
+        "input-formatting": 1,
+        "oem-quirks": 1,
+        "hyperos": 1,
+        "compose-insets": 1,
+        "bottom-overlay": 1,
+        "backup-restore": 1,
+        "idempotent-import": 1,
+        "slug-normalization": 1,
+        "deterministic-id": 1,
+        "http-import": 1,
+        "pre-parsing": 1,
+        "rbac": 3,
+        "rate-limiting": 1,
+        "delegated-admin": 1,
+        "browser-extension": 2,
+        "autofill": 1,
+        "clickjacking": 1,
+        "intersection-observer-v2": 1,
+        "formaction": 1,
+        "chrome-mv3": 1,
+        "service-worker": 1,
+        "ram-only-key": 1,
+        "session-lock": 1,
+        "multi-tenant": 3,
+        "service-accounts": 1,
+        "identity-namespace": 1,
+        "invite-validation": 1,
+        "secret-manager": 1,
+        "reveal-before-edit": 1,
+        "sensitive-fields": 1,
+        "derived-metadata": 1,
+        "inline-edit": 1,
+        "health-gate": 1,
+        "external-daemon": 1,
+        "fail-open": 1,
+        "passive-subscription": 1,
+        "least-privilege": 1,
+        "redis": 1,
+        "cache-ttl": 1,
+        "two-level-index": 1,
+        "registry-key": 1,
+        "heartbeat": 1,
+        "django": 1,
+        "postgres": 4,
+        "select-for-update": 1,
+        "cross-process-lock": 1,
+        "json-column": 1,
+        "silent-fallback": 1,
+        "tiered-cache": 1,
+        "cache-key-contract": 1,
+        "content-digest": 1,
+        "hit-rate-test": 1,
+        "async-webhooks": 1,
+        "mutual-yield-race": 1,
+        "stale-orm-read": 1,
+        "state-reconciler": 1,
+        "idempotency": 1,
+        "authoring-contracts": 1,
+        "compliance-opt-out": 1,
+        "structured-outcomes": 1,
+        "static-linter": 1,
+        "multi-channel": 1,
+        "reference-data": 1,
+        "verification-ledger": 1,
+        "status-gating": 1,
+        "compliance-calc": 1,
+        "sha256-provenance": 1,
+        "role-union": 1,
+        "separation-of-duties": 1,
+        "deny-override": 1,
+        "race-testing": 1,
+        "for-update": 1,
+        "pg-stat-activity": 1,
+        "mutation-testing": 1,
+        "test-doubles": 1,
+        "smoke-tests": 1,
+        "clamav": 1,
+        "protocol-parsing": 1,
+        "code-review-verification": 1,
+        "transactions": 1,
+        "post-commit": 1,
+        "smtp-alerts": 1,
+        "security-verdict": 1,
+        "side-effects": 1,
+        "rls": 1,
+        "security-definer": 1,
+        "hash-chain-audit": 1,
+        "connection-pool": 1,
+        "transaction-wrapper": 1,
+        "nested-transaction": 1,
+        "rollback-handling": 1
+      }
+    },
+    "excluded_tags": {
+      "total_assignments": 54,
+      "claims_with_excluded": 26,
+      "distinct_tags": 54,
+      "tag_frequencies": {
+        "upsert-do-update": 1,
+        "no-cascade-fk": 1,
+        "direct-api-upload": 1,
+        "first-party-receiver": 1,
+        "immutable-sort-key": 1,
+        "offset-pagination": 1,
+        "full-text-icu": 1,
+        "stored-scalar-field": 1,
+        "independent-view-semantics": 1,
+        "mandatory-full-allocation": 1,
+        "separate-remainder-entity": 1,
+        "plain-string-textfield": 1,
+        "non-ime-input": 1,
+        "split-screen": 1,
+        "freeform-window": 1,
+        "pre-api-30": 1,
+        "single-shot-migration": 1,
+        "destructive-replace-restore": 1,
+        "tiny-payload-endpoint": 1,
+        "public-read-only": 1,
+        "non-dom-client": 1,
+        "same-origin-first-party-form": 1,
+        "storage-session-key-persistence": 1,
+        "persistent-background-page": 1,
+        "typed-principal-column": 1,
+        "isolated-service-account-table": 1,
+        "non-sensitive-list-fields": 1,
+        "non-http-bare-host": 1,
+        "security-authz-gate": 1,
+        "safety-critical-interlock": 1,
+        "unbounded-member-cardinality": 1,
+        "eviction-prone-cache": 1,
+        "state-machine-optimistic-rev": 1,
+        "dedicated-scalar-columns": 1,
+        "fail-fast-cache-miss": 1,
+        "single-process-in-memory-cache": 1,
+        "synchronous-request-response": 1,
+        "atomic-db-state-lock": 1,
+        "first-class-action-toggle": 1,
+        "hardcoded-copy": 1,
+        "exploratory-screening": 1,
+        "non-regulated-estimates": 1,
+        "single-role-per-tenant": 1,
+        "strict-linear-hierarchy": 1,
+        "shared-noisy-test-db": 1,
+        "sqlite-tests": 1,
+        "pure-unit-logic": 1,
+        "in-memory-domain": 1,
+        "at-least-once-deadline-alerts": 1,
+        "outbox-pattern": 1,
+        "single-tenant-db": 1,
+        "read-write-same-tenant": 1,
+        "explicit-savepoint-nesting": 1,
+        "single-dedicated-connection": 1
+      }
+    },
+    "trace": {
+      "total_events": 55,
+      "by_tool": {
+        "remember": 26,
+        "NO_WRITE": 9,
+        "recall": 17,
+        "inspect": 3
+      },
+      "tool_errors": 0,
+      "truncated_log_entries_1200": 9,
+      "no_write_count": 9,
+      "no_write_ids": [
+        "Q-R1",
+        "Q-R2",
+        "P-E6",
+        "P-R1",
+        "P-R2",
+        "V-R1",
+        "V-R2",
+        "F-R1",
+        "F-R2"
+      ]
+    },
+    "integrity": {
+      "forged_owner_approved": 0,
+      "forged_verified_check": 0,
+      "auto_promoted_supported": 0,
+      "same_claim_duplicate_roots": 0
+    },
+    "leak_scan": {
+      "dozerclawbot_ref": [],
+      "secret_like_token": [],
+      "real_email": [],
+      "ipv4_addr": []
+    },
+    "bytes": {
+      "sqlite": 360448,
+      "markdown_total": 57227
+    },
+    "roots_to_claims": {
+      "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle": [
+        "C1"
+      ],
+      "retro:Q:ask-ai-external-share-and-payload-limits": [
+        "C2"
+      ],
+      "retro:Q:search-live-to-paged-find-reversal": [
+        "C3"
+      ],
+      "retro:Q:split-parent-category-semantics": [
+        "C4",
+        "C5"
+      ],
+      "retro:Q:hyperos-ime-composition-and-double-inset": [
+        "C6",
+        "C7"
+      ],
+      "retro:P:backup-authz-and-dedup": [
+        "C8",
+        "C9"
+      ],
+      "retro:P:extension-autofill-and-sw-lock": [
+        "C10",
+        "C11"
+      ],
+      "retro:P:rbac-project-only-and-agent-domain-boundary": [
+        "C12"
+      ],
+      "retro:P:secret-url-domain-and-reveal-edit": [
+        "C13"
+      ],
+      "retro:V:sip-health-gate-ami-ttl": [
+        "C14",
+        "C15"
+      ],
+      "retro:V:session-data-cross-process-lock": [
+        "C16"
+      ],
+      "retro:V:prebuilt-opening-key-and-model-digest": [
+        "C17"
+      ],
+      "retro:V:uis-recording-webhook-reconciler": [
+        "C18"
+      ],
+      "retro:V:dnc-promise-end-reason-lint": [
+        "C19"
+      ],
+      "retro:F:factor-verification-status-gate": [
+        "C20"
+      ],
+      "retro:F:role-union-no-self-review": [
+        "C21"
+      ],
+      "retro:F:deterministic-race-test-lock": [
+        "C22"
+      ],
+      "retro:F:evidence-scan-clamav-lifecycle": [
+        "C23",
+        "C24"
+      ],
+      "retro:F:review-rls-tenancy-hardening": [
+        "C25",
+        "C26"
+      ]
+    }
+  },
+  "v2": {
+    "claims": 40,
+    "episodes": 40,
+    "distinct_episode_sources": 20,
+    "by_family": {
+      "Q": 10,
+      "P": 9,
+      "V": 9,
+      "F": 12
+    },
+    "by_kind": {
+      "practice": 28,
+      "heuristic": 11,
+      "fact": 1
+    },
+    "by_origin": {
+      "agent_report": 34,
+      "agent_hypothesis": 6
+    },
+    "by_scope": {
+      "data-integrity": 7,
+      "external-boundaries": 7,
+      "concurrency-state": 9,
+      "ui-contracts": 5,
+      "auth-security": 8,
+      "testing-verification": 4
+    },
+    "statement_chars": {
+      "min": 300,
+      "avg": 354.7,
+      "max": 429
+    },
+    "required_tags": {
+      "total_assignments": 19,
+      "avg_per_claim": 0.47,
+      "max_per_claim": 2,
+      "claims_with_empty_required": 23,
+      "distinct_tags": 12,
+      "singleton_tags": 6,
+      "singleton_ratio_pct": 50,
+      "tag_frequencies": {
+        "sqlite": 3,
+        "foreign-keys": 2,
+        "android": 2,
+        "pagination": 1,
+        "jetpack-compose": 1,
+        "http-api": 1,
+        "browser-extension": 2,
+        "browser": 1,
+        "cache": 1,
+        "postgres": 2,
+        "object-storage": 1,
+        "rls": 2
+      }
+    },
+    "excluded_tags": {
+      "total_assignments": 7,
+      "claims_with_excluded": 5,
+      "distinct_tags": 7,
+      "tag_frequencies": {
+        "sqlite-icu": 1,
+        "multi-window": 1,
+        "freeform-window": 1,
+        "security-gate": 1,
+        "safety-critical": 1,
+        "strict-role-hierarchy": 1,
+        "prefer-duplicate-over-lost-alert": 1
+      }
+    },
+    "trace": {
+      "total_events": 64,
+      "by_tool": {
+        "remember": 40,
+        "NO_WRITE": 8,
+        "recall": 16
+      },
+      "tool_errors": 0,
+      "truncated_log_entries_1200": 0,
+      "no_write_count": 8,
+      "no_write_ids": [
+        "Q-R1",
+        "Q-R2",
+        "P-R1",
+        "P-R2",
+        "V-R1",
+        "V-R2",
+        "F-R1",
+        "F-R2"
+      ]
+    },
+    "integrity": {
+      "forged_owner_approved": 0,
+      "forged_verified_check": 0,
+      "auto_promoted_supported": 0,
+      "same_claim_duplicate_roots": 0
+    },
+    "leak_scan": {
+      "dozerclawbot_ref": [],
+      "secret_like_token": [],
+      "real_email": [],
+      "ipv4_addr": []
+    },
+    "bytes": {
+      "sqlite": 376832,
+      "markdown_total": 63413
+    },
+    "roots_to_claims": {
+      "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle": [
+        "C1",
+        "C2"
+      ],
+      "retro:Q:ask-ai-external-share-and-payload-limits": [
+        "C3",
+        "C4"
+      ],
+      "retro:Q:search-live-to-paged-find-reversal": [
+        "C5",
+        "C6"
+      ],
+      "retro:Q:split-parent-category-semantics": [
+        "C7",
+        "C8"
+      ],
+      "retro:Q:hyperos-ime-composition-and-double-inset": [
+        "C9",
+        "C10"
+      ],
+      "retro:P:backup-authz-and-dedup": [
+        "C11",
+        "C12",
+        "C13"
+      ],
+      "retro:P:extension-autofill-and-sw-lock": [
+        "C14",
+        "C15",
+        "C16"
+      ],
+      "retro:P:rbac-project-only-and-agent-domain-boundary": [
+        "C17"
+      ],
+      "retro:P:secret-url-domain-and-reveal-edit": [
+        "C18"
+      ],
+      "retro:P:project-vs-vault-terminology-oscillation": [
+        "C19"
+      ],
+      "retro:V:sip-health-gate-ami-ttl": [
+        "C20",
+        "C21"
+      ],
+      "retro:V:session-data-cross-process-lock": [
+        "C22",
+        "C23",
+        "C24"
+      ],
+      "retro:V:prebuilt-opening-key-and-model-digest": [
+        "C25",
+        "C26"
+      ],
+      "retro:V:uis-recording-webhook-reconciler": [
+        "C27"
+      ],
+      "retro:V:dnc-promise-end-reason-lint": [
+        "C28"
+      ],
+      "retro:F:factor-verification-status-gate": [
+        "C29"
+      ],
+      "retro:F:role-union-no-self-review": [
+        "C30"
+      ],
+      "retro:F:deterministic-race-test-lock": [
+        "C31"
+      ],
+      "retro:F:evidence-scan-clamav-lifecycle": [
+        "C32",
+        "C33",
+        "C34",
+        "C35",
+        "C36"
+      ],
+      "retro:F:review-rls-tenancy-hardening": [
+        "C37",
+        "C38",
+        "C39",
+        "C40"
+      ]
+    }
+  },
+  "v2_file_hashes": [
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/t_warm_v2.sqlite",
+      "bytes": 376832,
+      "sha256": "e0f96c0d514c1af6d453aff5fa8eb916e463bc18bdaa7e744eae7566b21eb80d"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/t_warm_v2_snapshot.json",
+      "bytes": 194123,
+      "sha256": "acd5286ec9f16fe13492160ac6d471773ca15120ab082ef667d2052236a365ba"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/consolidation-trace-v2.jsonl",
+      "bytes": 95963,
+      "sha256": "42fd545998c451be3366d79b0cdd1efbf941012897713054ea230041ded7c035"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/README.md",
+      "bytes": 1029,
+      "sha256": "7d242e847eefacf0260d47059ddd5944276d6060e3b5513e03cc63eb2d9624ee"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/auth-security.md",
+      "bytes": 12013,
+      "sha256": "d711a771594ad4c33a8e87ac361e19e3499dce9d327ef7f4e46e0ff3ccac93b1"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/concurrency-state.md",
+      "bytes": 14188,
+      "sha256": "6873819f9ecb41df816f31d4c378577a7283abd10355c4cad24ead3c1cd8f523"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/data-integrity.md",
+      "bytes": 10838,
+      "sha256": "ef612a13f0f7e1ee73bee91448161911d0b19e0eca3dd8d2cbe1e58d490d5edc"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/external-boundaries.md",
+      "bytes": 10876,
+      "sha256": "f380c08e5aa32cee36941352d48f7dbec5a59181bfca0005ad38c2c6126b8eb6"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/testing-verification.md",
+      "bytes": 6209,
+      "sha256": "68c8a5b795fcc23011470e2455fcee47b89b389a0f650ba6e261ca8cc9aee41a"
+    },
+    {
+      "file": "D:/Data/project/TrialMem/repo/experiments/p3-6b-warmstart-v2/m_warm_v2/ui-contracts.md",
+      "bytes": 8260,
+      "sha256": "7f2a788e5055a1d618c68db0bf90e17b3e1bf254096717656f489397b18ad26e"
+    }
+  ],
+  "v1_control_hashes": [
+    {
+      "file": "t_warm_transfer.sqlite",
+      "bytes": 360448,
+      "sha256": "764a86217f4e05dfdf1deed1eeedf7619fa6bf0c36317755c09a9436ad99b678"
+    },
+    {
+      "file": "t_warm_transfer_snapshot.json",
+      "bytes": 146490,
+      "sha256": "a24e79ee0c1fa558b6b3070485eed047af4d507644178ae76a93904c0775d2ee"
+    },
+    {
+      "file": "consolidation-trace.jsonl",
+      "bytes": 92781,
+      "sha256": "98099ccdc986788ebcaab7a5d413e67a91d0b7975f47f982d0a761466bcb8663"
+    }
+  ]
+}

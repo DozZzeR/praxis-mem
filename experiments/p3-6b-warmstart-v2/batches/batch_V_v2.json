@@ -1,0 +1,142 @@
+[
+  {
+    "episode_source": "retro:V:sip-health-gate-ami-ttl",
+    "tool": "remember",
+    "args": {
+      "text": "For operational outbound health gates whose probe errors (auth, unsupported command, transport timeout) are indistinguishable from target outages, fail open with loud logging when state is unknown and block only on positively observed down state. Prefer passive subscription on an existing READ-privileged event stream over WRITE-privileged polling.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "excludes": ["security-gate", "safety-critical"],
+      "premise": "when gating non-security outbound operations on an external daemon or downstream health probe whose transport or permission errors can look like target downtime",
+      "topic": "external-boundaries",
+      "why": "Observed in Family V (voice_bot_core: 70341db6 -> 25c978c0 -> e31f4982): fail-closed AMI polling (PJSIPShowRegistrations) lacked WRITE privilege and hit an invalid command on Asterisk 16+, causing 482 'SIP trunks DOWN' logs and 0 calls for a day (while tests only exercised an inlined helper instead of check_sip_registered()). Replaced with fail-open passive Event: Registry subscription over READ privilege. Caveat: missed-outage false-negative rate was not quantified, and visibility depends on the subscriber staying connected."
+    }
+  },
+  {
+    "episode_source": "retro:V:sip-health-gate-ami-ttl",
+    "tool": "remember",
+    "args": {
+      "text": "In a two-level cache registry combining an index/membership key with per-item TTL keys, never assign a TTL to the index key while updating it only when a new member appears—the index silently expires while live per-item keys keep refreshing. Either refresh the index key's TTL on every item write or omit its TTL (for bounded keyspaces) and tolerate eviction.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["cache"],
+      "premise": "when maintaining a two-level cache registry consisting of an index/membership key alongside per-item keys with TTLs",
+      "topic": "concurrency-state",
+      "why": "Observed in Family V (voice_bot_core: ff9de92b, engine/sip_state.py): live measurement showed _INDEX_KEY (sip_trunks) expiring at 221s while per-trunk keys remained live at 528s/552s, leaving may_dial() blind for 13 hours because _INDEX_KEY was only written inside `if trunk not in known:`. Fixed via cache.set(..., None) pinned by test_the_trunk_index_does_not_expire. Caveat: timeout=None assumes bounded keys and no Redis eviction.",
+      "alternatives": "Refresh the index key's TTL on every per-item heartbeat/write (or use a Redis sorted set / hash with explicit pruning) when the keyspace is unbounded or retention must expire."
+    }
+  },
+  {
+    "episode_source": "retro:V:session-data-cross-process-lock",
+    "tool": "remember",
+    "args": {
+      "text": "SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates.",
+      "kind": "fact",
+      "basis": "observation",
+      "applies": ["sqlite"],
+      "premise": "when performing concurrent cross-process read-modify-write updates on SQLite through an ORM",
+      "topic": "concurrency-state",
+      "why": "Observed in Family V (voice_bot_core 1f339442 -> 60d85a3e, coordinated with fotodetstvo-voice-bot 1276e2c0): merge_session_data() wrapped select_for_update() in broad except Exception returning False; because select_for_update() is a no-op on SQLite and callers ignored the boolean return, contention silently risked dropped writes until wrapped in cross-process Redis mutex engine.locks.serialized().",
+      "alternatives": "Move critical lifecycle flags out of a shared JSON blob into dedicated columns or use SQLite BEGIN IMMEDIATE transactions."
+    }
+  },
+  {
+    "episode_source": "retro:V:session-data-cross-process-lock",
+    "tool": "remember",
+    "args": {
+      "text": "A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": [],
+      "premise": "when protecting database read-modify-write transactions with a TTL-based cache or distributed mutex",
+      "topic": "concurrency-state",
+      "why": "Derived in Family V (voice_bot_core: 60d85a3e -> bee31199, dialogs/session_data.py): after switching merge_session_data() to Redis serialized(ttl=10), select_for_update() was restored inside it to close the TTL-expiry hole on Postgres. Marked hypothesis because tests ran on SQLite spying only on QuerySet.select_for_update without empirically testing Postgres blocking, and serialized() owner-checked release was not visible in the diff.",
+      "alternatives": "Use dedicated database columns or atomic SQL/JSONB updates (e.g., Postgres jsonb_set) with optimistic revision checks instead of whole-column read-modify-write."
+    }
+  },
+  {
+    "episode_source": "retro:V:session-data-cross-process-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when an out-of-band helper atomically merges keys into a shared ORM JSON/blob column while the caller still holds the parent model instance",
+      "topic": "concurrency-state",
+      "why": "Observed in Family V (single coordinated incident: voice_bot_core 1f339442 and fotodetstvo-voice-bot 1276e2c0): a stale Celery webhook overwrite previously erased live_call_finished_at and blocked a line for 15 minutes; migrating finish_call required both updating the caller's in-memory session_data (for subsequent CRM reports) and removing 'session_data' from finish_call's trailing update_fields."
+    }
+  },
+  {
+    "episode_source": "retro:V:prebuilt-opening-key-and-model-digest",
+    "tool": "remember",
+    "args": {
+      "text": "When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when an optimization or pre-rendered cache tier degrades silently into a live fallback on miss",
+      "topic": "external-boundaries",
+      "why": "Observed in Family V (fotodetstvo-voice-bot c6d29636, GF-92): call_planner stored opening audio under 'opening' while graph_runtime queried 'start_prompt' on the latest contact work item; silent fallback to dynamic_tts left Level 0 pre-built openings at 0% hit rate (19/19 live turns with 3-4s pause) until a user complained. Fixed via explicit key mapping, session_data['work_item_id'] binding, and coupled planner/resolver tests."
+    }
+  },
+  {
+    "episode_source": "retro:V:prebuilt-opening-key-and-model-digest",
+    "tool": "remember",
+    "args": {
+      "text": "Content-addressed cache keys for generated assets must include every parameter that changes output (e.g., model_id alongside voice_id and input text); otherwise model upgrades serve stale legacy artifacts. Expose one public digest function shared by writer and freshness checker instead of duplicating hash formulas across modules.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when caching generated assets (e.g., TTS audio, embeddings, rendered artifacts) by content digest across a producer and consumer",
+      "topic": "data-integrity",
+      "why": "Observed in Family V (single coordinated fix across voice_bot_core eb1c3f20 and fotodetstvo-voice-bot b98f521a/dc19de63, GF-90): omitting model_id from audio token digests left 13 old v2 TTS files addressable after switching pre-render to eleven_v3; fixed by promoting public token_digest(voice_id, value, model='') shared by renderer and _prebuilt_matches_text(). Caveat: dc19de63 still sourced voice_id and model_id from two separate helpers.",
+      "alternatives": "Store the rendered text and model metadata directly alongside the asset URL in the plan record instead of reconstructing the cache digest on read."
+    }
+  },
+  {
+    "episode_source": "retro:V:uis-recording-webhook-reconciler",
+    "tool": "remember",
+    "args": {
+      "text": "When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when two asynchronous event or webhook handlers must join independent state updates before executing a downstream side effect",
+      "topic": "concurrency-state",
+      "why": "Observed in Family V (fotodetstvo-voice-bot: a77066a5/cda9d485 GF-69 -> d6acce3f GF-96): despite premature-link suppression and Celery --concurrency=1, a live 2026-09-01 1-second overlap caused enrichment to yield (no report_comment_ids yet) and finalizer to hold a 3s-stale attempt (no recording_url), leaving the recording unattached. Fixed via refresh_from_db() plus periodic attach_missing_recordings_task. Caveat: querying latest attempt (.order_by('-id').first()) rather than exact attempt ID risks mis-binding on retries.",
+      "alternatives": "Use a row-level database lock and explicit state-machine transition around both fields to complete the join immediately on whichever event arrives second."
+    }
+  },
+  {
+    "episode_source": "retro:V:dnc-promise-end-reason-lint",
+    "tool": "remember",
+    "args": {
+      "text": "Bind compliance and backend side effects (e.g., DNC opt-out) to structured outcome codes or explicit action flags across every outreach channel rather than parsing reply text, and pair them with an authoring-time linter reading the same single-sourced config to catch copy promising unexecuted actions—accounting for all supported locales if using text patterns.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when user-facing copy in a dialogue or workflow authoring system is editable independently of structured outcome codes that trigger backend side effects (e.g., opt-out, cancellation, escalation)",
+      "topic": "ui-contracts",
+      "why": "Observed in Family V (single coordinated fix across voice_bot_demo 9a8fb5ac/f6ddfd09 and voice_bot_core eedf1949): a live scenario promised list removal on a non-DNC ending without setting opted_out_at; fixed by binding Telegram/WhatsApp opt-out to settings.DNC_END_REASONS and adding Studio WARNING lint removal_promised_but_not_honoured reading the same setting. Caveat: _REMOVAL_PROMISE_RE was Russian-only (misses added locales) and fallback tuples remained duplicated.",
+      "alternatives": "Make opt-out or side-effect execution a first-class boolean/action field with a dedicated authoring UI toggle rather than an implicit convention over string outcome slugs."
+    }
+  },
+  {
+    "episode_source": "retro:V:V-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "V-R1",
+      "reason": "Routine additive static HTML/CSS healthcheck help page behind @login_required (fotodetstvo-voice-bot 5ffcd354); no bugfix, assumption reversal, or non-obvious failure boundary."
+    }
+  },
+  {
+    "episode_source": "retro:V:V-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "V-R2",
+      "reason": "Clean, self-contained listed='false' localization manifest flag with 3 passing unit tests (voice_bot_core 30a346b7); no failure mode, reversal, or hidden edge case."
+    }
+  }
+]

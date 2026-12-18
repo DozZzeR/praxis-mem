@@ -1,0 +1,7 @@
+[
+  {"episode_source":"retro:V:recall-check","tool":"recall","args":{"query":"health probe fail-closed fail-open silent fallback external daemon protocol","scope":"external-boundaries","limit":5}},
+  {"episode_source":"retro:V:recall-check","tool":"recall","args":{"query":"cross-process lock select_for_update sqlite cache TTL expiry webhook race state reconciler","scope":"concurrency-state","limit":5}},
+  {"episode_source":"retro:V:recall-check","tool":"recall","args":{"query":"sqlite cache digest key mismatch single source of truth derived data consistency","scope":"data-integrity","limit":5}},
+  {"episode_source":"retro:V:recall-check","tool":"recall","args":{"query":"authoring contract user-facing copy promise runtime action linter single source of truth","scope":"ui-contracts","limit":5}},
+  {"episode_source":"retro:V:recall-check","tool":"recall","args":{"query":"test double inline helper mock silent fallback verification","scope":"testing-verification","limit":5}}
+]

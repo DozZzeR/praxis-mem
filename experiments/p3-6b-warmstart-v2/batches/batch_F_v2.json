@@ -1,0 +1,178 @@
+[
+  {
+    "episode_source": "retro:F:factor-verification-status-gate",
+    "tool": "remember",
+    "args": {
+      "text": "When versioned reference constants coexist with unverified placeholders, separate draft screening profiles from status-gated reporting profiles, track verification status per independent dimension (e.g., per GWP set), and enforce via automated test that every active verified/official row—including method rows—maps to a primary-source SHA-256 ledger entry.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when a calculation or compliance engine stores versioned reference constants alongside draft or unverified placeholders",
+      "topic": "data-integrity",
+      "why": "Observed in Family F (kenyaESG/engine 77791e19, 8a80bb10, 7ae000cb, c29e084f; later ported within the same lineage to kenyaESG/backend): primary-source PDF checks with SHA-256 ledger.csv replaced memory-typed fuel densities, fixed SF6 AR6 GWP (25200 -> 24300), split per-set GWP status, and surfaced wood moisture and forklift-classification modeling gaps. Caveat: verification reached single-checker 'verified' (not second-expert 'official'), UK DESNZ proxies remained flagged, and src/library.js was truncated in extract."
+    }
+  },
+  {
+    "episode_source": "retro:F:role-union-no-self-review",
+    "tool": "remember",
+    "args": {
+      "text": "When a user can hold multiple non-hierarchical links to the same tenant (e.g., internal member plus external consultant), avoid collapsing them via an arbitrary strongest-role-wins ranking that creates tie-breaker bugs and hides conflicting duties. Model authorization as a union of roles plus explicit separation-of-duties deny-overrides, keeping role-group predicates in the domain layer rather than string prefixes.",
+      "kind": "heuristic",
+      "basis": "observation",
+      "applies": [],
+      "excludes": ["strict-role-hierarchy"],
+      "premise": "when a user can hold multiple independent, non-hierarchical access links to the same tenant or resource",
+      "topic": "auth-security",
+      "why": "Observed in Family F (kenyaESG/backend 74f44d60 -> 82845998 -> f1a7b3a8, DECISIONS 2.2-2.3): Stryker mutation testing exposed input-order bias and an arbitrary group_owner vs company_admin STRENGTH tie-breaker; replaced with rolesOf()+canAny() union plus a company-side self-review ban (and REVIEW.md later caught a fragile r.startsWith('consultant_') check). Caveat: domain access.ts/identity.ts hunks in f1a7b3a8 were truncated in extract, and owner clarification on multi-hat users co-drove the reversal."
+    }
+  },
+  {
+    "episode_source": "retro:F:deterministic-race-test-lock",
+    "tool": "remember",
+    "args": {
+      "text": "Do not rely on Promise.all alone to test PostgreSQL SELECT ... FOR UPDATE invariants: parallel calls can overlap in isolated (-t) runs yet miss overlap under full-file jitter, letting lock-removal mutants survive. Hold target rows in an external FOR UPDATE transaction, poll pg_stat_activity (wait_event_type='Lock') until expected waiters block, commit to release simultaneously, and confirm the mutant fails in a full-file run.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["postgres"],
+      "premise": "when writing integration tests to verify PostgreSQL SELECT ... FOR UPDATE row-locking invariants",
+      "topic": "testing-verification",
+      "why": "Observed in Family F (kenyaESG/backend 9f3d0523 -> a2e19a0e -> 2fc5c4c3 -> 2a18329c, auth.int.test.ts and WORKFLOW.md §3a): Promise.all failed to reliably kill the missing-FOR-UPDATE mutant (1ed330d5671d) in full-file runs until replaced with an external holder transaction + pg_stat_activity waiter barrier (later reused intra-lineage in f60a30ed). Caveat: global pg_stat_activity count assumes no unrelated concurrent lock waiters on the test DB."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "Pair lightweight in-process fakes with at least one containerized smoke test against the real external dependency to catch protocol and signature drift (e.g., real ClamAV matching EICAR only at byte 0 vs a fake's substring match). For host-run tests where host antivirus intercepts real EICAR payloads, use a separate synthetic marker while keeping real EICAR in containerized smoke tests.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when external daemon or protocol integrations (e.g., virus scanners, object stores) are tested primarily against in-process fakes",
+      "topic": "testing-verification",
+      "why": "Observed in Family F (kenyaESG/backend 61240376, fake-clamd.ts, smoke.mjs, files.int.test.ts): wiring real ClamAV into make smoke revealed that prepending '%PDF-1.4\\n' before EICAR returned clean under real ClamAV (despite fake-clamd's includes() passing) and Windows host AV blocked EICAR in host temp dirs. Fixed by aligning fake-clamd to startsWith and separating FAKE_VIRUS (host) from real EICAR (container smoke)."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "Never validate security-sensitive external daemon replies with permissive suffix or substring checks (e.g., endsWith('OK'), which falsely treats 'stream: NOT OK' as clean) or truncated magic-byte prefixes (e.g., 2-byte JPEG FF D8). Match exact protocol response tokens and full magic-byte signatures, backed by adversarial negative boundary tests.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when parsing text-based external daemon replies or validating uploaded file magic bytes at a security boundary",
+      "topic": "external-boundaries",
+      "why": "Observed in Family F (kenyaESG/backend 5a898859, packages/domain/test/files.test.ts and packages/db/test-int/storage.int.test.ts): autonomous mutation pass (make attack block=files) exposed weak validation accepting 2-byte JPEG 'FF D8 00 00' and clamd replies ending with 'OK' such as 'stream: NOT OK\\0'."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "When uploading blobs to object storage before recording metadata in a state-gated DB table, re-check the parent entity's mutable state under a row lock inside the insert transaction (returning 409 on state transition), delete the uploaded object on any non-success outcome, and backstop with a periodic orphan cleanup job for older blobs left behind by crashes.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["object-storage"],
+      "premise": "when uploading blobs to object storage before inserting metadata rows into a state-gated database record",
+      "topic": "concurrency-state",
+      "why": "Observed in Family F (kenyaESG/backend f60a30ed, apps/api/src/files.ts, apps/worker/src/main.ts, files.int.test.ts): closed the upload-vs-period-transition race by locking the period row before insert (returning 409 period_changed if no longer draft), deleting the S3 object whenever outcome.code !== 201, and adding a 24h nightly files.cleanup orphan sweep."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "Send external notifications (e.g., SMTP virus-found alerts) after committing security-critical DB state transitions so transient delivery failures do not roll back quarantine verdicts into repeated re-scan and duplicate-alert loops. Reserve in-transaction notifications (or use a transactional outbox) for workflows where losing an alert is worse than sending duplicates.",
+      "kind": "heuristic",
+      "basis": "observation",
+      "applies": [],
+      "excludes": ["prefer-duplicate-over-lost-alert"],
+      "premise": "when a database transaction commits a security-critical state transition (e.g., malware quarantine) that also triggers an external notification (e.g., SMTP email)",
+      "topic": "concurrency-state",
+      "why": "Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md §9, files.int.test.ts): sending virus alerts inside the scan transaction caused SMTP errors to roll back infected status to pending_scan, fixed by committing quarantine first (plus FILES_SCAN_LOCK singleton). Explicitly bounded because REVIEW.md §9 notes deadlines.ts:115 intentionally kept reminder emails inside transactions ('prefer duplicate over lost alert'). Caveat: packages/db/src/files.ts diff body was truncated in extract.",
+      "alternatives": "Use a transactional outbox table when both durable state transition and guaranteed at-least-once notification delivery are required."
+    }
+  },
+  {
+    "episode_source": "retro:F:evidence-scan-clamav-lifecycle",
+    "tool": "remember",
+    "args": {
+      "text": "Always verify external or automated code-review recommendations against the implemented state machine and live callers before applying them: findings grounded in roadmap docs or outdated specs can contradict actual states (e.g., blocking 'draft' transitions when 'ready' does not exist) and break working flows if applied blindly.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when triaging external or automated code-review findings that reference design docs, roadmaps, or inferred invariants",
+      "topic": "testing-verification",
+      "why": "Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md Top-10 #10 & chunk 5 access.ts:157): reviewer recommended restricting report.request_review to 'ready'/'returned' per roadmap docs, but periods.ts only implemented draft/in_review/signed_off/submitted—implementer explicitly declined to avoid breaking review submission and escalated the spec discrepancy."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "In PostgreSQL multi-tenant RLS, do not trust session-variable equality (app.company_id) alone: verify active user membership and write-role predicates inside RLS via SECURITY DEFINER helpers, revoke fail-open ALTER DEFAULT PRIVILEGES and direct auth/session table access, and count both used and unused tokens in issuance rate limits to prevent ask-use-ask loops.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["postgres", "rls"],
+      "premise": "when enforcing multi-tenant isolation and write permissions via PostgreSQL Row-Level Security and session variables",
+      "topic": "auth-security",
+      "why": "Observed in Family F (kenyaESG/backend 87702272 -> 202dab08, REVIEW.md & 0011_rls_membership.sql, auth/routes.ts, auth.int.test.ts): security review exposed forged app.company_id RLS bypass, fail-open default privileges, missing write-role RLS checks, and login-link rate limits counting only unused links. Caveat: DECISIONS.md §8 entries remain proposed/pending owner confirmation, and tail of 0011 SQL was truncated in extract."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "Guard pooled SQL transaction wrappers against nested calls on the same connection (track active clients in a WeakSet and throw before issuing BEGIN), otherwise an inner COMMIT silently commits the outer transaction early. If ROLLBACK throws, discard/destroy the broken connection via client.release(err) instead of returning it to the pool in a dirty state.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when wrapping pooled SQL database connections in a helper that manages BEGIN/COMMIT/ROLLBACK transactions",
+      "topic": "concurrency-state",
+      "why": "Observed in Family F (kenyaESG/backend 03014576, packages/db/src/tenant.ts and tenancy.int.test.ts): security review caught that nested withTenant() on one PoolClient silently committed outer transactions early and failed rollbacks risked returning poisoned clients; fixed via inTenant WeakSet guard and client.release(broken).",
+      "alternatives": "Support explicit nested SAVEPOINT semantics if nested transactional helpers are intentionally required."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "When tightening RLS read restrictions on an append-only hash-chained audit journal, verify whether write-only cross-tenant actors can still obtain prev_hash; otherwise writers read null and silently fork a disconnected hash chain that tamper audits flag as corrupted. Expose a minimal SECURITY DEFINER tip-lookup returning only the latest hash without leaking row payloads.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["rls"],
+      "premise": "when append-only hash-chained audit logs coexist with row-level security policies that restrict read access for some writers",
+      "topic": "data-integrity",
+      "why": "Observed in Family F (kenyaESG/backend 202dab08, REVIEW.md §9, 0011_rls_membership.sql): tightening RLS blocked consulting firms from reading client journals, causing appendEvent to see prev_hash=null and start a broken chain until SECURITY DEFINER app_journal_last_hash() was added. Caveat: events.ts body was truncated in extract and DECISIONS.md 8.4 (firm append-only journal access) awaits owner confirmation."
+    }
+  },
+  {
+    "episode_source": "retro:F:review-rls-tenancy-hardening",
+    "tool": "remember",
+    "args": {
+      "text": "High unit/integration coverage and module-scoped mutation testing (e.g., Stryker or per-block LLM attacks) validate stated feature rules within existing trust assumptions, but miss cross-cutting architectural flaws such as fail-open default privileges, RLS trust assumptions, and nested transaction wrappers. Complement them with whole-system read-only security reviews.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": [],
+      "premise": "when using unit/integration suites and module-scoped mutation testing to verify a multi-layer backend",
+      "topic": "testing-verification",
+      "why": "Hypothesized from Family F (kenyaESG/backend 87702272 -> 202dab08 -> 03014576 -> 074e84e1, REVIEW.md): despite ~100% Stryker mutation coverage on domain code and block-scoped make attack passes, an independent read-only whole-system review uncovered systemic DB/RLS, default-privilege, rate-limit, and PoolClient transaction flaws across layers."
+    }
+  },
+  {
+    "episode_source": "retro:F:F-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "F-R1",
+      "reason": "Routine additive UI highlight and pulse animation polish in ecokenia/kam-flow-demo (2a5eb94a, 2 files, 45 insertions); no failed assumption, bugfix, reversal, or boundary defect."
+    }
+  },
+  {
+    "episode_source": "retro:F:F-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "F-R2",
+      "reason": "Routine forward CLI onboarding command (make firm), smoke-test extension, and mutation-block registration in kenyaESG/backend (2cc2e5a0) following established conventions; no incident, correction, or counterexample."
+    }
+  }
+]

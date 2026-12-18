@@ -1,0 +1,8 @@
+[
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"reference data verification status gate hash chain audit ledger","scope":"data-integrity","limit":5}},
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"RBAC multi-role union separation of duties PostgreSQL RLS default privileges string heuristic","scope":"auth-security","limit":5}},
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"FOR UPDATE row lock transaction wrapper nested PoolClient rollback SMTP side effect race","scope":"concurrency-state","limit":5}},
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"external scanner ClamAV protocol reply parsing test double drift","scope":"external-boundaries","limit":5}},
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"deterministic race test mutation testing security review false positive fake real smoke test","scope":"testing-verification","limit":5}},
+  {"episode_source":"retro:F:recall-check","tool":"recall","args":{"query":"FOR UPDATE select_for_update transaction lock race test review finding","limit":6}}
+]

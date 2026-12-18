@@ -1,0 +1,3355 @@
+{
+  "schema_version": "p3-6b-warm-snapshot-v2/v1",
+  "engine_commit": "7572813",
+  "agent_id": "retro_warm_v2_agent",
+  "pre_registered_order": [
+    "Q",
+    "P",
+    "V",
+    "F"
+  ],
+  "claim_count": 40,
+  "episode_count": 40,
+  "scopes": [
+    {
+      "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+      "parent_id": null,
+      "slug": "auth-security",
+      "path": "auth-security",
+      "display_name": "Authorization & Security Boundaries",
+      "claim_count": 8,
+      "direct_claim_count": 8,
+      "has_children": false,
+      "revision": 1,
+      "description": "RBAC, multi-tenant RLS, privilege separation, browser/extension security guards, and identity namespaces."
+    },
+    {
+      "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+      "parent_id": null,
+      "slug": "concurrency-state",
+      "path": "concurrency-state",
+      "display_name": "Concurrency, Locking & State",
+      "claim_count": 9,
+      "direct_claim_count": 9,
+      "has_children": false,
+      "revision": 1,
+      "description": "Cross-process locking, transaction boundaries, async webhook races, state reconciliation, caching and TTLs."
+    },
+    {
+      "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+      "parent_id": null,
+      "slug": "data-integrity",
+      "path": "data-integrity",
+      "display_name": "Data Integrity & Persistence",
+      "claim_count": 7,
+      "direct_claim_count": 7,
+      "has_children": false,
+      "revision": 1,
+      "description": "Schema/FK constraints, migrations, backup/restore deduplication, reference-data verification, and derived-data consistency."
+    },
+    {
+      "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+      "parent_id": null,
+      "slug": "external-boundaries",
+      "path": "external-boundaries",
+      "display_name": "External Protocols & Platform Boundaries",
+      "claim_count": 7,
+      "direct_claim_count": 7,
+      "has_children": false,
+      "revision": 1,
+      "description": "Health probes, silent fallbacks, third-party daemon/scanner/share-target quirks, payload limits, and OS/OEM input/layout behavior."
+    },
+    {
+      "id": "a1b2406f-1902-4158-ab48-7eb9f8995f61",
+      "parent_id": null,
+      "slug": "testing-verification",
+      "path": "testing-verification",
+      "display_name": "Testing, Mutation & Review Verification",
+      "claim_count": 4,
+      "direct_claim_count": 4,
+      "has_children": false,
+      "revision": 1,
+      "description": "Deterministic race tests, test-double vs real-dependency drift, mutation testing limits, and verifying review findings against actual code."
+    },
+    {
+      "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+      "parent_id": null,
+      "slug": "ui-contracts",
+      "path": "ui-contracts",
+      "display_name": "UI & Authoring Contracts",
+      "claim_count": 5,
+      "direct_claim_count": 5,
+      "has_children": false,
+      "revision": 1,
+      "description": "Cross-screen display consistency, user-facing action promises vs backend triggers, reveal-before-edit flows, and terminology stability."
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "cae11bae-d443-44d5-916d-48ae16590ee5",
+      "short_ref": "C1",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Never use SQLite INSERT OR REPLACE (e.g., Room OnConflictStrategy.REPLACE) to ensure fixed-ID parent rows exist when child tables reference them with ON DELETE CASCADE: REPLACE executes DELETE+INSERT and silently wipes existing child links. Use INSERT OR IGNORE (or ON CONFLICT DO UPDATE) across both local and sync writers.",
+      "required": [
+        "sqlite",
+        "foreign-keys"
+      ],
+      "excluded": [],
+      "alternatives": "Use ON CONFLICT DO UPDATE (SQLite upsert) when parent columns must be updated in place without triggering ON DELETE CASCADE, or deprecate/lint against REPLACE-based inserts on FK-referenced parent DAOs.",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed twice in dev.keslorod.quickexpense (Room/SQLite): TagDao.insert (REPLACE) wiped prior expense_tags links on every receipt scan (53b47501 -> fixed in 83184302 via insertIfAbsent/IGNORE), and recurred two months later in FamilySyncManager (a8cfff28) because sync still called the generic REPLACE-based insert.",
+          "id": "9c77c4f5-664d-4fed-b3d5-1733b611a4c9",
+          "text": "Never use SQLite INSERT OR REPLACE (e.g., Room OnConflictStrategy.REPLACE) to ensure fixed-ID parent rows exist when child tables reference them with ON DELETE CASCADE: REPLACE executes DELETE+INSERT and silently wipes existing child links. Use INSERT OR IGNORE (or ON CONFLICT DO UPDATE) across both local and sync writers. — Observed twice in dev.keslorod.quickexpense (Room/SQLite): TagDao.insert (REPLACE) wiped prior expense_tags links on every receipt scan (53b47501 -> fixed in 83184302 via insertIfAbsent/IGNORE), and recurred two months later in FamilySyncManager (a8cfff28) because sync still called the generic REPLACE-based insert.",
+          "source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+          "root": "8fe98ee31c40baef0fbc42b8c80365a46cf30c0a4ad053ba29e6eb057d772cbb",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "29b88ae5-5534-4b9a-8d9d-6ffbffbc9728",
+      "short_ref": "C2",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When built-in catalog rows with fixed IDs are lazily seeded on local writes, sync and restore ingestion must explicitly provision those built-ins (idempotently via ignore/no-op on conflict) before inserting child rows; otherwise fresh-install imports fail with foreign-key violations. Test ingestion against an empty database.",
+      "required": [
+        "foreign-keys"
+      ],
+      "excluded": [],
+      "alternatives": "Pre-populate all fixed-ID built-in rows unconditionally inside database creation/migration callbacks rather than lazily on first feature use.",
+      "premise": "when fixed-ID built-in catalog rows are lazily seeded on first local use rather than pre-populated at database creation",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense commit a8cfff28: SyncMergeEngine assumed lazy-seeded built-in rows (has_receipt, unsorted) already existed locally, causing SQLITE_CONSTRAINT_FOREIGNKEY on fresh installs until reconcileCatalog emitted them and FamilySyncTest verified fresh-install Room insertion.",
+          "id": "cdb94ea4-3130-45b8-996b-bb3533a6325b",
+          "text": "When built-in catalog rows with fixed IDs are lazily seeded on local writes, sync and restore ingestion must explicitly provision those built-ins (idempotently via ignore/no-op on conflict) before inserting child rows; otherwise fresh-install imports fail with foreign-key violations. Test ingestion against an empty database. — Observed in dev.keslorod.quickexpense commit a8cfff28: SyncMergeEngine assumed lazy-seeded built-in rows (has_receipt, unsorted) already existed locally, causing SQLITE_CONSTRAINT_FOREIGNKEY on fresh installs until reconcileCatalog emitted them and FamilySyncTest verified fresh-install Room insertion.",
+          "source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+          "root": "8fe98ee31c40baef0fbc42b8c80365a46cf30c0a4ad053ba29e6eb057d772cbb",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "87bad95e-39a0-4e6d-b273-c554a05b4146",
+      "short_ref": "C3",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "External AI/chat tools may silently truncate large structured exports without error. Cap detail rows within a conservative character budget while keeping full-dataset aggregates, compact the wire format (e.g., positional rows plus a column header; pretty-print only for local preview), and end with an explicit end_of_data sentinel.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Use compact keyed JSON with short field names if downstream LLM comprehension degrades on positional arrays, or chunk exports into multiple explicit attachments.",
+      "premise": "when exporting structured multi-record datasets to external AI or chat tools with undocumented or bounded payload limits",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed empirically in dev.keslorod.quickexpense (bc62e446, 487eda35, 4821a40b) after Gemini silently truncated a 1.4M-char pretty JSON export around ~348k chars; led to a 200k-char cap, positional tabular rows (reported 0.54x size in commit notes), 366-day item detail cap, and end_of_data=true. Hypothesis because truncation thresholds are client-specific and downstream LLM accuracy on tabular vs keyed JSON was not benchmarked.",
+          "id": "cc5ec07e-6805-4134-9e2c-8c4de526b141",
+          "text": "External AI/chat tools may silently truncate large structured exports without error. Cap detail rows within a conservative character budget while keeping full-dataset aggregates, compact the wire format (e.g., positional rows plus a column header; pretty-print only for local preview), and end with an explicit end_of_data sentinel. — Observed empirically in dev.keslorod.quickexpense (bc62e446, 487eda35, 4821a40b) after Gemini silently truncated a 1.4M-char pretty JSON export around ~348k chars; led to a 200k-char cap, positional tabular rows (reported 0.54x size in commit notes), 366-day item detail cap, and end_of_data=true. Hypothesis because truncation thresholds are client-specific and downstream LLM accuracy on tabular vs keyed JSON was not benchmarked.",
+          "source": "retro:Q:ask-ai-external-share-and-payload-limits",
+          "root": "ec7bb6c03fc1eee002006336fcb9291892d7550d0e0e19b3811fd74be61440b0",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "2f7961f3-b203-4114-a353-7a31d58b65b7",
+      "short_ref": "C4",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "Android ACTION_SEND inline text hits the ~1 MB Binder transaction limit (cap well below ~250k chars for encoding overhead) and must switch to a FileProvider attachment. Because some receivers (e.g., Gemini) reject application/json and drop EXTRA_TEXT when a file is attached, share as text/plain, embed the prompt in the file, and copy it to the clipboard as fallback.",
+      "required": [
+        "android"
+      ],
+      "excluded": [],
+      "premise": "when sharing large text payloads and prompts to external apps via Android ACTION_SEND intents",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense (bc62e446, 78312f87; AiStatistics.kt and AskAiScreen.kt): MAX_INLINE=250_000 guards Android's ~1 MB Binder limit, while text/plain MIME, in-file prompt embedding, and clipboard copy worked around Gemini rejecting application/json and dropping EXTRA_TEXT with EXTRA_STREAM. Hypothesis because MIME/EXTRA_TEXT quirks are undocumented single-client behaviors that vary across target apps and versions.",
+          "id": "7525d1d8-68d4-43b8-a28e-4e553b4c2c78",
+          "text": "Android ACTION_SEND inline text hits the ~1 MB Binder transaction limit (cap well below ~250k chars for encoding overhead) and must switch to a FileProvider attachment. Because some receivers (e.g., Gemini) reject application/json and drop EXTRA_TEXT when a file is attached, share as text/plain, embed the prompt in the file, and copy it to the clipboard as fallback. — Observed in dev.keslorod.quickexpense (bc62e446, 78312f87; AiStatistics.kt and AskAiScreen.kt): MAX_INLINE=250_000 guards Android's ~1 MB Binder limit, while text/plain MIME, in-file prompt embedding, and clipboard copy worked around Gemini rejecting application/json and dropping EXTRA_TEXT with EXTRA_STREAM. Hypothesis because MIME/EXTRA_TEXT quirks are undocumented single-client behaviors that vary across target apps and ve",
+          "source": "retro:Q:ask-ai-external-share-and-payload-limits",
+          "root": "ec7bb6c03fc1eee002006336fcb9291892d7550d0e0e19b3811fd74be61440b0",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "1b84b657-3313-4b61-a3a6-66eec92c2b5d",
+      "short_ref": "C5",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "SQLite LIKE folds ASCII case only and silently misses non-ASCII (e.g., Cyrillic) case-insensitive matches. Avoid loading whole tables into memory to compensate; pair a coarse SQL keyset-cursor query on structured facets with bounded in-code batch refinement for Unicode text and nested child-row matching.",
+      "required": [
+        "sqlite"
+      ],
+      "excluded": [
+        "sqlite-icu"
+      ],
+      "alternatives": "Use SQLite FTS5 with the unicode61 tokenizer, bundle SQLite with the ICU extension, or maintain a dedicated normalized/lowercased search column.",
+      "premise": "when implementing case-insensitive non-ASCII text search or nested child-item matching over paginated SQLite queries",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense (857d9569 -> reversed 30h later in c01cbcf0): full-period in-memory live filtering was replaced by SearchRepository's two-stage @RawQuery keyset-cursor filter plus bounded Kotlin batch refine() because SQLite LIKE is ASCII-only and cannot match Cyrillic case-insensitively or cleanly express per-split-item rules. Caveat: exact dataset/latency threshold motivating the live-to-Find UX reversal was not quantified.",
+          "id": "37019e5b-afb6-44d7-9160-8297e8e74209",
+          "text": "SQLite LIKE folds ASCII case only and silently misses non-ASCII (e.g., Cyrillic) case-insensitive matches. Avoid loading whole tables into memory to compensate; pair a coarse SQL keyset-cursor query on structured facets with bounded in-code batch refinement for Unicode text and nested child-row matching. — Observed in dev.keslorod.quickexpense (857d9569 -> reversed 30h later in c01cbcf0): full-period in-memory live filtering was replaced by SearchRepository's two-stage @RawQuery keyset-cursor filter plus bounded Kotlin batch refine() because SQLite LIKE is ASCII-only and cannot match Cyrillic case-insensitively or cleanly express per-split-item rules. Caveat: exact dataset/latency threshold motivating the live-to-Find UX reversal was not quantified.",
+          "source": "retro:Q:search-live-to-paged-find-reversal",
+          "root": "8f10faed9258c613157424f5c5ca4f708eae2b22a05db5b7da00cc079b3d5bfe",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "7551d905-dfc4-4377-9d72-cf98ff61f1ee",
+      "short_ref": "C6",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When paginating records ordered by a mutable sort key (e.g., editable timestamp) into a keyed UI list, editing an item so it crosses the cursor boundary causes it to reappear on a later page and trigger duplicate-key crashes or state corruption. Deduplicate appended pages by stable entity ID against already-loaded items.",
+      "required": [
+        "pagination"
+      ],
+      "excluded": [],
+      "premise": "when appending paginated results ordered by a mutable sort key into a keyed list UI",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense commit 81bd2d58 (32 minutes after introducing SearchCursor(createdAt, id) pagination in c01cbcf0): editing an expense to an earlier date caused it to reappear in a subsequent keyset page and crash Compose LazyColumn with duplicate keys, fixed via HashSet deduplication by expenseId in AdvancedSearchViewModel. Caveat: no automated test was added for this fix in the diff.",
+          "id": "2b84ba8b-f9c1-44b5-b299-5dbcd0248b92",
+          "text": "When paginating records ordered by a mutable sort key (e.g., editable timestamp) into a keyed UI list, editing an item so it crosses the cursor boundary causes it to reappear on a later page and trigger duplicate-key crashes or state corruption. Deduplicate appended pages by stable entity ID against already-loaded items. — Observed in dev.keslorod.quickexpense commit 81bd2d58 (32 minutes after introducing SearchCursor(createdAt, id) pagination in c01cbcf0): editing an expense to an earlier date caused it to reappear in a subsequent keyset page and crash Compose LazyColumn with duplicate keys, fixed via HashSet deduplication by expenseId in AdvancedSearchViewModel. Caveat: no automated test was added for this fix in the diff.",
+          "source": "retro:Q:search-live-to-paged-find-reversal",
+          "root": "8f10faed9258c613157424f5c5ca4f708eae2b22a05db5b7da00cc079b3d5bfe",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "ecc1173c-1a8e-4c8e-820e-fc611a6cbcc6",
+      "short_ref": "C7",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Avoid duplicating derived classification logic across ad-hoc DAO queries, screens, and exports; independent heuristics drift (e.g., list showing Mixed while details show Unsorted). Route every view and export through a single domain resolver backed by the same aggregation function used by analytics.",
+      "required": [],
+      "excluded": [],
+      "premise": "when a derived entity classification or summary label is shown across list, detail, and export views alongside analytics",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+          "path": "ui-contracts",
+          "display_name": "UI & Authoring Contracts"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense commit 45b164d3: Home labeled any categorized split Mixed via ExpenseDao.splitSortedIds() while TransactionDetailsScreen showed Unsorted. Fixed by deleting splitSortedIds() and routing Home, Details, and ExportWorker through CategoryDisplay.effectiveCategoryOf backed by StatisticsAggregation.buildCategoryFragments.",
+          "id": "03faea30-b788-4eb9-b259-dde8f60dff65",
+          "text": "Avoid duplicating derived classification logic across ad-hoc DAO queries, screens, and exports; independent heuristics drift (e.g., list showing Mixed while details show Unsorted). Route every view and export through a single domain resolver backed by the same aggregation function used by analytics. — Observed in dev.keslorod.quickexpense commit 45b164d3: Home labeled any categorized split Mixed via ExpenseDao.splitSortedIds() while TransactionDetailsScreen showed Unsorted. Fixed by deleting splitSortedIds() and routing Home, Details, and ExportWorker through CategoryDisplay.effectiveCategoryOf backed by StatisticsAggregation.buildCategoryFragments.",
+          "source": "retro:Q:split-parent-category-semantics",
+          "root": "f6b5e07ff8fea0be452a732c0b66b0ca4a1711c5622de10abf67aa70170ef40b",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "228e0a68-14f3-4ad7-a052-f4f031890c21",
+      "short_ref": "C8",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "In split/hierarchical editors where a parent classification serves as fallback for unallocated remainders or untyped children, do not clear or hide the parent field as soon as one child diverges—users lose track of where the remainder counts. Keep it visible with an explicit remainder label until allocation is complete and all children are classified.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Separate whole-entity classification from remainder fallback into an explicit remainder/unallocated row instead of overloading one parent field.",
+      "premise": "when a parent record's classification acts as fallback/inheritance for unallocated remainders or untyped child items in a split editor",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+          "path": "ui-contracts",
+          "display_name": "UI & Authoring Contracts"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense (1ba15b34 -> reversed in 9dc00937 after closed testing): clearing and hiding the parent category picker on split divergence caused testers to lose track of unallocated amounts. Fixed in QuickAddScreen and SplitItemRow.UnallocatedRow by retaining the field as 'Category of the rest' until splitRestCents <= 0 and all top-level splits have categories.",
+          "id": "17637356-598d-48f6-8a24-b3b1ce0ed016",
+          "text": "In split/hierarchical editors where a parent classification serves as fallback for unallocated remainders or untyped children, do not clear or hide the parent field as soon as one child diverges—users lose track of where the remainder counts. Keep it visible with an explicit remainder label until allocation is complete and all children are classified. — Observed in dev.keslorod.quickexpense (1ba15b34 -> reversed in 9dc00937 after closed testing): clearing and hiding the parent category picker on split divergence caused testers to lose track of unallocated amounts. Fixed in QuickAddScreen and SplitItemRow.UnallocatedRow by retaining the field as 'Category of the rest' until splitRestCents <= 0 and all top-level splits have categories.",
+          "source": "retro:Q:split-parent-category-semantics",
+          "root": "f6b5e07ff8fea0be452a732c0b66b0ca4a1711c5622de10abf67aa70170ef40b",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "7f492c96-9c72-4fed-b4a2-fac91637e8eb",
+      "short_ref": "C9",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Reconstructing TextFieldValue (e.g., applying .uppercase() with a fresh TextRange) on every onValueChange discards TextFieldValue.composition, restarting IME composition and dropping/lagging characters when suggestions are active. Preserve the incoming TextFieldValue when text is unchanged, disable autocorrect for codes, and use VisualTransformation for display casing.",
+      "required": [
+        "jetpack-compose"
+      ],
+      "excluded": [],
+      "premise": "when normalizing or uppercasing short-code text inputs backed by TextFieldValue",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense (f43bdd5d -> fixed in c3e13b6b after a HyperOS Android 16 tester report): SettingsScreen's currency TextValueSheet rebuilt TextFieldValue on every keystroke; fixed by preserving incoming TextFieldValue when transform(v.text) == v.text, setting autoCorrectEnabled=false, and adding UpperCaseTransformation with OffsetMapping.Identity. Caveat: no automated UI repro test was added.",
+          "id": "4ccb725d-9004-48d4-9a39-684590b4ed3b",
+          "text": "Reconstructing TextFieldValue (e.g., applying .uppercase() with a fresh TextRange) on every onValueChange discards TextFieldValue.composition, restarting IME composition and dropping/lagging characters when suggestions are active. Preserve the incoming TextFieldValue when text is unchanged, disable autocorrect for codes, and use VisualTransformation for display casing. — Observed in dev.keslorod.quickexpense (f43bdd5d -> fixed in c3e13b6b after a HyperOS Android 16 tester report): SettingsScreen's currency TextValueSheet rebuilt TextFieldValue on every keystroke; fixed by preserving incoming TextFieldValue when transform(v.text) == v.text, setting autoCorrectEnabled=false, and adding UpperCaseTransformation with OffsetMapping.Identity. Caveat: no automated UI repro test was added.",
+          "source": "retro:Q:hyperos-ime-composition-and-double-inset",
+          "root": "0ba741da9b8ce850ad2dd84888583af94a47e3f9b3d757736d56d112b2183248",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "9826a204-53ae-4e1b-93cf-0f3c083155f3",
+      "short_ref": "C10",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "Some OEM Android builds (observed on HyperOS/Android 16) shrink the window while still reporting full WindowInsets.ime, causing imePadding() on custom bottom overlays to double the offset and push sheets off-screen. Subtract any existing gap to maximumWindowMetrics before applying IME padding—only in full-screen windows, not multi-window/freeform.",
+      "required": [
+        "android"
+      ],
+      "excluded": [
+        "multi-window",
+        "freeform-window"
+      ],
+      "alternatives": "Audit Activity windowSoftInputMode and edge-to-edge WindowCompat inset dispatch first, or use standard ModalBottomSheet / platform IME inset animations where supported.",
+      "premise": "when positioning custom full-screen bottom overlays above the soft keyboard using IME insets",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in dev.keslorod.quickexpense (f43bdd5d -> c3e13b6b) via a HyperOS Android 16 tester report on BottomOverlay.kt. Hypothesis because it is a single-OEM workaround with no automated test, it is undocumented whether windowSoftInputMode/edge-to-edge interacted with the ROM quirk, and the screenHeightPx(view) gapBelow calculation assumes a full-screen bottom-aligned window (API 30+; breaks in multi-window/freeform).",
+          "id": "66ddd5dc-a7c8-4710-aa6a-70dedba915bc",
+          "text": "Some OEM Android builds (observed on HyperOS/Android 16) shrink the window while still reporting full WindowInsets.ime, causing imePadding() on custom bottom overlays to double the offset and push sheets off-screen. Subtract any existing gap to maximumWindowMetrics before applying IME padding—only in full-screen windows, not multi-window/freeform. — Observed in dev.keslorod.quickexpense (f43bdd5d -> c3e13b6b) via a HyperOS Android 16 tester report on BottomOverlay.kt. Hypothesis because it is a single-OEM workaround with no automated test, it is undocumented whether windowSoftInputMode/edge-to-edge interacted with the ROM quirk, and the screenHeightPx(view) gapBelow calculation assumes a full-screen bottom-aligned window (API 30+; breaks in multi-window/freeform).",
+          "source": "retro:Q:hyperos-ime-composition-and-double-inset",
+          "root": "68194469d1eed53ded6fa57c1150c0a67b63a7b94dc282bd964d7ffb3e46ab55",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:34:55",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "10dfaed9-6218-49b5-ac6e-45de558af1c2",
+      "short_ref": "C11",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Key deterministic restore IDs on a stable source-container identifier (sourceId) plus entity kind and source item ID, not a random per-export archiveId; keying on archiveId duplicates every item when importing successive snapshots of the same container. Also check archive.sourceId === targetId for same-container restore even if no original entries survive.",
+      "required": [],
+      "excluded": [],
+      "premise": "when implementing non-destructive, idempotent restore across successive snapshot exports of the same source container",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (aff32d14 -> 5aafd2dc -> 3232d6c8, backup-service.ts and backups.test.ts): keying mapped IDs by per-export archiveId caused newer exports of one vault to duplicate prior imports, and sameVault detection failed when no original entries remained until archive.sourceId === projectId was added. Legacy archives without sourceId still fall back to archiveId.",
+          "id": "b1a39613-12b5-4eac-aa55-1abb2c2fc0db",
+          "text": "Key deterministic restore IDs on a stable source-container identifier (sourceId) plus entity kind and source item ID, not a random per-export archiveId; keying on archiveId duplicates every item when importing successive snapshots of the same container. Also check archive.sourceId === targetId for same-container restore even if no original entries survive. — Observed in passw_share/repo (aff32d14 -> 5aafd2dc -> 3232d6c8, backup-service.ts and backups.test.ts): keying mapped IDs by per-export archiveId caused newer exports of one vault to duplicate prior imports, and sameVault detection failed when no original entries remained until archive.sourceId === projectId was added. Legacy archives without sourceId still fall back to archiveId.",
+          "source": "retro:P:backup-authz-and-dedup",
+          "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "471ba879-7e89-4fa9-9009-d2b4ea4bfa80",
+      "short_ref": "C12",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "On endpoints accepting large import payloads (e.g., multi-megabyte JSON archives), run authorization prechecks and rate limits in a pre-parsing hook before reading or parsing the request body so unauthorized callers cannot force heavy parsing work. Return uniform 403 responses for non-members and unknown container IDs to avoid existence leaks.",
+      "required": [
+        "http-api"
+      ],
+      "excluded": [],
+      "premise": "when exposing endpoints that accept large request bodies (e.g., multi-megabyte backup or bulk imports)",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (aff32d14 -> 105afe10 -> 20f6839b, routes/backups.ts and backups.test.ts): initial backup routes returned {export:false,import:false} for non-members and parsed up to 16 MiB bodies before authorization; hardened by running backups.precheck() and rate limits in Fastify's preParsing hook and returning uniform FORBIDDEN.",
+          "id": "25d45d86-5aaa-49da-99cd-0ec6a9dcb362",
+          "text": "On endpoints accepting large import payloads (e.g., multi-megabyte JSON archives), run authorization prechecks and rate limits in a pre-parsing hook before reading or parsing the request body so unauthorized callers cannot force heavy parsing work. Return uniform 403 responses for non-members and unknown container IDs to avoid existence leaks. — Observed in passw_share/repo (aff32d14 -> 105afe10 -> 20f6839b, routes/backups.ts and backups.test.ts): initial backup routes returned {export:false,import:false} for non-members and parsed up to 16 MiB bodies before authorization; hardened by running backups.precheck() and rate limits in Fastify's preParsing hook and returning uniform FORBIDDEN.",
+          "source": "retro:P:backup-authz-and-dedup",
+          "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "4bc62f4f-1d40-4512-b90e-002ebd60d179",
+      "short_ref": "C13",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Never grant enduring privileged rights (such as backup export/restore) solely from an immutable createdBy column without verifying current active admin/owner membership. After ownership transfer or role removal, historical creators retain unintended access unless membership is checked first and post-transfer rights require explicit delegation.",
+      "required": [],
+      "excluded": [],
+      "premise": "when authorizing privileged actions on shared or transferable resources that record a creator ID",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (aff32d14 -> 105afe10, backup-service.ts rights() and docker/OPERATIONS.md): initial implementation granted project backup rights to createdBy regardless of current role; fixed so active project_admin membership is required first and creator provenance grants nothing after transfer or removal.",
+          "id": "e95467ac-815e-4861-ba56-28ebe9b3f475",
+          "text": "Never grant enduring privileged rights (such as backup export/restore) solely from an immutable createdBy column without verifying current active admin/owner membership. After ownership transfer or role removal, historical creators retain unintended access unless membership is checked first and post-transfer rights require explicit delegation. — Observed in passw_share/repo (aff32d14 -> 105afe10, backup-service.ts rights() and docker/OPERATIONS.md): initial implementation granted project backup rights to createdBy regardless of current role; fixed so active project_admin membership is required first and creator provenance grants nothing after transfer or removal.",
+          "source": "retro:P:backup-authz-and-dedup",
+          "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "1a5352b9-f290-495b-a51c-c1f5a447f766",
+      "short_ref": "C14",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When guarding browser-extension autofill overlays against clickjacking with IntersectionObserver v2, observe only while the menu is open (unobserve on close, ignore hidden callbacks), model 3 states (ready, settling, covered) with a non-destructive retry notice while settling, and run the guard before early-return branches such as 2-step username-only fill.",
+      "required": [
+        "browser-extension"
+      ],
+      "excluded": [],
+      "premise": "when guarding credential autofill overlays against clickjacking with IntersectionObserver v2",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (8f4ba620 -> 5aafd2dc -> 3232d6c8, apps/extension/src/content/overlay.ts): a binary visibility check falsely locked clicks during the 400 ms settling window, permanent observation polluted state across opens, and placing menuVisibility() after the username-only branch left 2-step username autofill unguarded. Caveat: jsdom unit tests cannot verify real browser IntersectionObserver v2 timing.",
+          "id": "39e00afe-6888-4c09-ba1c-ae1b8638866d",
+          "text": "When guarding browser-extension autofill overlays against clickjacking with IntersectionObserver v2, observe only while the menu is open (unobserve on close, ignore hidden callbacks), model 3 states (ready, settling, covered) with a non-destructive retry notice while settling, and run the guard before early-return branches such as 2-step username-only fill. — Observed in passw_share/repo (8f4ba620 -> 5aafd2dc -> 3232d6c8, apps/extension/src/content/overlay.ts): a binary visibility check falsely locked clicks during the 400 ms settling window, permanent observation polluted state across opens, and placing menuVisibility() after the username-only branch left 2-step username autofill unguarded. Caveat: jsdom unit tests cannot verify real browser IntersectionObserver v2 timing.",
+          "source": "retro:P:extension-autofill-and-sw-lock",
+          "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "76e4b34a-4740-44d6-9fb7-09d6b6364997",
+      "short_ref": "C15",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Before programmatic credential autofill, checking only form[action] is bypassable because submit buttons or inputs with a formaction attribute override the submission URL, and checking only the input's own visibility misses hidden ancestors. Validate ancestor visibility plus both form[action] and every form control's formaction against same-origin and HTTPS-downgrade rules.",
+      "required": [
+        "browser"
+      ],
+      "excluded": [],
+      "premise": "when validating HTML form submission targets and input visibility before programmatic credential autofill",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (20f6839b -> 3232d6c8, apps/extension/src/content/form-detector.ts and content.test.ts): ancestor hidden checks and form[action] validation were added in 20f6839b, but a review in 3232d6c8 found cross-origin submit-button formaction bypassed verifyFormTarget() until all form.elements formaction attributes were checked.",
+          "id": "9aafac7d-6605-4742-ba43-410d718cd2bd",
+          "text": "Before programmatic credential autofill, checking only form[action] is bypassable because submit buttons or inputs with a formaction attribute override the submission URL, and checking only the input's own visibility misses hidden ancestors. Validate ancestor visibility plus both form[action] and every form control's formaction against same-origin and HTTPS-downgrade rules. — Observed in passw_share/repo (20f6839b -> 3232d6c8, apps/extension/src/content/form-detector.ts and content.test.ts): ancestor hidden checks and form[action] validation were added in 20f6839b, but a review in 3232d6c8 found cross-origin submit-button formaction bypassed verifyFormTarget() until all form.elements formaction attributes were checked.",
+          "source": "retro:P:extension-autofill-and-sw-lock",
+          "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "32e36f57-58cf-4bd0-a5d4-fa452dc2bdf1",
+      "short_ref": "C16",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When an MV3 browser extension keeps vault encryption keys RAM-only in the service worker (locking on ~30 s idle restarts), worker termination drops the key while persisted session metadata survives, leaving stale active-user state or unguarded auth mutations. On startup with a null RAM key, immediately lock/clear stale sessions, mask active-user reads, and reject auth mutations.",
+      "required": [
+        "browser-extension"
+      ],
+      "excluded": [],
+      "alternatives": "If UX requires surviving idle MV3 SW restarts under the app's threat model, persist a session-scoped key in chrome.storage.session instead of keeping keys strictly RAM-only.",
+      "premise": "when an MV3 browser extension keeps vault encryption keys RAM-only in the service worker rather than persisting them across idle restarts",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (8f4ba620 -> 20f6839b, vault-lock.ts and api-client.ts): after main deliberately dropped chrome.storage.session key mirroring to keep master-password vaults locked across SW restarts, 20f6839b added stale-session lockNow() cleanup when ramKey is null, masked activeUser, and rejected login/connect with LOCKED.",
+          "id": "4d1deb00-0f06-4f23-95e8-ea790e76eb0f",
+          "text": "When an MV3 browser extension keeps vault encryption keys RAM-only in the service worker (locking on ~30 s idle restarts), worker termination drops the key while persisted session metadata survives, leaving stale active-user state or unguarded auth mutations. On startup with a null RAM key, immediately lock/clear stale sessions, mask active-user reads, and reject auth mutations. — Observed in passw_share/repo (8f4ba620 -> 20f6839b, vault-lock.ts and api-client.ts): after main deliberately dropped chrome.storage.session key mirroring to keep master-password vaults locked across SW restarts, 20f6839b added stale-session lockNow() cleanup when ramKey is null, masked activeUser, and rejected login/connect with LOCKED.",
+          "source": "retro:P:extension-autofill-and-sw-lock",
+          "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "95eed1b8-dc0f-491f-a66f-84f2e543dd2c",
+      "short_ref": "C17",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Avoid identifying authorization-exempt service accounts solely via string or email-domain conventions in a shared users table; prefer a non-forgeable typed account-type column. If a reserved namespace (e.g., an email domain) grants an authorization exemption, reject that namespace across every human creation, invitation, and email-change entry point.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Store an immutable persisted principal_type ('human' | 'service_agent') column checked by core authorization instead of inferring service-account status from email domain.",
+      "premise": "when human users and service/synthetic accounts share an identity store and authorization special-cases service accounts",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (8006a7ca -> 934a98f3, auth-service.ts and auth.test.ts): core exempted agent service accounts from active project-membership checks via AGENT_EMAIL_DOMAIN, requiring AuthService.invite() to reject human invitations on that domain with 400. Caveat: core access.ts was truncated in extract, and other paths (e.g., bootstrap admin or email-based addProjectMember) were not verified in diffs.",
+          "id": "5d37ce8f-b127-437c-a647-b4ba898c5e66",
+          "text": "Avoid identifying authorization-exempt service accounts solely via string or email-domain conventions in a shared users table; prefer a non-forgeable typed account-type column. If a reserved namespace (e.g., an email domain) grants an authorization exemption, reject that namespace across every human creation, invitation, and email-change entry point. — Observed in passw_share/repo (8006a7ca -> 934a98f3, auth-service.ts and auth.test.ts): core exempted agent service accounts from active project-membership checks via AGENT_EMAIL_DOMAIN, requiring AuthService.invite() to reject human invitations on that domain with 400. Caveat: core access.ts was truncated in extract, and other paths (e.g., bootstrap admin or email-based addProjectMember) were not verified in diffs.",
+          "source": "retro:P:rbac-project-only-and-agent-domain-boundary",
+          "root": "ba0ed2c8004ae9e3836f799274f0930025b5526717c6f0cb5a7ce9962b4e6c30",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "c0f2182c-9969-410d-8982-c031b5828382",
+      "short_ref": "C18",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "When sensitive fields (e.g., full login URLs) are excluded from list summaries, return them inside the explicit reveal payload and gate inline editing behind reveal rather than offering write-only 'leave blank to preserve' inputs backed by client sentinel flags (e.g., preserveUrl); this eliminates sentinel workarounds and drift with derived fields.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Retain an optional explicit host/domain field alongside URL when non-HTTP credentials (e.g., SSH or database hosts) are a primary use case.",
+      "premise": "when an entity contains sensitive fields excluded from list summaries that users must still view and edit",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+          "path": "ui-contracts",
+          "display_name": "UI & Authoring Contracts"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo (d34e19bd -> 3235fdf4 -> 3f536dcb, EditSecretForm.tsx, VaultPopup.tsx, SecretList.tsx): returning url on POST /secrets/:id/reveal enabled a unified closed -> secret -> details -> inline edit flow across extension and web, removing the separate Domain field, preserveUrl sentinel, and unrevealed edit buttons. Caveat: deriving domain solely from HTTP URLs required https:// hydration for legacy domain-only entries and may have edge cases for non-HTTP credentials.",
+          "id": "f447b34a-eeab-4b6f-ae18-3f00874b9d39",
+          "text": "When sensitive fields (e.g., full login URLs) are excluded from list summaries, return them inside the explicit reveal payload and gate inline editing behind reveal rather than offering write-only 'leave blank to preserve' inputs backed by client sentinel flags (e.g., preserveUrl); this eliminates sentinel workarounds and drift with derived fields. — Observed in passw_share/repo (d34e19bd -> 3235fdf4 -> 3f536dcb, EditSecretForm.tsx, VaultPopup.tsx, SecretList.tsx): returning url on POST /secrets/:id/reveal enabled a unified closed -> secret -> details -> inline edit flow across extension and web, removing the separate Domain field, preserveUrl sentinel, and unrevealed edit buttons. Caveat: deriving domain solely from HTTP URLs required https:// hydration for legacy domain-only entries and",
+          "source": "retro:P:secret-url-domain-and-reveal-edit",
+          "root": "9922f8217e4bc669f1fd597d544427dbe5c5f278ea3d83655c5927d2f592f8a6",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "b8673871-39c0-4b4a-aec3-01012f030fce",
+      "short_ref": "C19",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "When user-facing labels and client route prefixes intentionally differ from legacy internal symbol names or design mockups (especially with scoped exceptions such as personal vs shared containers), multi-client UIs repeatedly oscillate across sessions. Centralize canonical labels and route prefixes in a shared module backed by a tracked glossary or lint check.",
+      "required": [],
+      "excluded": [],
+      "premise": "when user-facing domain terms or route prefixes intentionally differ from legacy internal symbol names or have scoped exceptions across multiple clients",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+          "path": "ui-contracts",
+          "display_name": "UI & Authoring Contracts"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in passw_share/repo across four flips in 36 hours (b18e628c -> c33e88ad -> 934a98f3 -> 5e6f61a8 -> 28f15f8b, culminating in a 31-file revert back to 'Project' /projects/:id with only personal 'My Vault' at /vault), while internal symbols still used Vault*. Hypothesis because docs/screens was untracked and 28f15f8b was penultimate before HEAD with no post-fix stability window observed.",
+          "id": "0dc01f8a-367b-46aa-92eb-2c2187c9016c",
+          "text": "When user-facing labels and client route prefixes intentionally differ from legacy internal symbol names or design mockups (especially with scoped exceptions such as personal vs shared containers), multi-client UIs repeatedly oscillate across sessions. Centralize canonical labels and route prefixes in a shared module backed by a tracked glossary or lint check. — Observed in passw_share/repo across four flips in 36 hours (b18e628c -> c33e88ad -> 934a98f3 -> 5e6f61a8 -> 28f15f8b, culminating in a 31-file revert back to 'Project' /projects/:id with only personal 'My Vault' at /vault), while internal symbols still used Vault*. Hypothesis because docs/screens was untracked and 28f15f8b was penultimate before HEAD with no post-fix stability window observed.",
+          "source": "retro:P:project-vs-vault-terminology-oscillation",
+          "root": "e9816cabd5420d5cae8c3e8dfee5f3108517a0d455f257b7ebfcbf640e120144",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:37:52",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "d28f6e76-fc41-4dab-9b70-30fae6486ed8",
+      "short_ref": "C20",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "For operational outbound health gates whose probe errors (auth, unsupported command, transport timeout) are indistinguishable from target outages, fail open with loud logging when state is unknown and block only on positively observed down state. Prefer passive subscription on an existing READ-privileged event stream over WRITE-privileged polling.",
+      "required": [],
+      "excluded": [
+        "security-gate",
+        "safety-critical"
+      ],
+      "premise": "when gating non-security outbound operations on an external daemon or downstream health probe whose transport or permission errors can look like target downtime",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (voice_bot_core: 70341db6 -> 25c978c0 -> e31f4982): fail-closed AMI polling (PJSIPShowRegistrations) lacked WRITE privilege and hit an invalid command on Asterisk 16+, causing 482 'SIP trunks DOWN' logs and 0 calls for a day (while tests only exercised an inlined helper instead of check_sip_registered()). Replaced with fail-open passive Event: Registry subscription over READ privilege. Caveat: missed-outage false-negative rate was not quantified, and visibility depends on the subscriber staying connected.",
+          "id": "87eebdaf-2106-444d-8921-554b0d857536",
+          "text": "For operational outbound health gates whose probe errors (auth, unsupported command, transport timeout) are indistinguishable from target outages, fail open with loud logging when state is unknown and block only on positively observed down state. Prefer passive subscription on an existing READ-privileged event stream over WRITE-privileged polling. — Observed in Family V (voice_bot_core: 70341db6 -> 25c978c0 -> e31f4982): fail-closed AMI polling (PJSIPShowRegistrations) lacked WRITE privilege and hit an invalid command on Asterisk 16+, causing 482 'SIP trunks DOWN' logs and 0 calls for a day (while tests only exercised an inlined helper instead of check_sip_registered()). Replaced with fail-open passive Event: Registry subscription over READ privilege. Caveat: missed-outage false-negative r",
+          "source": "retro:V:sip-health-gate-ami-ttl",
+          "root": "4fd260568b8d862f574ef1f01a2949f83db2735d40b6025ef245803c70a7a487",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "3ea5eacf-63cd-4c15-88e6-c7e97a510279",
+      "short_ref": "C21",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "In a two-level cache registry combining an index/membership key with per-item TTL keys, never assign a TTL to the index key while updating it only when a new member appears—the index silently expires while live per-item keys keep refreshing. Either refresh the index key's TTL on every item write or omit its TTL (for bounded keyspaces) and tolerate eviction.",
+      "required": [
+        "cache"
+      ],
+      "excluded": [],
+      "alternatives": "Refresh the index key's TTL on every per-item heartbeat/write (or use a Redis sorted set / hash with explicit pruning) when the keyspace is unbounded or retention must expire.",
+      "premise": "when maintaining a two-level cache registry consisting of an index/membership key alongside per-item keys with TTLs",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (voice_bot_core: ff9de92b, engine/sip_state.py): live measurement showed _INDEX_KEY (sip_trunks) expiring at 221s while per-trunk keys remained live at 528s/552s, leaving may_dial() blind for 13 hours because _INDEX_KEY was only written inside `if trunk not in known:`. Fixed via cache.set(..., None) pinned by test_the_trunk_index_does_not_expire. Caveat: timeout=None assumes bounded keys and no Redis eviction.",
+          "id": "8645bd0b-e931-483c-a357-0698cdc28d1d",
+          "text": "In a two-level cache registry combining an index/membership key with per-item TTL keys, never assign a TTL to the index key while updating it only when a new member appears—the index silently expires while live per-item keys keep refreshing. Either refresh the index key's TTL on every item write or omit its TTL (for bounded keyspaces) and tolerate eviction. — Observed in Family V (voice_bot_core: ff9de92b, engine/sip_state.py): live measurement showed _INDEX_KEY (sip_trunks) expiring at 221s while per-trunk keys remained live at 528s/552s, leaving may_dial() blind for 13 hours because _INDEX_KEY was only written inside `if trunk not in known:`. Fixed via cache.set(..., None) pinned by test_the_trunk_index_does_not_expire. Caveat: timeout=None assumes bounded keys and no Redis eviction.",
+          "source": "retro:V:sip-health-gate-ami-ttl",
+          "root": "4fd260568b8d862f574ef1f01a2949f83db2735d40b6025ef245803c70a7a487",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "5c3b4a5d-b37f-41b4-865b-98f6ca275438",
+      "short_ref": "C22",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "fact",
+      "statement": "SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates.",
+      "required": [
+        "sqlite"
+      ],
+      "excluded": [],
+      "alternatives": "Move critical lifecycle flags out of a shared JSON blob into dedicated columns or use SQLite BEGIN IMMEDIATE transactions.",
+      "premise": "when performing concurrent cross-process read-modify-write updates on SQLite through an ORM",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (voice_bot_core 1f339442 -> 60d85a3e, coordinated with fotodetstvo-voice-bot 1276e2c0): merge_session_data() wrapped select_for_update() in broad except Exception returning False; because select_for_update() is a no-op on SQLite and callers ignored the boolean return, contention silently risked dropped writes until wrapped in cross-process Redis mutex engine.locks.serialized().",
+          "id": "7d33f86b-78ab-4bf4-a703-c3d81b417f7d",
+          "text": "SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates. — Observed in Family V (voice_bot_core 1f339442 -> 60d85a3e, coordinated with fotodetstvo-voice-bot 1276e2c0): merge_session_data() wrapped select_for_update() in broad except Exception returning False; because select_for_update() is a no-op on SQLite and callers ignored the boolean return, contention silently risked dropped writes until wrapped in cross-process Redis mutex engine.locks.serialized().",
+          "source": "retro:V:session-data-cross-process-lock",
+          "root": "9e5f4dd9954637cc8458564a9a81e1dae66dca84cf5c307b1fb065d4aafbf1b5",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "d362d998-24f5-4225-80d7-85289027c2f2",
+      "short_ref": "C23",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Use dedicated database columns or atomic SQL/JSONB updates (e.g., Postgres jsonb_set) with optimistic revision checks instead of whole-column read-modify-write.",
+      "premise": "when protecting database read-modify-write transactions with a TTL-based cache or distributed mutex",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Derived in Family V (voice_bot_core: 60d85a3e -> bee31199, dialogs/session_data.py): after switching merge_session_data() to Redis serialized(ttl=10), select_for_update() was restored inside it to close the TTL-expiry hole on Postgres. Marked hypothesis because tests ran on SQLite spying only on QuerySet.select_for_update without empirically testing Postgres blocking, and serialized() owner-checked release was not visible in the diff.",
+          "id": "86594d9c-5851-481a-b91d-bc5601544d66",
+          "text": "A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates. — Derived in Family V (voice_bot_core: 60d85a3e -> bee31199, dialogs/session_data.py): after switching merge_session_data() to Redis serialized(ttl=10), select_for_update() was restored inside it to close the TTL-expiry hole on Postgres. Marked hypothesis because tests ran on SQLite spying only on QuerySet.select_for_update without empirically testing Postgres blocking, and serialized() owner-checked release was not visible in the diff.",
+          "source": "retro:V:session-data-cross-process-lock",
+          "root": "22f71bcd9746993a9d1fc67dde13675f658df8f0a11a4f3a0925e1ab7e43b7a5",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "3968f911-b231-4686-a97a-094b2a3f9b58",
+      "short_ref": "C24",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot.",
+      "required": [],
+      "excluded": [],
+      "premise": "when an out-of-band helper atomically merges keys into a shared ORM JSON/blob column while the caller still holds the parent model instance",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (single coordinated incident: voice_bot_core 1f339442 and fotodetstvo-voice-bot 1276e2c0): a stale Celery webhook overwrite previously erased live_call_finished_at and blocked a line for 15 minutes; migrating finish_call required both updating the caller's in-memory session_data (for subsequent CRM reports) and removing 'session_data' from finish_call's trailing update_fields.",
+          "id": "89fddc27-264f-41d7-8ecf-52de81148b25",
+          "text": "When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot. — Observed in Family V (single coordinated incident: voice_bot_core 1f339442 and fotodetstvo-voice-bot 1276e2c0): a stale Celery webhook overwrite previously erased live_call_finished_at and blocked a line for 15 minutes; migrating finish_call required both updating the caller's in-memory session_data (for subsequent CRM reports) and removing 'session_data' from finish_call's trailing update_fields.",
+          "source": "retro:V:session-data-cross-process-lock",
+          "root": "9e5f4dd9954637cc8458564a9a81e1dae66dca84cf5c307b1fb065d4aafbf1b5",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "a17748dd-ec11-46e4-ba46-2cb454738596",
+      "short_ref": "C25",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates.",
+      "required": [],
+      "excluded": [],
+      "premise": "when an optimization or pre-rendered cache tier degrades silently into a live fallback on miss",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (fotodetstvo-voice-bot c6d29636, GF-92): call_planner stored opening audio under 'opening' while graph_runtime queried 'start_prompt' on the latest contact work item; silent fallback to dynamic_tts left Level 0 pre-built openings at 0% hit rate (19/19 live turns with 3-4s pause) until a user complained. Fixed via explicit key mapping, session_data['work_item_id'] binding, and coupled planner/resolver tests.",
+          "id": "5e423a32-2cdb-4ccb-9a1b-2cb308c3b7de",
+          "text": "When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates. — Observed in Family V (fotodetstvo-voice-bot c6d29636, GF-92): call_planner stored opening audio under 'opening' while graph_runtime queried 'start_prompt' on the latest contact work item; silent fallback to dynamic_tts left Level 0 pre-built openings at 0% hit rate (19/19 live turns with 3-4s pause) until a user complained. Fixed via explicit key mapping, session_data['work_item_id'] binding, and coupled planner/resolver tests.",
+          "source": "retro:V:prebuilt-opening-key-and-model-digest",
+          "root": "647c3ec20bdd1e4cfa089a44432d321db0b018541b8d71bcfb5e0a660fb87243",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "a6e59559-a6c6-4f5e-a824-36e2e1be5285",
+      "short_ref": "C26",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Content-addressed cache keys for generated assets must include every parameter that changes output (e.g., model_id alongside voice_id and input text); otherwise model upgrades serve stale legacy artifacts. Expose one public digest function shared by writer and freshness checker instead of duplicating hash formulas across modules.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Store the rendered text and model metadata directly alongside the asset URL in the plan record instead of reconstructing the cache digest on read.",
+      "premise": "when caching generated assets (e.g., TTS audio, embeddings, rendered artifacts) by content digest across a producer and consumer",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (single coordinated fix across voice_bot_core eb1c3f20 and fotodetstvo-voice-bot b98f521a/dc19de63, GF-90): omitting model_id from audio token digests left 13 old v2 TTS files addressable after switching pre-render to eleven_v3; fixed by promoting public token_digest(voice_id, value, model='') shared by renderer and _prebuilt_matches_text(). Caveat: dc19de63 still sourced voice_id and model_id from two separate helpers.",
+          "id": "f7b889ab-f447-41f6-85e6-e51ad64e2386",
+          "text": "Content-addressed cache keys for generated assets must include every parameter that changes output (e.g., model_id alongside voice_id and input text); otherwise model upgrades serve stale legacy artifacts. Expose one public digest function shared by writer and freshness checker instead of duplicating hash formulas across modules. — Observed in Family V (single coordinated fix across voice_bot_core eb1c3f20 and fotodetstvo-voice-bot b98f521a/dc19de63, GF-90): omitting model_id from audio token digests left 13 old v2 TTS files addressable after switching pre-render to eleven_v3; fixed by promoting public token_digest(voice_id, value, model='') shared by renderer and _prebuilt_matches_text(). Caveat: dc19de63 still sourced voice_id and model_id from two separate helpers.",
+          "source": "retro:V:prebuilt-opening-key-and-model-digest",
+          "root": "647c3ec20bdd1e4cfa089a44432d321db0b018541b8d71bcfb5e0a660fb87243",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "f29e7148-8d79-4202-b83a-78b9d11307c9",
+      "short_ref": "C27",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Use a row-level database lock and explicit state-machine transition around both fields to complete the join immediately on whichever event arrives second.",
+      "premise": "when two asynchronous event or webhook handlers must join independent state updates before executing a downstream side effect",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (fotodetstvo-voice-bot: a77066a5/cda9d485 GF-69 -> d6acce3f GF-96): despite premature-link suppression and Celery --concurrency=1, a live 2026-09-01 1-second overlap caused enrichment to yield (no report_comment_ids yet) and finalizer to hold a 3s-stale attempt (no recording_url), leaving the recording unattached. Fixed via refresh_from_db() plus periodic attach_missing_recordings_task. Caveat: querying latest attempt (.order_by('-id').first()) rather than exact attempt ID risks mis-binding on retries.",
+          "id": "3254b82e-98f9-4203-b737-0fc8db81cd87",
+          "text": "When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID. — Observed in Family V (fotodetstvo-voice-bot: a77066a5/cda9d485 GF-69 -> d6acce3f GF-96): despite premature-link suppression and Celery --concurrency=1, a live 2026-09-01 1-second overlap caused enrichment to yield (no report_comment_ids yet) and finalizer to hold a 3s-stale attempt (no recording_url), leaving the recording unattached. Fixed via refresh_from_db() plus periodic attach_missing_recordings_task. Caveat: querying lat",
+          "source": "retro:V:uis-recording-webhook-reconciler",
+          "root": "5685ec537d7da1f5e58cfc2a5d6cda4c5f0cd06844f382cbdb8df534c7ba5ad4",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "0a8683c5-c5c9-4e83-a370-c7f02529c1d3",
+      "short_ref": "C28",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Bind compliance and backend side effects (e.g., DNC opt-out) to structured outcome codes or explicit action flags across every outreach channel rather than parsing reply text, and pair them with an authoring-time linter reading the same single-sourced config to catch copy promising unexecuted actions—accounting for all supported locales if using text patterns.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Make opt-out or side-effect execution a first-class boolean/action field with a dedicated authoring UI toggle rather than an implicit convention over string outcome slugs.",
+      "premise": "when user-facing copy in a dialogue or workflow authoring system is editable independently of structured outcome codes that trigger backend side effects (e.g., opt-out, cancellation, escalation)",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "b47185b7-c1f1-4ed9-b165-cb2d533359a9",
+          "path": "ui-contracts",
+          "display_name": "UI & Authoring Contracts"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family V (single coordinated fix across voice_bot_demo 9a8fb5ac/f6ddfd09 and voice_bot_core eedf1949): a live scenario promised list removal on a non-DNC ending without setting opted_out_at; fixed by binding Telegram/WhatsApp opt-out to settings.DNC_END_REASONS and adding Studio WARNING lint removal_promised_but_not_honoured reading the same setting. Caveat: _REMOVAL_PROMISE_RE was Russian-only (misses added locales) and fallback tuples remained duplicated.",
+          "id": "638df397-8f5b-4284-9649-e0adf099c5fc",
+          "text": "Bind compliance and backend side effects (e.g., DNC opt-out) to structured outcome codes or explicit action flags across every outreach channel rather than parsing reply text, and pair them with an authoring-time linter reading the same single-sourced config to catch copy promising unexecuted actions—accounting for all supported locales if using text patterns. — Observed in Family V (single coordinated fix across voice_bot_demo 9a8fb5ac/f6ddfd09 and voice_bot_core eedf1949): a live scenario promised list removal on a non-DNC ending without setting opted_out_at; fixed by binding Telegram/WhatsApp opt-out to settings.DNC_END_REASONS and adding Studio WARNING lint removal_promised_but_not_honoured reading the same setting. Caveat: _REMOVAL_PROMISE_RE was Russian-only (misses added locales) an",
+          "source": "retro:V:dnc-promise-end-reason-lint",
+          "root": "3dbcb0b7b229000949b31675bc71a01ada8c335485a05a937bba07fa2a447f68",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:41:00",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "155dd0c6-54b0-4615-9d68-26310249178f",
+      "short_ref": "C29",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When versioned reference constants coexist with unverified placeholders, separate draft screening profiles from status-gated reporting profiles, track verification status per independent dimension (e.g., per GWP set), and enforce via automated test that every active verified/official row—including method rows—maps to a primary-source SHA-256 ledger entry.",
+      "required": [],
+      "excluded": [],
+      "premise": "when a calculation or compliance engine stores versioned reference constants alongside draft or unverified placeholders",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/engine 77791e19, 8a80bb10, 7ae000cb, c29e084f; later ported within the same lineage to kenyaESG/backend): primary-source PDF checks with SHA-256 ledger.csv replaced memory-typed fuel densities, fixed SF6 AR6 GWP (25200 -> 24300), split per-set GWP status, and surfaced wood moisture and forklift-classification modeling gaps. Caveat: verification reached single-checker 'verified' (not second-expert 'official'), UK DESNZ proxies remained flagged, and src/library.js was truncated in extract.",
+          "id": "cd940942-2b31-4e7f-85f5-c03f15dba9fb",
+          "text": "When versioned reference constants coexist with unverified placeholders, separate draft screening profiles from status-gated reporting profiles, track verification status per independent dimension (e.g., per GWP set), and enforce via automated test that every active verified/official row—including method rows—maps to a primary-source SHA-256 ledger entry. — Observed in Family F (kenyaESG/engine 77791e19, 8a80bb10, 7ae000cb, c29e084f; later ported within the same lineage to kenyaESG/backend): primary-source PDF checks with SHA-256 ledger.csv replaced memory-typed fuel densities, fixed SF6 AR6 GWP (25200 -> 24300), split per-set GWP status, and surfaced wood moisture and forklift-classification modeling gaps. Caveat: verification reached single-checker 'verified' (not second-expert 'official",
+          "source": "retro:F:factor-verification-status-gate",
+          "root": "51ee80cb8deceed7d20da6c4d9f323051a5ce31d99bff3c0467efe431ded0a10",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "d62ef8ba-b1c6-4ef2-b212-48f1ed70c528",
+      "short_ref": "C30",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "When a user can hold multiple non-hierarchical links to the same tenant (e.g., internal member plus external consultant), avoid collapsing them via an arbitrary strongest-role-wins ranking that creates tie-breaker bugs and hides conflicting duties. Model authorization as a union of roles plus explicit separation-of-duties deny-overrides, keeping role-group predicates in the domain layer rather than string prefixes.",
+      "required": [],
+      "excluded": [
+        "strict-role-hierarchy"
+      ],
+      "premise": "when a user can hold multiple independent, non-hierarchical access links to the same tenant or resource",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 74f44d60 -> 82845998 -> f1a7b3a8, DECISIONS 2.2-2.3): Stryker mutation testing exposed input-order bias and an arbitrary group_owner vs company_admin STRENGTH tie-breaker; replaced with rolesOf()+canAny() union plus a company-side self-review ban (and REVIEW.md later caught a fragile r.startsWith('consultant_') check). Caveat: domain access.ts/identity.ts hunks in f1a7b3a8 were truncated in extract, and owner clarification on multi-hat users co-drove the reversal.",
+          "id": "39559b17-2615-4276-b534-5d3e308dc721",
+          "text": "When a user can hold multiple non-hierarchical links to the same tenant (e.g., internal member plus external consultant), avoid collapsing them via an arbitrary strongest-role-wins ranking that creates tie-breaker bugs and hides conflicting duties. Model authorization as a union of roles plus explicit separation-of-duties deny-overrides, keeping role-group predicates in the domain layer rather than string prefixes. — Observed in Family F (kenyaESG/backend 74f44d60 -> 82845998 -> f1a7b3a8, DECISIONS 2.2-2.3): Stryker mutation testing exposed input-order bias and an arbitrary group_owner vs company_admin STRENGTH tie-breaker; replaced with rolesOf()+canAny() union plus a company-side self-review ban (and REVIEW.md later caught a fragile r.startsWith('consultant_') check). Caveat: domain acce",
+          "source": "retro:F:role-union-no-self-review",
+          "root": "1c92d70a00c337a6c7ed2cbd8f3c3674da797a3df8a01b7ee75837e681a4f6cf",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "af5944d2-6516-4942-8795-8f79280a5b55",
+      "short_ref": "C31",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Do not rely on Promise.all alone to test PostgreSQL SELECT ... FOR UPDATE invariants: parallel calls can overlap in isolated (-t) runs yet miss overlap under full-file jitter, letting lock-removal mutants survive. Hold target rows in an external FOR UPDATE transaction, poll pg_stat_activity (wait_event_type='Lock') until expected waiters block, commit to release simultaneously, and confirm the mutant fails in a full-file run.",
+      "required": [
+        "postgres"
+      ],
+      "excluded": [],
+      "premise": "when writing integration tests to verify PostgreSQL SELECT ... FOR UPDATE row-locking invariants",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "a1b2406f-1902-4158-ab48-7eb9f8995f61",
+          "path": "testing-verification",
+          "display_name": "Testing, Mutation & Review Verification"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 9f3d0523 -> a2e19a0e -> 2fc5c4c3 -> 2a18329c, auth.int.test.ts and WORKFLOW.md §3a): Promise.all failed to reliably kill the missing-FOR-UPDATE mutant (1ed330d5671d) in full-file runs until replaced with an external holder transaction + pg_stat_activity waiter barrier (later reused intra-lineage in f60a30ed). Caveat: global pg_stat_activity count assumes no unrelated concurrent lock waiters on the test DB.",
+          "id": "bbdfab9f-7f89-4513-bd6b-22c2599c851c",
+          "text": "Do not rely on Promise.all alone to test PostgreSQL SELECT ... FOR UPDATE invariants: parallel calls can overlap in isolated (-t) runs yet miss overlap under full-file jitter, letting lock-removal mutants survive. Hold target rows in an external FOR UPDATE transaction, poll pg_stat_activity (wait_event_type='Lock') until expected waiters block, commit to release simultaneously, and confirm the mutant fails in a full-file run. — Observed in Family F (kenyaESG/backend 9f3d0523 -> a2e19a0e -> 2fc5c4c3 -> 2a18329c, auth.int.test.ts and WORKFLOW.md §3a): Promise.all failed to reliably kill the missing-FOR-UPDATE mutant (1ed330d5671d) in full-file runs until replaced with an external holder transaction + pg_stat_activity waiter barrier (later reused intra-lineage in f60a30ed). Caveat: global pg_",
+          "source": "retro:F:deterministic-race-test-lock",
+          "root": "9aef4229c370221b8762e5406ce2aa67df74c519d0d355a035b964cd582cc583",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "603020a6-75d8-4638-a679-49ff9e4d51c9",
+      "short_ref": "C32",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Pair lightweight in-process fakes with at least one containerized smoke test against the real external dependency to catch protocol and signature drift (e.g., real ClamAV matching EICAR only at byte 0 vs a fake's substring match). For host-run tests where host antivirus intercepts real EICAR payloads, use a separate synthetic marker while keeping real EICAR in containerized smoke tests.",
+      "required": [],
+      "excluded": [],
+      "premise": "when external daemon or protocol integrations (e.g., virus scanners, object stores) are tested primarily against in-process fakes",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "a1b2406f-1902-4158-ab48-7eb9f8995f61",
+          "path": "testing-verification",
+          "display_name": "Testing, Mutation & Review Verification"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 61240376, fake-clamd.ts, smoke.mjs, files.int.test.ts): wiring real ClamAV into make smoke revealed that prepending '%PDF-1.4\\n' before EICAR returned clean under real ClamAV (despite fake-clamd's includes() passing) and Windows host AV blocked EICAR in host temp dirs. Fixed by aligning fake-clamd to startsWith and separating FAKE_VIRUS (host) from real EICAR (container smoke).",
+          "id": "91df2e42-e6b1-496e-a94d-75c07ee14455",
+          "text": "Pair lightweight in-process fakes with at least one containerized smoke test against the real external dependency to catch protocol and signature drift (e.g., real ClamAV matching EICAR only at byte 0 vs a fake's substring match). For host-run tests where host antivirus intercepts real EICAR payloads, use a separate synthetic marker while keeping real EICAR in containerized smoke tests. — Observed in Family F (kenyaESG/backend 61240376, fake-clamd.ts, smoke.mjs, files.int.test.ts): wiring real ClamAV into make smoke revealed that prepending '%PDF-1.4\\n' before EICAR returned clean under real ClamAV (despite fake-clamd's includes() passing) and Windows host AV blocked EICAR in host temp dirs. Fixed by aligning fake-clamd to startsWith and separating FAKE_VIRUS (host) from real EICAR (contai",
+          "source": "retro:F:evidence-scan-clamav-lifecycle",
+          "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "dfde530e-e6b6-458f-84c0-bc30baaf3928",
+      "short_ref": "C33",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Never validate security-sensitive external daemon replies with permissive suffix or substring checks (e.g., endsWith('OK'), which falsely treats 'stream: NOT OK' as clean) or truncated magic-byte prefixes (e.g., 2-byte JPEG FF D8). Match exact protocol response tokens and full magic-byte signatures, backed by adversarial negative boundary tests.",
+      "required": [],
+      "excluded": [],
+      "premise": "when parsing text-based external daemon replies or validating uploaded file magic bytes at a security boundary",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "c7a3f8a5-fdd3-49c5-a496-a1be7a1a63f7",
+          "path": "external-boundaries",
+          "display_name": "External Protocols & Platform Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 5a898859, packages/domain/test/files.test.ts and packages/db/test-int/storage.int.test.ts): autonomous mutation pass (make attack block=files) exposed weak validation accepting 2-byte JPEG 'FF D8 00 00' and clamd replies ending with 'OK' such as 'stream: NOT OK\\0'.",
+          "id": "be191294-fd29-49c5-aa66-6f140f6ed550",
+          "text": "Never validate security-sensitive external daemon replies with permissive suffix or substring checks (e.g., endsWith('OK'), which falsely treats 'stream: NOT OK' as clean) or truncated magic-byte prefixes (e.g., 2-byte JPEG FF D8). Match exact protocol response tokens and full magic-byte signatures, backed by adversarial negative boundary tests. — Observed in Family F (kenyaESG/backend 5a898859, packages/domain/test/files.test.ts and packages/db/test-int/storage.int.test.ts): autonomous mutation pass (make attack block=files) exposed weak validation accepting 2-byte JPEG 'FF D8 00 00' and clamd replies ending with 'OK' such as 'stream: NOT OK\\0'.",
+          "source": "retro:F:evidence-scan-clamav-lifecycle",
+          "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "8b5a6f42-45a9-4889-b1a8-87726b127d73",
+      "short_ref": "C34",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When uploading blobs to object storage before recording metadata in a state-gated DB table, re-check the parent entity's mutable state under a row lock inside the insert transaction (returning 409 on state transition), delete the uploaded object on any non-success outcome, and backstop with a periodic orphan cleanup job for older blobs left behind by crashes.",
+      "required": [
+        "object-storage"
+      ],
+      "excluded": [],
+      "premise": "when uploading blobs to object storage before inserting metadata rows into a state-gated database record",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend f60a30ed, apps/api/src/files.ts, apps/worker/src/main.ts, files.int.test.ts): closed the upload-vs-period-transition race by locking the period row before insert (returning 409 period_changed if no longer draft), deleting the S3 object whenever outcome.code !== 201, and adding a 24h nightly files.cleanup orphan sweep.",
+          "id": "b74d3970-805e-44d1-a3db-fe4d751875ae",
+          "text": "When uploading blobs to object storage before recording metadata in a state-gated DB table, re-check the parent entity's mutable state under a row lock inside the insert transaction (returning 409 on state transition), delete the uploaded object on any non-success outcome, and backstop with a periodic orphan cleanup job for older blobs left behind by crashes. — Observed in Family F (kenyaESG/backend f60a30ed, apps/api/src/files.ts, apps/worker/src/main.ts, files.int.test.ts): closed the upload-vs-period-transition race by locking the period row before insert (returning 409 period_changed if no longer draft), deleting the S3 object whenever outcome.code !== 201, and adding a 24h nightly files.cleanup orphan sweep.",
+          "source": "retro:F:evidence-scan-clamav-lifecycle",
+          "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "94e24384-afad-4c33-b8c2-cfc7e749e174",
+      "short_ref": "C35",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "Send external notifications (e.g., SMTP virus-found alerts) after committing security-critical DB state transitions so transient delivery failures do not roll back quarantine verdicts into repeated re-scan and duplicate-alert loops. Reserve in-transaction notifications (or use a transactional outbox) for workflows where losing an alert is worse than sending duplicates.",
+      "required": [],
+      "excluded": [
+        "prefer-duplicate-over-lost-alert"
+      ],
+      "alternatives": "Use a transactional outbox table when both durable state transition and guaranteed at-least-once notification delivery are required.",
+      "premise": "when a database transaction commits a security-critical state transition (e.g., malware quarantine) that also triggers an external notification (e.g., SMTP email)",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md §9, files.int.test.ts): sending virus alerts inside the scan transaction caused SMTP errors to roll back infected status to pending_scan, fixed by committing quarantine first (plus FILES_SCAN_LOCK singleton). Explicitly bounded because REVIEW.md §9 notes deadlines.ts:115 intentionally kept reminder emails inside transactions ('prefer duplicate over lost alert'). Caveat: packages/db/src/files.ts diff body was truncated in extract.",
+          "id": "59cb967b-7a6a-4fe5-877b-243f7fe4d29a",
+          "text": "Send external notifications (e.g., SMTP virus-found alerts) after committing security-critical DB state transitions so transient delivery failures do not roll back quarantine verdicts into repeated re-scan and duplicate-alert loops. Reserve in-transaction notifications (or use a transactional outbox) for workflows where losing an alert is worse than sending duplicates. — Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md §9, files.int.test.ts): sending virus alerts inside the scan transaction caused SMTP errors to roll back infected status to pending_scan, fixed by committing quarantine first (plus FILES_SCAN_LOCK singleton). Explicitly bounded because REVIEW.md §9 notes deadlines.ts:115 intentionally kept reminder emails inside transactions ('prefer duplicate over lost alert'). Ca",
+          "source": "retro:F:evidence-scan-clamav-lifecycle",
+          "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "42d3868d-8086-4f3c-be7a-3dd18fa91801",
+      "short_ref": "C36",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Always verify external or automated code-review recommendations against the implemented state machine and live callers before applying them: findings grounded in roadmap docs or outdated specs can contradict actual states (e.g., blocking 'draft' transitions when 'ready' does not exist) and break working flows if applied blindly.",
+      "required": [],
+      "excluded": [],
+      "premise": "when triaging external or automated code-review findings that reference design docs, roadmaps, or inferred invariants",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "a1b2406f-1902-4158-ab48-7eb9f8995f61",
+          "path": "testing-verification",
+          "display_name": "Testing, Mutation & Review Verification"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md Top-10 #10 & chunk 5 access.ts:157): reviewer recommended restricting report.request_review to 'ready'/'returned' per roadmap docs, but periods.ts only implemented draft/in_review/signed_off/submitted—implementer explicitly declined to avoid breaking review submission and escalated the spec discrepancy.",
+          "id": "c3cb75b9-3d29-48e3-8fd1-4d57b6d63bd6",
+          "text": "Always verify external or automated code-review recommendations against the implemented state machine and live callers before applying them: findings grounded in roadmap docs or outdated specs can contradict actual states (e.g., blocking 'draft' transitions when 'ready' does not exist) and break working flows if applied blindly. — Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md Top-10 #10 & chunk 5 access.ts:157): reviewer recommended restricting report.request_review to 'ready'/'returned' per roadmap docs, but periods.ts only implemented draft/in_review/signed_off/submitted—implementer explicitly declined to avoid breaking review submission and escalated the spec discrepancy.",
+          "source": "retro:F:evidence-scan-clamav-lifecycle",
+          "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "f7705484-e484-48fa-87ac-9c842ba344aa",
+      "short_ref": "C37",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "In PostgreSQL multi-tenant RLS, do not trust session-variable equality (app.company_id) alone: verify active user membership and write-role predicates inside RLS via SECURITY DEFINER helpers, revoke fail-open ALTER DEFAULT PRIVILEGES and direct auth/session table access, and count both used and unused tokens in issuance rate limits to prevent ask-use-ask loops.",
+      "required": [
+        "postgres",
+        "rls"
+      ],
+      "excluded": [],
+      "premise": "when enforcing multi-tenant isolation and write permissions via PostgreSQL Row-Level Security and session variables",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "bdf30611-96fa-44f7-918d-7dcc2d61cb44",
+          "path": "auth-security",
+          "display_name": "Authorization & Security Boundaries"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 87702272 -> 202dab08, REVIEW.md & 0011_rls_membership.sql, auth/routes.ts, auth.int.test.ts): security review exposed forged app.company_id RLS bypass, fail-open default privileges, missing write-role RLS checks, and login-link rate limits counting only unused links. Caveat: DECISIONS.md §8 entries remain proposed/pending owner confirmation, and tail of 0011 SQL was truncated in extract.",
+          "id": "faffdaa0-f6a4-47da-b821-ce5c2220b223",
+          "text": "In PostgreSQL multi-tenant RLS, do not trust session-variable equality (app.company_id) alone: verify active user membership and write-role predicates inside RLS via SECURITY DEFINER helpers, revoke fail-open ALTER DEFAULT PRIVILEGES and direct auth/session table access, and count both used and unused tokens in issuance rate limits to prevent ask-use-ask loops. — Observed in Family F (kenyaESG/backend 87702272 -> 202dab08, REVIEW.md & 0011_rls_membership.sql, auth/routes.ts, auth.int.test.ts): security review exposed forged app.company_id RLS bypass, fail-open default privileges, missing write-role RLS checks, and login-link rate limits counting only unused links. Caveat: DECISIONS.md §8 entries remain proposed/pending owner confirmation, and tail of 0011 SQL was truncated in extract.",
+          "source": "retro:F:review-rls-tenancy-hardening",
+          "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "280749dd-9bd6-4d34-abe8-a84c27563e77",
+      "short_ref": "C38",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "Guard pooled SQL transaction wrappers against nested calls on the same connection (track active clients in a WeakSet and throw before issuing BEGIN), otherwise an inner COMMIT silently commits the outer transaction early. If ROLLBACK throws, discard/destroy the broken connection via client.release(err) instead of returning it to the pool in a dirty state.",
+      "required": [],
+      "excluded": [],
+      "alternatives": "Support explicit nested SAVEPOINT semantics if nested transactional helpers are intentionally required.",
+      "premise": "when wrapping pooled SQL database connections in a helper that manages BEGIN/COMMIT/ROLLBACK transactions",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "2c86531b-5c02-43e7-98d6-bd3fafc2d5af",
+          "path": "concurrency-state",
+          "display_name": "Concurrency, Locking & State"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 03014576, packages/db/src/tenant.ts and tenancy.int.test.ts): security review caught that nested withTenant() on one PoolClient silently committed outer transactions early and failed rollbacks risked returning poisoned clients; fixed via inTenant WeakSet guard and client.release(broken).",
+          "id": "85d88b94-d37c-4d62-b529-08b8e1f21f0a",
+          "text": "Guard pooled SQL transaction wrappers against nested calls on the same connection (track active clients in a WeakSet and throw before issuing BEGIN), otherwise an inner COMMIT silently commits the outer transaction early. If ROLLBACK throws, discard/destroy the broken connection via client.release(err) instead of returning it to the pool in a dirty state. — Observed in Family F (kenyaESG/backend 03014576, packages/db/src/tenant.ts and tenancy.int.test.ts): security review caught that nested withTenant() on one PoolClient silently committed outer transactions early and failed rollbacks risked returning poisoned clients; fixed via inTenant WeakSet guard and client.release(broken).",
+          "source": "retro:F:review-rls-tenancy-hardening",
+          "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "67eb0ecc-abd3-4754-a460-b65bb59110b8",
+      "short_ref": "C39",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": "retro_warm_v2_agent",
+      "kind": "practice",
+      "statement": "When tightening RLS read restrictions on an append-only hash-chained audit journal, verify whether write-only cross-tenant actors can still obtain prev_hash; otherwise writers read null and silently fork a disconnected hash chain that tamper audits flag as corrupted. Expose a minimal SECURITY DEFINER tip-lookup returning only the latest hash without leaking row payloads.",
+      "required": [
+        "rls"
+      ],
+      "excluded": [],
+      "premise": "when append-only hash-chained audit logs coexist with row-level security policies that restrict read access for some writers",
+      "practice_decision": "trial",
+      "topics": [
+        {
+          "id": "1fab3721-63dd-4ae9-a422-0e9fe22fde9d",
+          "path": "data-integrity",
+          "display_name": "Data Integrity & Persistence"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Observed in Family F (kenyaESG/backend 202dab08, REVIEW.md §9, 0011_rls_membership.sql): tightening RLS blocked consulting firms from reading client journals, causing appendEvent to see prev_hash=null and start a broken chain until SECURITY DEFINER app_journal_last_hash() was added. Caveat: events.ts body was truncated in extract and DECISIONS.md 8.4 (firm append-only journal access) awaits owner confirmation.",
+          "id": "2b95e43b-216d-42d5-916a-def3b0f4ef01",
+          "text": "When tightening RLS read restrictions on an append-only hash-chained audit journal, verify whether write-only cross-tenant actors can still obtain prev_hash; otherwise writers read null and silently fork a disconnected hash chain that tamper audits flag as corrupted. Expose a minimal SECURITY DEFINER tip-lookup returning only the latest hash without leaking row payloads. — Observed in Family F (kenyaESG/backend 202dab08, REVIEW.md §9, 0011_rls_membership.sql): tightening RLS blocked consulting firms from reading client journals, causing appendEvent to see prev_hash=null and start a broken chain until SECURITY DEFINER app_journal_last_hash() was added. Caveat: events.ts body was truncated in extract and DECISIONS.md 8.4 (firm append-only journal access) awaits owner confirmation.",
+          "source": "retro:F:review-rls-tenancy-hardening",
+          "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+          "parent": null,
+          "origin": "agent_report",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 1,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 1,
+          "supporting_roots": 1,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 0,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    },
+    {
+      "claim_id": "eff9e8de-b9b7-4273-b709-1450122cd35d",
+      "short_ref": "C40",
+      "version": 1,
+      "current": true,
+      "status": "candidate",
+      "agent_id": null,
+      "kind": "heuristic",
+      "statement": "High unit/integration coverage and module-scoped mutation testing (e.g., Stryker or per-block LLM attacks) validate stated feature rules within existing trust assumptions, but miss cross-cutting architectural flaws such as fail-open default privileges, RLS trust assumptions, and nested transaction wrappers. Complement them with whole-system read-only security reviews.",
+      "required": [],
+      "excluded": [],
+      "premise": "when using unit/integration suites and module-scoped mutation testing to verify a multi-layer backend",
+      "practice_decision": null,
+      "topics": [
+        {
+          "id": "a1b2406f-1902-4158-ab48-7eb9f8995f61",
+          "path": "testing-verification",
+          "display_name": "Testing, Mutation & Review Verification"
+        }
+      ],
+      "evidence": [
+        {
+          "polarity": "pro",
+          "why": "Hypothesized from Family F (kenyaESG/backend 87702272 -> 202dab08 -> 03014576 -> 074e84e1, REVIEW.md): despite ~100% Stryker mutation coverage on domain code and block-scoped make attack passes, an independent read-only whole-system review uncovered systemic DB/RLS, default-privilege, rate-limit, and PoolClient transaction flaws across layers.",
+          "id": "81170526-c663-4c37-a9ba-ba8ae2d9dfcb",
+          "text": "High unit/integration coverage and module-scoped mutation testing (e.g., Stryker or per-block LLM attacks) validate stated feature rules within existing trust assumptions, but miss cross-cutting architectural flaws such as fail-open default privileges, RLS trust assumptions, and nested transaction wrappers. Complement them with whole-system read-only security reviews. — Hypothesized from Family F (kenyaESG/backend 87702272 -> 202dab08 -> 03014576 -> 074e84e1, REVIEW.md): despite ~100% Stryker mutation coverage on domain code and block-scoped make attack passes, an independent read-only whole-system review uncovered systemic DB/RLS, default-privilege, rate-limit, and PoolClient transaction flaws across layers.",
+          "source": "retro:F:review-rls-tenancy-hardening",
+          "root": "1e410d259053ecf13e124ea67e91056df98c0748afa689fd8205cb2ae2f332a6",
+          "parent": null,
+          "origin": "agent_hypothesis",
+          "created": "2026-12-18 10:44:22",
+          "context": null,
+          "fit": null
+        }
+      ],
+      "support": {
+        "pro_roots": 0,
+        "contra_roots": 0,
+        "outside": 0,
+        "unknown": 0,
+        "unscoped": 1
+      },
+      "recorded_roots": 1,
+      "provenance": {
+        "current_version": {
+          "evidence_count": 1,
+          "supporting_roots": 0,
+          "counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "owner_approved": false,
+          "verified_check": false
+        },
+        "lineage": {
+          "distinct_episode_roots": 0,
+          "supporting_roots": 0,
+          "historical_counterexample_roots": 0,
+          "hypothesis_roots": 1,
+          "mixed_polarity_roots": 0,
+          "unknown_origin_episodes": 0,
+          "historical_owner_approved_versions": [],
+          "historical_verified_versions": []
+        }
+      },
+      "history": [
+        {
+          "rev": 1,
+          "status": "candidate",
+          "reason": "created"
+        }
+      ],
+      "applications": []
+    }
+  ],
+  "episodes": [
+    {
+      "id": "03faea30-b788-4eb9-b259-dde8f60dff65",
+      "source": "retro:Q:split-parent-category-semantics",
+      "root": "f6b5e07ff8fea0be452a732c0b66b0ca4a1711c5622de10abf67aa70170ef40b",
+      "origin": "agent_report",
+      "text": "Avoid duplicating derived classification logic across ad-hoc DAO queries, screens, and exports; independent heuristics drift (e.g., list showing Mixed while details show Unsorted). Route every view and export through a single domain resolver backed by the same aggregation function used by analytics. — Observed in dev.keslorod.quickexpense commit 45b164d3: Home labeled any categorized split Mixed via ExpenseDao.splitSortedIds() while TransactionDetailsScreen showed Unsorted. Fixed by deleting splitSortedIds() and routing Home, Details, and ExportWorker through CategoryDisplay.effectiveCategoryOf backed by StatisticsAggregation.buildCategoryFragments.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "17637356-598d-48f6-8a24-b3b1ce0ed016",
+      "source": "retro:Q:split-parent-category-semantics",
+      "root": "f6b5e07ff8fea0be452a732c0b66b0ca4a1711c5622de10abf67aa70170ef40b",
+      "origin": "agent_report",
+      "text": "In split/hierarchical editors where a parent classification serves as fallback for unallocated remainders or untyped children, do not clear or hide the parent field as soon as one child diverges—users lose track of where the remainder counts. Keep it visible with an explicit remainder label until allocation is complete and all children are classified. — Observed in dev.keslorod.quickexpense (1ba15b34 -> reversed in 9dc00937 after closed testing): clearing and hiding the parent category picker on split divergence caused testers to lose track of unallocated amounts. Fixed in QuickAddScreen and SplitItemRow.UnallocatedRow by retaining the field as 'Category of the rest' until splitRestCents <= 0 and all top-level splits have categories.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "2b84ba8b-f9c1-44b5-b299-5dbcd0248b92",
+      "source": "retro:Q:search-live-to-paged-find-reversal",
+      "root": "8f10faed9258c613157424f5c5ca4f708eae2b22a05db5b7da00cc079b3d5bfe",
+      "origin": "agent_report",
+      "text": "When paginating records ordered by a mutable sort key (e.g., editable timestamp) into a keyed UI list, editing an item so it crosses the cursor boundary causes it to reappear on a later page and trigger duplicate-key crashes or state corruption. Deduplicate appended pages by stable entity ID against already-loaded items. — Observed in dev.keslorod.quickexpense commit 81bd2d58 (32 minutes after introducing SearchCursor(createdAt, id) pagination in c01cbcf0): editing an expense to an earlier date caused it to reappear in a subsequent keyset page and crash Compose LazyColumn with duplicate keys, fixed via HashSet deduplication by expenseId in AdvancedSearchViewModel. Caveat: no automated test was added for this fix in the diff.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "37019e5b-afb6-44d7-9160-8297e8e74209",
+      "source": "retro:Q:search-live-to-paged-find-reversal",
+      "root": "8f10faed9258c613157424f5c5ca4f708eae2b22a05db5b7da00cc079b3d5bfe",
+      "origin": "agent_report",
+      "text": "SQLite LIKE folds ASCII case only and silently misses non-ASCII (e.g., Cyrillic) case-insensitive matches. Avoid loading whole tables into memory to compensate; pair a coarse SQL keyset-cursor query on structured facets with bounded in-code batch refinement for Unicode text and nested child-row matching. — Observed in dev.keslorod.quickexpense (857d9569 -> reversed 30h later in c01cbcf0): full-period in-memory live filtering was replaced by SearchRepository's two-stage @RawQuery keyset-cursor filter plus bounded Kotlin batch refine() because SQLite LIKE is ASCII-only and cannot match Cyrillic case-insensitively or cleanly express per-split-item rules. Caveat: exact dataset/latency threshold motivating the live-to-Find UX reversal was not quantified.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "4ccb725d-9004-48d4-9a39-684590b4ed3b",
+      "source": "retro:Q:hyperos-ime-composition-and-double-inset",
+      "root": "0ba741da9b8ce850ad2dd84888583af94a47e3f9b3d757736d56d112b2183248",
+      "origin": "agent_report",
+      "text": "Reconstructing TextFieldValue (e.g., applying .uppercase() with a fresh TextRange) on every onValueChange discards TextFieldValue.composition, restarting IME composition and dropping/lagging characters when suggestions are active. Preserve the incoming TextFieldValue when text is unchanged, disable autocorrect for codes, and use VisualTransformation for display casing. — Observed in dev.keslorod.quickexpense (f43bdd5d -> fixed in c3e13b6b after a HyperOS Android 16 tester report): SettingsScreen's currency TextValueSheet rebuilt TextFieldValue on every keystroke; fixed by preserving incoming TextFieldValue when transform(v.text) == v.text, setting autoCorrectEnabled=false, and adding UpperCaseTransformation with OffsetMapping.Identity. Caveat: no automated UI repro test was added.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "66ddd5dc-a7c8-4710-aa6a-70dedba915bc",
+      "source": "retro:Q:hyperos-ime-composition-and-double-inset",
+      "root": "68194469d1eed53ded6fa57c1150c0a67b63a7b94dc282bd964d7ffb3e46ab55",
+      "origin": "agent_hypothesis",
+      "text": "Some OEM Android builds (observed on HyperOS/Android 16) shrink the window while still reporting full WindowInsets.ime, causing imePadding() on custom bottom overlays to double the offset and push sheets off-screen. Subtract any existing gap to maximumWindowMetrics before applying IME padding—only in full-screen windows, not multi-window/freeform. — Observed in dev.keslorod.quickexpense (f43bdd5d -> c3e13b6b) via a HyperOS Android 16 tester report on BottomOverlay.kt. Hypothesis because it is a single-OEM workaround with no automated test, it is undocumented whether windowSoftInputMode/edge-to-edge interacted with the ROM quirk, and the screenHeightPx(view) gapBelow calculation assumes a full-screen bottom-aligned window (API 30+; breaks in multi-window/freeform).",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "7525d1d8-68d4-43b8-a28e-4e553b4c2c78",
+      "source": "retro:Q:ask-ai-external-share-and-payload-limits",
+      "root": "ec7bb6c03fc1eee002006336fcb9291892d7550d0e0e19b3811fd74be61440b0",
+      "origin": "agent_hypothesis",
+      "text": "Android ACTION_SEND inline text hits the ~1 MB Binder transaction limit (cap well below ~250k chars for encoding overhead) and must switch to a FileProvider attachment. Because some receivers (e.g., Gemini) reject application/json and drop EXTRA_TEXT when a file is attached, share as text/plain, embed the prompt in the file, and copy it to the clipboard as fallback. — Observed in dev.keslorod.quickexpense (bc62e446, 78312f87; AiStatistics.kt and AskAiScreen.kt): MAX_INLINE=250_000 guards Android's ~1 MB Binder limit, while text/plain MIME, in-file prompt embedding, and clipboard copy worked around Gemini rejecting application/json and dropping EXTRA_TEXT with EXTRA_STREAM. Hypothesis because MIME/EXTRA_TEXT quirks are undocumented single-client behaviors that vary across target apps and ve",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "9c77c4f5-664d-4fed-b3d5-1733b611a4c9",
+      "source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+      "root": "8fe98ee31c40baef0fbc42b8c80365a46cf30c0a4ad053ba29e6eb057d772cbb",
+      "origin": "agent_report",
+      "text": "Never use SQLite INSERT OR REPLACE (e.g., Room OnConflictStrategy.REPLACE) to ensure fixed-ID parent rows exist when child tables reference them with ON DELETE CASCADE: REPLACE executes DELETE+INSERT and silently wipes existing child links. Use INSERT OR IGNORE (or ON CONFLICT DO UPDATE) across both local and sync writers. — Observed twice in dev.keslorod.quickexpense (Room/SQLite): TagDao.insert (REPLACE) wiped prior expense_tags links on every receipt scan (53b47501 -> fixed in 83184302 via insertIfAbsent/IGNORE), and recurred two months later in FamilySyncManager (a8cfff28) because sync still called the generic REPLACE-based insert.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "cc5ec07e-6805-4134-9e2c-8c4de526b141",
+      "source": "retro:Q:ask-ai-external-share-and-payload-limits",
+      "root": "ec7bb6c03fc1eee002006336fcb9291892d7550d0e0e19b3811fd74be61440b0",
+      "origin": "agent_hypothesis",
+      "text": "External AI/chat tools may silently truncate large structured exports without error. Cap detail rows within a conservative character budget while keeping full-dataset aggregates, compact the wire format (e.g., positional rows plus a column header; pretty-print only for local preview), and end with an explicit end_of_data sentinel. — Observed empirically in dev.keslorod.quickexpense (bc62e446, 487eda35, 4821a40b) after Gemini silently truncated a 1.4M-char pretty JSON export around ~348k chars; led to a 200k-char cap, positional tabular rows (reported 0.54x size in commit notes), 366-day item detail cap, and end_of_data=true. Hypothesis because truncation thresholds are client-specific and downstream LLM accuracy on tabular vs keyed JSON was not benchmarked.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "cdb94ea4-3130-45b8-996b-bb3533a6325b",
+      "source": "retro:Q:room-replace-cascade-and-builtin-tag-lifecycle",
+      "root": "8fe98ee31c40baef0fbc42b8c80365a46cf30c0a4ad053ba29e6eb057d772cbb",
+      "origin": "agent_report",
+      "text": "When built-in catalog rows with fixed IDs are lazily seeded on local writes, sync and restore ingestion must explicitly provision those built-ins (idempotently via ignore/no-op on conflict) before inserting child rows; otherwise fresh-install imports fail with foreign-key violations. Test ingestion against an empty database. — Observed in dev.keslorod.quickexpense commit a8cfff28: SyncMergeEngine assumed lazy-seeded built-in rows (has_receipt, unsorted) already existed locally, causing SQLITE_CONSTRAINT_FOREIGNKEY on fresh installs until reconcileCatalog emitted them and FamilySyncTest verified fresh-install Room insertion.",
+      "created": "2026-12-18 10:34:55"
+    },
+    {
+      "id": "0dc01f8a-367b-46aa-92eb-2c2187c9016c",
+      "source": "retro:P:project-vs-vault-terminology-oscillation",
+      "root": "e9816cabd5420d5cae8c3e8dfee5f3108517a0d455f257b7ebfcbf640e120144",
+      "origin": "agent_hypothesis",
+      "text": "When user-facing labels and client route prefixes intentionally differ from legacy internal symbol names or design mockups (especially with scoped exceptions such as personal vs shared containers), multi-client UIs repeatedly oscillate across sessions. Centralize canonical labels and route prefixes in a shared module backed by a tracked glossary or lint check. — Observed in passw_share/repo across four flips in 36 hours (b18e628c -> c33e88ad -> 934a98f3 -> 5e6f61a8 -> 28f15f8b, culminating in a 31-file revert back to 'Project' /projects/:id with only personal 'My Vault' at /vault), while internal symbols still used Vault*. Hypothesis because docs/screens was untracked and 28f15f8b was penultimate before HEAD with no post-fix stability window observed.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "25d45d86-5aaa-49da-99cd-0ec6a9dcb362",
+      "source": "retro:P:backup-authz-and-dedup",
+      "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+      "origin": "agent_report",
+      "text": "On endpoints accepting large import payloads (e.g., multi-megabyte JSON archives), run authorization prechecks and rate limits in a pre-parsing hook before reading or parsing the request body so unauthorized callers cannot force heavy parsing work. Return uniform 403 responses for non-members and unknown container IDs to avoid existence leaks. — Observed in passw_share/repo (aff32d14 -> 105afe10 -> 20f6839b, routes/backups.ts and backups.test.ts): initial backup routes returned {export:false,import:false} for non-members and parsed up to 16 MiB bodies before authorization; hardened by running backups.precheck() and rate limits in Fastify's preParsing hook and returning uniform FORBIDDEN.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "39e00afe-6888-4c09-ba1c-ae1b8638866d",
+      "source": "retro:P:extension-autofill-and-sw-lock",
+      "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+      "origin": "agent_report",
+      "text": "When guarding browser-extension autofill overlays against clickjacking with IntersectionObserver v2, observe only while the menu is open (unobserve on close, ignore hidden callbacks), model 3 states (ready, settling, covered) with a non-destructive retry notice while settling, and run the guard before early-return branches such as 2-step username-only fill. — Observed in passw_share/repo (8f4ba620 -> 5aafd2dc -> 3232d6c8, apps/extension/src/content/overlay.ts): a binary visibility check falsely locked clicks during the 400 ms settling window, permanent observation polluted state across opens, and placing menuVisibility() after the username-only branch left 2-step username autofill unguarded. Caveat: jsdom unit tests cannot verify real browser IntersectionObserver v2 timing.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "4d1deb00-0f06-4f23-95e8-ea790e76eb0f",
+      "source": "retro:P:extension-autofill-and-sw-lock",
+      "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+      "origin": "agent_report",
+      "text": "When an MV3 browser extension keeps vault encryption keys RAM-only in the service worker (locking on ~30 s idle restarts), worker termination drops the key while persisted session metadata survives, leaving stale active-user state or unguarded auth mutations. On startup with a null RAM key, immediately lock/clear stale sessions, mask active-user reads, and reject auth mutations. — Observed in passw_share/repo (8f4ba620 -> 20f6839b, vault-lock.ts and api-client.ts): after main deliberately dropped chrome.storage.session key mirroring to keep master-password vaults locked across SW restarts, 20f6839b added stale-session lockNow() cleanup when ramKey is null, masked activeUser, and rejected login/connect with LOCKED.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "5d37ce8f-b127-437c-a647-b4ba898c5e66",
+      "source": "retro:P:rbac-project-only-and-agent-domain-boundary",
+      "root": "ba0ed2c8004ae9e3836f799274f0930025b5526717c6f0cb5a7ce9962b4e6c30",
+      "origin": "agent_report",
+      "text": "Avoid identifying authorization-exempt service accounts solely via string or email-domain conventions in a shared users table; prefer a non-forgeable typed account-type column. If a reserved namespace (e.g., an email domain) grants an authorization exemption, reject that namespace across every human creation, invitation, and email-change entry point. — Observed in passw_share/repo (8006a7ca -> 934a98f3, auth-service.ts and auth.test.ts): core exempted agent service accounts from active project-membership checks via AGENT_EMAIL_DOMAIN, requiring AuthService.invite() to reject human invitations on that domain with 400. Caveat: core access.ts was truncated in extract, and other paths (e.g., bootstrap admin or email-based addProjectMember) were not verified in diffs.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "9aafac7d-6605-4742-ba43-410d718cd2bd",
+      "source": "retro:P:extension-autofill-and-sw-lock",
+      "root": "a571355c99f39853894bef32f2320e4202c4b591088c3d4c2aff9ae63ce639fc",
+      "origin": "agent_report",
+      "text": "Before programmatic credential autofill, checking only form[action] is bypassable because submit buttons or inputs with a formaction attribute override the submission URL, and checking only the input's own visibility misses hidden ancestors. Validate ancestor visibility plus both form[action] and every form control's formaction against same-origin and HTTPS-downgrade rules. — Observed in passw_share/repo (20f6839b -> 3232d6c8, apps/extension/src/content/form-detector.ts and content.test.ts): ancestor hidden checks and form[action] validation were added in 20f6839b, but a review in 3232d6c8 found cross-origin submit-button formaction bypassed verifyFormTarget() until all form.elements formaction attributes were checked.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "b1a39613-12b5-4eac-aa55-1abb2c2fc0db",
+      "source": "retro:P:backup-authz-and-dedup",
+      "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+      "origin": "agent_report",
+      "text": "Key deterministic restore IDs on a stable source-container identifier (sourceId) plus entity kind and source item ID, not a random per-export archiveId; keying on archiveId duplicates every item when importing successive snapshots of the same container. Also check archive.sourceId === targetId for same-container restore even if no original entries survive. — Observed in passw_share/repo (aff32d14 -> 5aafd2dc -> 3232d6c8, backup-service.ts and backups.test.ts): keying mapped IDs by per-export archiveId caused newer exports of one vault to duplicate prior imports, and sameVault detection failed when no original entries remained until archive.sourceId === projectId was added. Legacy archives without sourceId still fall back to archiveId.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "e95467ac-815e-4861-ba56-28ebe9b3f475",
+      "source": "retro:P:backup-authz-and-dedup",
+      "root": "87d79c3a2cbc0829a7c4f2db2e49ecfcf9390dfb1c360186bec41903064329a4",
+      "origin": "agent_report",
+      "text": "Never grant enduring privileged rights (such as backup export/restore) solely from an immutable createdBy column without verifying current active admin/owner membership. After ownership transfer or role removal, historical creators retain unintended access unless membership is checked first and post-transfer rights require explicit delegation. — Observed in passw_share/repo (aff32d14 -> 105afe10, backup-service.ts rights() and docker/OPERATIONS.md): initial implementation granted project backup rights to createdBy regardless of current role; fixed so active project_admin membership is required first and creator provenance grants nothing after transfer or removal.",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "f447b34a-eeab-4b6f-ae18-3f00874b9d39",
+      "source": "retro:P:secret-url-domain-and-reveal-edit",
+      "root": "9922f8217e4bc669f1fd597d544427dbe5c5f278ea3d83655c5927d2f592f8a6",
+      "origin": "agent_report",
+      "text": "When sensitive fields (e.g., full login URLs) are excluded from list summaries, return them inside the explicit reveal payload and gate inline editing behind reveal rather than offering write-only 'leave blank to preserve' inputs backed by client sentinel flags (e.g., preserveUrl); this eliminates sentinel workarounds and drift with derived fields. — Observed in passw_share/repo (d34e19bd -> 3235fdf4 -> 3f536dcb, EditSecretForm.tsx, VaultPopup.tsx, SecretList.tsx): returning url on POST /secrets/:id/reveal enabled a unified closed -> secret -> details -> inline edit flow across extension and web, removing the separate Domain field, preserveUrl sentinel, and unrevealed edit buttons. Caveat: deriving domain solely from HTTP URLs required https:// hydration for legacy domain-only entries and",
+      "created": "2026-12-18 10:37:52"
+    },
+    {
+      "id": "3254b82e-98f9-4203-b737-0fc8db81cd87",
+      "source": "retro:V:uis-recording-webhook-reconciler",
+      "root": "5685ec537d7da1f5e58cfc2a5d6cda4c5f0cd06844f382cbdb8df534c7ba5ad4",
+      "origin": "agent_report",
+      "text": "When two async webhook handlers each check partial state and yield assuming the other will finish the join, stale in-memory reads create a mutual-yield dead zone where neither acts—even with single-worker serialization. Refresh state right before the check, and add a periodic idempotent reconciler over persisted incomplete rows bound to the exact attempt/event ID. — Observed in Family V (fotodetstvo-voice-bot: a77066a5/cda9d485 GF-69 -> d6acce3f GF-96): despite premature-link suppression and Celery --concurrency=1, a live 2026-09-01 1-second overlap caused enrichment to yield (no report_comment_ids yet) and finalizer to hold a 3s-stale attempt (no recording_url), leaving the recording unattached. Fixed via refresh_from_db() plus periodic attach_missing_recordings_task. Caveat: querying lat",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "5e423a32-2cdb-4ccb-9a1b-2cb308c3b7de",
+      "source": "retro:V:prebuilt-opening-key-and-model-digest",
+      "root": "647c3ec20bdd1e4cfa089a44432d321db0b018541b8d71bcfb5e0a660fb87243",
+      "origin": "agent_report",
+      "text": "When a pre-built or cached optimization tier silently falls back to live generation on miss, lookup-key or binding drift between producer and consumer can leave hit rate at 0% with zero errors and passing decoupled unit tests. Add a coupled producer-to-consumer contract test asserting the fast tier hits (not fallback) and monitor fallback rates. — Observed in Family V (fotodetstvo-voice-bot c6d29636, GF-92): call_planner stored opening audio under 'opening' while graph_runtime queried 'start_prompt' on the latest contact work item; silent fallback to dynamic_tts left Level 0 pre-built openings at 0% hit rate (19/19 live turns with 3-4s pause) until a user complained. Fixed via explicit key mapping, session_data['work_item_id'] binding, and coupled planner/resolver tests.",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "638df397-8f5b-4284-9649-e0adf099c5fc",
+      "source": "retro:V:dnc-promise-end-reason-lint",
+      "root": "3dbcb0b7b229000949b31675bc71a01ada8c335485a05a937bba07fa2a447f68",
+      "origin": "agent_report",
+      "text": "Bind compliance and backend side effects (e.g., DNC opt-out) to structured outcome codes or explicit action flags across every outreach channel rather than parsing reply text, and pair them with an authoring-time linter reading the same single-sourced config to catch copy promising unexecuted actions—accounting for all supported locales if using text patterns. — Observed in Family V (single coordinated fix across voice_bot_demo 9a8fb5ac/f6ddfd09 and voice_bot_core eedf1949): a live scenario promised list removal on a non-DNC ending without setting opted_out_at; fixed by binding Telegram/WhatsApp opt-out to settings.DNC_END_REASONS and adding Studio WARNING lint removal_promised_but_not_honoured reading the same setting. Caveat: _REMOVAL_PROMISE_RE was Russian-only (misses added locales) an",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "7d33f86b-78ab-4bf4-a703-c3d81b417f7d",
+      "source": "retro:V:session-data-cross-process-lock",
+      "root": "9e5f4dd9954637cc8458564a9a81e1dae66dca84cf5c307b1fb065d4aafbf1b5",
+      "origin": "agent_report",
+      "text": "SELECT ... FOR UPDATE (e.g., Django select_for_update()) is a silent no-op on SQLite: concurrent cross-process writers race and fail with 'database is locked', and wrapping it in broad exception-swallowing fallback code (with ignored return values) silently drops updates. Serialize cross-process SQLite writes with an external mutex, BEGIN IMMEDIATE, or atomic column updates. — Observed in Family V (voice_bot_core 1f339442 -> 60d85a3e, coordinated with fotodetstvo-voice-bot 1276e2c0): merge_session_data() wrapped select_for_update() in broad except Exception returning False; because select_for_update() is a no-op on SQLite and callers ignored the boolean return, contention silently risked dropped writes until wrapped in cross-process Redis mutex engine.locks.serialized().",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "8645bd0b-e931-483c-a357-0698cdc28d1d",
+      "source": "retro:V:sip-health-gate-ami-ttl",
+      "root": "4fd260568b8d862f574ef1f01a2949f83db2735d40b6025ef245803c70a7a487",
+      "origin": "agent_report",
+      "text": "In a two-level cache registry combining an index/membership key with per-item TTL keys, never assign a TTL to the index key while updating it only when a new member appears—the index silently expires while live per-item keys keep refreshing. Either refresh the index key's TTL on every item write or omit its TTL (for bounded keyspaces) and tolerate eviction. — Observed in Family V (voice_bot_core: ff9de92b, engine/sip_state.py): live measurement showed _INDEX_KEY (sip_trunks) expiring at 221s while per-trunk keys remained live at 528s/552s, leaving may_dial() blind for 13 hours because _INDEX_KEY was only written inside `if trunk not in known:`. Fixed via cache.set(..., None) pinned by test_the_trunk_index_does_not_expire. Caveat: timeout=None assumes bounded keys and no Redis eviction.",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "86594d9c-5851-481a-b91d-bc5601544d66",
+      "source": "retro:V:session-data-cross-process-lock",
+      "root": "22f71bcd9746993a9d1fc67dde13675f658df8f0a11a4f3a0925e1ab7e43b7a5",
+      "origin": "agent_hypothesis",
+      "text": "A TTL-based cache or distributed mutex alone has a safety hole if a stalled writer outlives the lock TTL while still inside a database transaction. Layer a transaction-scoped row lock (e.g., select_for_update() on row-locking DBs) inside the outer mutex—or avoid whole-blob read-modify-write by using dedicated columns or atomic SQL updates. — Derived in Family V (voice_bot_core: 60d85a3e -> bee31199, dialogs/session_data.py): after switching merge_session_data() to Redis serialized(ttl=10), select_for_update() was restored inside it to close the TTL-expiry hole on Postgres. Marked hypothesis because tests ran on SQLite spying only on QuerySet.select_for_update without empirically testing Postgres blocking, and serialized() owner-checked release was not visible in the diff.",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "87eebdaf-2106-444d-8921-554b0d857536",
+      "source": "retro:V:sip-health-gate-ami-ttl",
+      "root": "4fd260568b8d862f574ef1f01a2949f83db2735d40b6025ef245803c70a7a487",
+      "origin": "agent_report",
+      "text": "For operational outbound health gates whose probe errors (auth, unsupported command, transport timeout) are indistinguishable from target outages, fail open with loud logging when state is unknown and block only on positively observed down state. Prefer passive subscription on an existing READ-privileged event stream over WRITE-privileged polling. — Observed in Family V (voice_bot_core: 70341db6 -> 25c978c0 -> e31f4982): fail-closed AMI polling (PJSIPShowRegistrations) lacked WRITE privilege and hit an invalid command on Asterisk 16+, causing 482 'SIP trunks DOWN' logs and 0 calls for a day (while tests only exercised an inlined helper instead of check_sip_registered()). Replaced with fail-open passive Event: Registry subscription over READ privilege. Caveat: missed-outage false-negative r",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "89fddc27-264f-41d7-8ecf-52de81148b25",
+      "source": "retro:V:session-data-cross-process-lock",
+      "root": "9e5f4dd9954637cc8458564a9a81e1dae66dca84cf5c307b1fb065d4aafbf1b5",
+      "origin": "agent_report",
+      "text": "When a transactional helper merges keys into a shared JSON column in the database, update the caller's in-memory attribute AND strip that JSON column from any subsequent save(update_fields=...) on the parent ORM object; otherwise the later save overwrites concurrently merged keys with a stale in-memory snapshot. — Observed in Family V (single coordinated incident: voice_bot_core 1f339442 and fotodetstvo-voice-bot 1276e2c0): a stale Celery webhook overwrite previously erased live_call_finished_at and blocked a line for 15 minutes; migrating finish_call required both updating the caller's in-memory session_data (for subsequent CRM reports) and removing 'session_data' from finish_call's trailing update_fields.",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "f7b889ab-f447-41f6-85e6-e51ad64e2386",
+      "source": "retro:V:prebuilt-opening-key-and-model-digest",
+      "root": "647c3ec20bdd1e4cfa089a44432d321db0b018541b8d71bcfb5e0a660fb87243",
+      "origin": "agent_report",
+      "text": "Content-addressed cache keys for generated assets must include every parameter that changes output (e.g., model_id alongside voice_id and input text); otherwise model upgrades serve stale legacy artifacts. Expose one public digest function shared by writer and freshness checker instead of duplicating hash formulas across modules. — Observed in Family V (single coordinated fix across voice_bot_core eb1c3f20 and fotodetstvo-voice-bot b98f521a/dc19de63, GF-90): omitting model_id from audio token digests left 13 old v2 TTS files addressable after switching pre-render to eleven_v3; fixed by promoting public token_digest(voice_id, value, model='') shared by renderer and _prebuilt_matches_text(). Caveat: dc19de63 still sourced voice_id and model_id from two separate helpers.",
+      "created": "2026-12-18 10:41:00"
+    },
+    {
+      "id": "2b95e43b-216d-42d5-916a-def3b0f4ef01",
+      "source": "retro:F:review-rls-tenancy-hardening",
+      "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+      "origin": "agent_report",
+      "text": "When tightening RLS read restrictions on an append-only hash-chained audit journal, verify whether write-only cross-tenant actors can still obtain prev_hash; otherwise writers read null and silently fork a disconnected hash chain that tamper audits flag as corrupted. Expose a minimal SECURITY DEFINER tip-lookup returning only the latest hash without leaking row payloads. — Observed in Family F (kenyaESG/backend 202dab08, REVIEW.md §9, 0011_rls_membership.sql): tightening RLS blocked consulting firms from reading client journals, causing appendEvent to see prev_hash=null and start a broken chain until SECURITY DEFINER app_journal_last_hash() was added. Caveat: events.ts body was truncated in extract and DECISIONS.md 8.4 (firm append-only journal access) awaits owner confirmation.",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "39559b17-2615-4276-b534-5d3e308dc721",
+      "source": "retro:F:role-union-no-self-review",
+      "root": "1c92d70a00c337a6c7ed2cbd8f3c3674da797a3df8a01b7ee75837e681a4f6cf",
+      "origin": "agent_report",
+      "text": "When a user can hold multiple non-hierarchical links to the same tenant (e.g., internal member plus external consultant), avoid collapsing them via an arbitrary strongest-role-wins ranking that creates tie-breaker bugs and hides conflicting duties. Model authorization as a union of roles plus explicit separation-of-duties deny-overrides, keeping role-group predicates in the domain layer rather than string prefixes. — Observed in Family F (kenyaESG/backend 74f44d60 -> 82845998 -> f1a7b3a8, DECISIONS 2.2-2.3): Stryker mutation testing exposed input-order bias and an arbitrary group_owner vs company_admin STRENGTH tie-breaker; replaced with rolesOf()+canAny() union plus a company-side self-review ban (and REVIEW.md later caught a fragile r.startsWith('consultant_') check). Caveat: domain acce",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "59cb967b-7a6a-4fe5-877b-243f7fe4d29a",
+      "source": "retro:F:evidence-scan-clamav-lifecycle",
+      "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+      "origin": "agent_report",
+      "text": "Send external notifications (e.g., SMTP virus-found alerts) after committing security-critical DB state transitions so transient delivery failures do not roll back quarantine verdicts into repeated re-scan and duplicate-alert loops. Reserve in-transaction notifications (or use a transactional outbox) for workflows where losing an alert is worse than sending duplicates. — Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md §9, files.int.test.ts): sending virus alerts inside the scan transaction caused SMTP errors to roll back infected status to pending_scan, fixed by committing quarantine first (plus FILES_SCAN_LOCK singleton). Explicitly bounded because REVIEW.md §9 notes deadlines.ts:115 intentionally kept reminder emails inside transactions ('prefer duplicate over lost alert'). Ca",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "81170526-c663-4c37-a9ba-ba8ae2d9dfcb",
+      "source": "retro:F:review-rls-tenancy-hardening",
+      "root": "1e410d259053ecf13e124ea67e91056df98c0748afa689fd8205cb2ae2f332a6",
+      "origin": "agent_hypothesis",
+      "text": "High unit/integration coverage and module-scoped mutation testing (e.g., Stryker or per-block LLM attacks) validate stated feature rules within existing trust assumptions, but miss cross-cutting architectural flaws such as fail-open default privileges, RLS trust assumptions, and nested transaction wrappers. Complement them with whole-system read-only security reviews. — Hypothesized from Family F (kenyaESG/backend 87702272 -> 202dab08 -> 03014576 -> 074e84e1, REVIEW.md): despite ~100% Stryker mutation coverage on domain code and block-scoped make attack passes, an independent read-only whole-system review uncovered systemic DB/RLS, default-privilege, rate-limit, and PoolClient transaction flaws across layers.",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "85d88b94-d37c-4d62-b529-08b8e1f21f0a",
+      "source": "retro:F:review-rls-tenancy-hardening",
+      "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+      "origin": "agent_report",
+      "text": "Guard pooled SQL transaction wrappers against nested calls on the same connection (track active clients in a WeakSet and throw before issuing BEGIN), otherwise an inner COMMIT silently commits the outer transaction early. If ROLLBACK throws, discard/destroy the broken connection via client.release(err) instead of returning it to the pool in a dirty state. — Observed in Family F (kenyaESG/backend 03014576, packages/db/src/tenant.ts and tenancy.int.test.ts): security review caught that nested withTenant() on one PoolClient silently committed outer transactions early and failed rollbacks risked returning poisoned clients; fixed via inTenant WeakSet guard and client.release(broken).",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "91df2e42-e6b1-496e-a94d-75c07ee14455",
+      "source": "retro:F:evidence-scan-clamav-lifecycle",
+      "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+      "origin": "agent_report",
+      "text": "Pair lightweight in-process fakes with at least one containerized smoke test against the real external dependency to catch protocol and signature drift (e.g., real ClamAV matching EICAR only at byte 0 vs a fake's substring match). For host-run tests where host antivirus intercepts real EICAR payloads, use a separate synthetic marker while keeping real EICAR in containerized smoke tests. — Observed in Family F (kenyaESG/backend 61240376, fake-clamd.ts, smoke.mjs, files.int.test.ts): wiring real ClamAV into make smoke revealed that prepending '%PDF-1.4\\n' before EICAR returned clean under real ClamAV (despite fake-clamd's includes() passing) and Windows host AV blocked EICAR in host temp dirs. Fixed by aligning fake-clamd to startsWith and separating FAKE_VIRUS (host) from real EICAR (contai",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "b74d3970-805e-44d1-a3db-fe4d751875ae",
+      "source": "retro:F:evidence-scan-clamav-lifecycle",
+      "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+      "origin": "agent_report",
+      "text": "When uploading blobs to object storage before recording metadata in a state-gated DB table, re-check the parent entity's mutable state under a row lock inside the insert transaction (returning 409 on state transition), delete the uploaded object on any non-success outcome, and backstop with a periodic orphan cleanup job for older blobs left behind by crashes. — Observed in Family F (kenyaESG/backend f60a30ed, apps/api/src/files.ts, apps/worker/src/main.ts, files.int.test.ts): closed the upload-vs-period-transition race by locking the period row before insert (returning 409 period_changed if no longer draft), deleting the S3 object whenever outcome.code !== 201, and adding a 24h nightly files.cleanup orphan sweep.",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "bbdfab9f-7f89-4513-bd6b-22c2599c851c",
+      "source": "retro:F:deterministic-race-test-lock",
+      "root": "9aef4229c370221b8762e5406ce2aa67df74c519d0d355a035b964cd582cc583",
+      "origin": "agent_report",
+      "text": "Do not rely on Promise.all alone to test PostgreSQL SELECT ... FOR UPDATE invariants: parallel calls can overlap in isolated (-t) runs yet miss overlap under full-file jitter, letting lock-removal mutants survive. Hold target rows in an external FOR UPDATE transaction, poll pg_stat_activity (wait_event_type='Lock') until expected waiters block, commit to release simultaneously, and confirm the mutant fails in a full-file run. — Observed in Family F (kenyaESG/backend 9f3d0523 -> a2e19a0e -> 2fc5c4c3 -> 2a18329c, auth.int.test.ts and WORKFLOW.md §3a): Promise.all failed to reliably kill the missing-FOR-UPDATE mutant (1ed330d5671d) in full-file runs until replaced with an external holder transaction + pg_stat_activity waiter barrier (later reused intra-lineage in f60a30ed). Caveat: global pg_",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "be191294-fd29-49c5-aa66-6f140f6ed550",
+      "source": "retro:F:evidence-scan-clamav-lifecycle",
+      "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+      "origin": "agent_report",
+      "text": "Never validate security-sensitive external daemon replies with permissive suffix or substring checks (e.g., endsWith('OK'), which falsely treats 'stream: NOT OK' as clean) or truncated magic-byte prefixes (e.g., 2-byte JPEG FF D8). Match exact protocol response tokens and full magic-byte signatures, backed by adversarial negative boundary tests. — Observed in Family F (kenyaESG/backend 5a898859, packages/domain/test/files.test.ts and packages/db/test-int/storage.int.test.ts): autonomous mutation pass (make attack block=files) exposed weak validation accepting 2-byte JPEG 'FF D8 00 00' and clamd replies ending with 'OK' such as 'stream: NOT OK\\0'.",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "c3cb75b9-3d29-48e3-8fd1-4d57b6d63bd6",
+      "source": "retro:F:evidence-scan-clamav-lifecycle",
+      "root": "12c4a48ae1885685e2756bd1e5e7b6f6b80581ec03361b18502e04d21c45264d",
+      "origin": "agent_report",
+      "text": "Always verify external or automated code-review recommendations against the implemented state machine and live callers before applying them: findings grounded in roadmap docs or outdated specs can contradict actual states (e.g., blocking 'draft' transitions when 'ready' does not exist) and break working flows if applied blindly. — Observed in Family F (kenyaESG/backend 6838cb54, REVIEW.md Top-10 #10 & chunk 5 access.ts:157): reviewer recommended restricting report.request_review to 'ready'/'returned' per roadmap docs, but periods.ts only implemented draft/in_review/signed_off/submitted—implementer explicitly declined to avoid breaking review submission and escalated the spec discrepancy.",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "cd940942-2b31-4e7f-85f5-c03f15dba9fb",
+      "source": "retro:F:factor-verification-status-gate",
+      "root": "51ee80cb8deceed7d20da6c4d9f323051a5ce31d99bff3c0467efe431ded0a10",
+      "origin": "agent_report",
+      "text": "When versioned reference constants coexist with unverified placeholders, separate draft screening profiles from status-gated reporting profiles, track verification status per independent dimension (e.g., per GWP set), and enforce via automated test that every active verified/official row—including method rows—maps to a primary-source SHA-256 ledger entry. — Observed in Family F (kenyaESG/engine 77791e19, 8a80bb10, 7ae000cb, c29e084f; later ported within the same lineage to kenyaESG/backend): primary-source PDF checks with SHA-256 ledger.csv replaced memory-typed fuel densities, fixed SF6 AR6 GWP (25200 -> 24300), split per-set GWP status, and surfaced wood moisture and forklift-classification modeling gaps. Caveat: verification reached single-checker 'verified' (not second-expert 'official",
+      "created": "2026-12-18 10:44:22"
+    },
+    {
+      "id": "faffdaa0-f6a4-47da-b821-ce5c2220b223",
+      "source": "retro:F:review-rls-tenancy-hardening",
+      "root": "5f4e326a79f36dc2fbf131d916e2d9a4447e1b1ed3fa1966fb60a983ce45d356",
+      "origin": "agent_report",
+      "text": "In PostgreSQL multi-tenant RLS, do not trust session-variable equality (app.company_id) alone: verify active user membership and write-role predicates inside RLS via SECURITY DEFINER helpers, revoke fail-open ALTER DEFAULT PRIVILEGES and direct auth/session table access, and count both used and unused tokens in issuance rate limits to prevent ask-use-ask loops. — Observed in Family F (kenyaESG/backend 87702272 -> 202dab08, REVIEW.md & 0011_rls_membership.sql, auth/routes.ts, auth.int.test.ts): security review exposed forged app.company_id RLS bypass, fail-open default privileges, missing write-role RLS checks, and login-link rate limits counting only unused links. Caveat: DECISIONS.md §8 entries remain proposed/pending owner confirmation, and tail of 0011 SQL was truncated in extract.",
+      "created": "2026-12-18 10:44:22"
+    }
+  ]
+}

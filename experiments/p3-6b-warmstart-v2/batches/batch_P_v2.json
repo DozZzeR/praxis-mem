@@ -1,0 +1,138 @@
+[
+  {
+    "episode_source": "retro:P:backup-authz-and-dedup",
+    "tool": "remember",
+    "args": {
+      "text": "Key deterministic restore IDs on a stable source-container identifier (sourceId) plus entity kind and source item ID, not a random per-export archiveId; keying on archiveId duplicates every item when importing successive snapshots of the same container. Also check archive.sourceId === targetId for same-container restore even if no original entries survive.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when implementing non-destructive, idempotent restore across successive snapshot exports of the same source container",
+      "topic": "data-integrity",
+      "why": "Observed in passw_share/repo (aff32d14 -> 5aafd2dc -> 3232d6c8, backup-service.ts and backups.test.ts): keying mapped IDs by per-export archiveId caused newer exports of one vault to duplicate prior imports, and sameVault detection failed when no original entries remained until archive.sourceId === projectId was added. Legacy archives without sourceId still fall back to archiveId."
+    }
+  },
+  {
+    "episode_source": "retro:P:backup-authz-and-dedup",
+    "tool": "remember",
+    "args": {
+      "text": "On endpoints accepting large import payloads (e.g., multi-megabyte JSON archives), run authorization prechecks and rate limits in a pre-parsing hook before reading or parsing the request body so unauthorized callers cannot force heavy parsing work. Return uniform 403 responses for non-members and unknown container IDs to avoid existence leaks.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["http-api"],
+      "premise": "when exposing endpoints that accept large request bodies (e.g., multi-megabyte backup or bulk imports)",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (aff32d14 -> 105afe10 -> 20f6839b, routes/backups.ts and backups.test.ts): initial backup routes returned {export:false,import:false} for non-members and parsed up to 16 MiB bodies before authorization; hardened by running backups.precheck() and rate limits in Fastify's preParsing hook and returning uniform FORBIDDEN."
+    }
+  },
+  {
+    "episode_source": "retro:P:backup-authz-and-dedup",
+    "tool": "remember",
+    "args": {
+      "text": "Never grant enduring privileged rights (such as backup export/restore) solely from an immutable createdBy column without verifying current active admin/owner membership. After ownership transfer or role removal, historical creators retain unintended access unless membership is checked first and post-transfer rights require explicit delegation.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when authorizing privileged actions on shared or transferable resources that record a creator ID",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (aff32d14 -> 105afe10, backup-service.ts rights() and docker/OPERATIONS.md): initial implementation granted project backup rights to createdBy regardless of current role; fixed so active project_admin membership is required first and creator provenance grants nothing after transfer or removal."
+    }
+  },
+  {
+    "episode_source": "retro:P:extension-autofill-and-sw-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When guarding browser-extension autofill overlays against clickjacking with IntersectionObserver v2, observe only while the menu is open (unobserve on close, ignore hidden callbacks), model 3 states (ready, settling, covered) with a non-destructive retry notice while settling, and run the guard before early-return branches such as 2-step username-only fill.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["browser-extension"],
+      "premise": "when guarding credential autofill overlays against clickjacking with IntersectionObserver v2",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (8f4ba620 -> 5aafd2dc -> 3232d6c8, apps/extension/src/content/overlay.ts): a binary visibility check falsely locked clicks during the 400 ms settling window, permanent observation polluted state across opens, and placing menuVisibility() after the username-only branch left 2-step username autofill unguarded. Caveat: jsdom unit tests cannot verify real browser IntersectionObserver v2 timing."
+    }
+  },
+  {
+    "episode_source": "retro:P:extension-autofill-and-sw-lock",
+    "tool": "remember",
+    "args": {
+      "text": "Before programmatic credential autofill, checking only form[action] is bypassable because submit buttons or inputs with a formaction attribute override the submission URL, and checking only the input's own visibility misses hidden ancestors. Validate ancestor visibility plus both form[action] and every form control's formaction against same-origin and HTTPS-downgrade rules.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["browser"],
+      "premise": "when validating HTML form submission targets and input visibility before programmatic credential autofill",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (20f6839b -> 3232d6c8, apps/extension/src/content/form-detector.ts and content.test.ts): ancestor hidden checks and form[action] validation were added in 20f6839b, but a review in 3232d6c8 found cross-origin submit-button formaction bypassed verifyFormTarget() until all form.elements formaction attributes were checked."
+    }
+  },
+  {
+    "episode_source": "retro:P:extension-autofill-and-sw-lock",
+    "tool": "remember",
+    "args": {
+      "text": "When an MV3 browser extension keeps vault encryption keys RAM-only in the service worker (locking on ~30 s idle restarts), worker termination drops the key while persisted session metadata survives, leaving stale active-user state or unguarded auth mutations. On startup with a null RAM key, immediately lock/clear stale sessions, mask active-user reads, and reject auth mutations.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": ["browser-extension"],
+      "premise": "when an MV3 browser extension keeps vault encryption keys RAM-only in the service worker rather than persisting them across idle restarts",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (8f4ba620 -> 20f6839b, vault-lock.ts and api-client.ts): after main deliberately dropped chrome.storage.session key mirroring to keep master-password vaults locked across SW restarts, 20f6839b added stale-session lockNow() cleanup when ramKey is null, masked activeUser, and rejected login/connect with LOCKED.",
+      "alternatives": "If UX requires surviving idle MV3 SW restarts under the app's threat model, persist a session-scoped key in chrome.storage.session instead of keeping keys strictly RAM-only."
+    }
+  },
+  {
+    "episode_source": "retro:P:rbac-project-only-and-agent-domain-boundary",
+    "tool": "remember",
+    "args": {
+      "text": "Avoid identifying authorization-exempt service accounts solely via string or email-domain conventions in a shared users table; prefer a non-forgeable typed account-type column. If a reserved namespace (e.g., an email domain) grants an authorization exemption, reject that namespace across every human creation, invitation, and email-change entry point.",
+      "kind": "practice",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when human users and service/synthetic accounts share an identity store and authorization special-cases service accounts",
+      "topic": "auth-security",
+      "why": "Observed in passw_share/repo (8006a7ca -> 934a98f3, auth-service.ts and auth.test.ts): core exempted agent service accounts from active project-membership checks via AGENT_EMAIL_DOMAIN, requiring AuthService.invite() to reject human invitations on that domain with 400. Caveat: core access.ts was truncated in extract, and other paths (e.g., bootstrap admin or email-based addProjectMember) were not verified in diffs.",
+      "alternatives": "Store an immutable persisted principal_type ('human' | 'service_agent') column checked by core authorization instead of inferring service-account status from email domain."
+    }
+  },
+  {
+    "episode_source": "retro:P:secret-url-domain-and-reveal-edit",
+    "tool": "remember",
+    "args": {
+      "text": "When sensitive fields (e.g., full login URLs) are excluded from list summaries, return them inside the explicit reveal payload and gate inline editing behind reveal rather than offering write-only 'leave blank to preserve' inputs backed by client sentinel flags (e.g., preserveUrl); this eliminates sentinel workarounds and drift with derived fields.",
+      "kind": "heuristic",
+      "basis": "observation",
+      "applies": [],
+      "premise": "when an entity contains sensitive fields excluded from list summaries that users must still view and edit",
+      "topic": "ui-contracts",
+      "why": "Observed in passw_share/repo (d34e19bd -> 3235fdf4 -> 3f536dcb, EditSecretForm.tsx, VaultPopup.tsx, SecretList.tsx): returning url on POST /secrets/:id/reveal enabled a unified closed -> secret -> details -> inline edit flow across extension and web, removing the separate Domain field, preserveUrl sentinel, and unrevealed edit buttons. Caveat: deriving domain solely from HTTP URLs required https:// hydration for legacy domain-only entries and may have edge cases for non-HTTP credentials.",
+      "alternatives": "Retain an optional explicit host/domain field alongside URL when non-HTTP credentials (e.g., SSH or database hosts) are a primary use case."
+    }
+  },
+  {
+    "episode_source": "retro:P:project-vs-vault-terminology-oscillation",
+    "tool": "remember",
+    "args": {
+      "text": "When user-facing labels and client route prefixes intentionally differ from legacy internal symbol names or design mockups (especially with scoped exceptions such as personal vs shared containers), multi-client UIs repeatedly oscillate across sessions. Centralize canonical labels and route prefixes in a shared module backed by a tracked glossary or lint check.",
+      "kind": "heuristic",
+      "basis": "hypothesis",
+      "applies": [],
+      "premise": "when user-facing domain terms or route prefixes intentionally differ from legacy internal symbol names or have scoped exceptions across multiple clients",
+      "topic": "ui-contracts",
+      "why": "Observed in passw_share/repo across four flips in 36 hours (b18e628c -> c33e88ad -> 934a98f3 -> 5e6f61a8 -> 28f15f8b, culminating in a 31-file revert back to 'Project' /projects/:id with only personal 'My Vault' at /vault), while internal symbols still used Vault*. Hypothesis because docs/screens was untracked and 28f15f8b was penultimate before HEAD with no post-fix stability window observed."
+    }
+  },
+  {
+    "episode_source": "retro:P:P-R1",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "P-R1",
+      "reason": "Self-contained 2-file UI enhancement (a5127d8d) resolving grant target IDs to human-readable labels with updated test coverage; no failed assumption, bugfix, reversal, or transferable failure mode."
+    }
+  },
+  {
+    "episode_source": "retro:P:P-R2",
+    "tool": "NO_WRITE",
+    "args": {
+      "chain_or_baseline_id": "P-R2",
+      "reason": "Routine 4-file build/packaging and https-validated extension download link addition (2816455d) with test coverage; no incident, reversal, or architectural subtlety."
+    }
+  }
+]
