@@ -65,6 +65,7 @@ export class Store {
     this.sharingMode = resolveSharingMode(
       options.sharingMode ?? process.env.TRIALMEM_SHARING_MODE ?? process.env.PRAXIS_SHARING_MODE ?? 'isolated',
     );
+    this._nextId = typeof options.idGenerator === 'function' ? options.idGenerator : randomUUID;
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     this.db.exec(ddl);
@@ -184,7 +185,7 @@ export class Store {
     }
   }
   addEpisode(text, source, parent = null, origin = 'agent_report') {
-    const id = randomUUID();
+    const id = this._nextId();
     let root = createHash('sha256').update(JSON.stringify([origin,source])).digest('hex');
     if (parent) {
       const row = this.db.prepare('SELECT root FROM episode WHERE id=?').get(parent);
@@ -250,7 +251,7 @@ export class Store {
       this._assertEvidenceLinkIntegrity(null, links.map(e => e.episode), { trustedHost });
       const status = args.adopt_practice ? 'adopted' : 'candidate';
       const versionAuthor = authorAgent ?? args.agent_id ?? null;
-      Object.assign(result, this.addVersion(randomUUID(), 1, args.claim, status, 'created', links,
+      Object.assign(result, this.addVersion(this._nextId(), 1, args.claim, status, 'created', links,
         args.adopt_practice ? 'adopted' : 'trial', versionAuthor));
       if (args.agent_id) this.bindOwner(result.claim_id, args.agent_id);
       if (args.topic_ids?.length) result.topics = this.topics.setClaimTopics(result.claim_id, args.topic_ids);

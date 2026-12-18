@@ -22,6 +22,13 @@ function mulberry32(seed) {
   };
 }
 
+// Deterministic seeded UUID-like ID generator for reproducible research benchmarks only
+function createSeededIdGenerator(seed) {
+  const r = mulberry32(seed);
+  const hex4 = () => Math.floor(r() * 0x10000).toString(16).padStart(4, '0');
+  return () => `${hex4()}${hex4()}-${hex4()}-4${hex4().slice(1)}-8${hex4().slice(1)}-${hex4()}${hex4()}${hex4()}`;
+}
+
 // Semantic synonym map to simulate realistic embedding proximity (not exact token match)
 const BENCHMARK_SYNONYMS = new Map([
   ['race', ['concurrency', 'serialization', 'locks', 'contention']],
@@ -233,7 +240,8 @@ function runMarkdownBaseline(mdEntries, query, { limit = 5, tokenBudget = 256 })
 export async function runScaleBenchmark(scale, { seed = DEFAULT_SEED, tokenBudget = 256, limit = 5 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), `trialmem-bench-${scale}-`));
   const dbPath = join(dir, 'bench.sqlite');
-  const store = new Store(dbPath);
+  const idGenerator = createSeededIdGenerator((seed ^ Math.imul(scale, 2654435761)) >>> 0);
+  const store = new Store(dbPath, { idGenerator });
   const sem = new InMemorySemanticProvider({ synonyms: BENCHMARK_SYNONYMS });
   const rand = mulberry32(seed + scale);
   const { goldClaims, queries } = buildGoldScenario();
@@ -454,7 +462,8 @@ export async function runScaleBenchmark(scale, { seed = DEFAULT_SEED, tokenBudge
         };
       }
 
-      summaryRows.push({ mode: m.id, label: m.label, ...splitStats });
+      const selectedByQuery = Object.fromEntries(perQuery.map(({ q, returnedIds }) => [q.id, returnedIds]));
+      summaryRows.push({ mode: m.id, label: m.label, ...splitStats, selected_by_query: selectedByQuery });
     }
 
     return {
