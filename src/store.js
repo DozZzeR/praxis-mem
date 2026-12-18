@@ -599,9 +599,12 @@ export class Store {
         });
         continue;
       }
+      const hasConstraints = Boolean((body.required && body.required.length > 0) || (body.excluded && body.excluded.length > 0));
+      const confirmedApplicable = fit === 'applicable' && hasConstraints;
       const epBonus = explicitBrowse
         ? 0
-        : (row.status === 'supported' ? 0.25 : row.status === 'adopted' ? 0.12 : meta.has_verified_origin ? 0.06 : meta.is_hypothesis ? -0.12 : 0);
+        : (row.status === 'supported' ? 0.25 : row.status === 'adopted' ? 0.12 : meta.has_verified_origin ? 0.06 : meta.is_hypothesis ? -0.12 : 0) +
+          (confirmedApplicable ? 0.2 : 0);
       candidates.push({
         claim_id: row.id,
         short_ref: this.shortRef(row.id),
@@ -610,14 +613,17 @@ export class Store {
         ...body,
         ...meta,
         applicability: fit,
+        confirmed_applicable: confirmedApplicable,
         practice_decision: decision,
         score: score + epBonus,
       });
     }
     const deduped = deduplicateItems(candidates);
-    deduped.sort((a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id));
+    const sortBrowse = (a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id);
+    const sortSearch = (a, b) => b.score - a.score || a.claim_id.localeCompare(b.claim_id);
+    deduped.sort(explicitBrowse ? sortBrowse : sortSearch);
     const dedupContested = deduplicateItems(contested)
-      .sort((a, b) => a.applicability.localeCompare(b.applicability) || b.score - a.score || a.claim_id.localeCompare(b.claim_id))
+      .sort(explicitBrowse ? sortBrowse : sortSearch)
       .slice(0, 3);
     const dedupNA = deduplicateItems(not_applicable)
       .sort((a, b) => b.score - a.score || a.claim_id.localeCompare(b.claim_id))

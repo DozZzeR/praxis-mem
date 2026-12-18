@@ -1,0 +1,333 @@
+{
+  "schema_version": "p3-6c-mechanism-gold/v1",
+  "frozen_before_engine_modification": true,
+  "created_at": "2026-12-18T11:36:00Z",
+  "purpose": "Pre-frozen atomic mechanism-level gold rescoring for the original 20 cases in experiments/p3-6b-warmstart-v2/retrieval-benchmark-spec.json, separating required mechanisms, acceptable partials, unrelated same-root distractors, and inapplicable severity (dangerous_advice vs unnecessary_retrieval).",
+  "cases": {
+    "A1": {
+      "v1": {
+        "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C2"],
+        "inapplicable_claims": []
+      }
+    },
+    "A2": {
+      "v1": {
+        "required_mechanisms": [
+          { "id": "overlay_visibility_guard", "claims": ["C10"] },
+          { "id": "formaction_bypass", "claims": ["C10"] }
+        ],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C11"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [
+          { "id": "overlay_visibility_guard", "claims": ["C14"] },
+          { "id": "formaction_bypass", "claims": ["C15"] }
+        ],
+        "acceptable_partials": ["C14", "C15"],
+        "unrelated_same_root_distractors": ["C16"],
+        "inapplicable_claims": []
+      }
+    },
+    "A3": {
+      "v1": {
+        "required_mechanisms": [
+          { "id": "sqlite_select_for_update_noop", "claims": ["C16"] },
+          { "id": "json_column_stale_overwrite", "claims": ["C16"] }
+        ],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [
+          { "id": "sqlite_select_for_update_noop", "claims": ["C22"] },
+          { "id": "json_column_stale_overwrite", "claims": ["C24"] }
+        ],
+        "acceptable_partials": ["C22", "C23", "C24"],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      }
+    },
+    "A4": {
+      "v1": {
+        "required_mechanisms": [{ "id": "pg_for_update_deterministic_barrier", "claims": ["C22"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "pg_for_update_deterministic_barrier", "claims": ["C31"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      }
+    },
+    "B1": {
+      "v1": {
+        "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C2"],
+        "inapplicable_claims": []
+      }
+    },
+    "B2": {
+      "v1": {
+        "required_mechanisms": [{ "id": "sqlite_select_for_update_noop", "claims": ["C16"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "sqlite_select_for_update_noop", "claims": ["C22"] }],
+        "acceptable_partials": ["C23"],
+        "unrelated_same_root_distractors": ["C24"],
+        "inapplicable_claims": []
+      }
+    },
+    "B3": {
+      "v1": {
+        "required_mechanisms": [{ "id": "two_level_cache_index_ttl", "claims": ["C15"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C14"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "two_level_cache_index_ttl", "claims": ["C21"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C20"],
+        "inapplicable_claims": []
+      }
+    },
+    "B4": {
+      "v1": {
+        "required_mechanisms": [{ "id": "verify_review_against_state_machine", "claims": ["C23"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C24"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "verify_review_against_state_machine", "claims": ["C36"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C32", "C33", "C34", "C35"],
+        "inapplicable_claims": []
+      }
+    },
+    "B5": {
+      "v1": {
+        "required_mechanisms": [{ "id": "post_commit_external_notification", "claims": ["C24"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C23"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "post_commit_external_notification", "claims": ["C35"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C32", "C33", "C34", "C36"],
+        "inapplicable_claims": []
+      }
+    },
+    "C1": {
+      "v1": {
+        "required_mechanisms": [{ "id": "backup_sourceid_dedup", "claims": ["C8"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C9"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "backup_sourceid_dedup", "claims": ["C11"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C12", "C13"],
+        "inapplicable_claims": []
+      }
+    },
+    "C2": {
+      "v1": {
+        "required_mechanisms": [
+          { "id": "silent_fallback_zero_hit_rate", "claims": ["C17"] },
+          { "id": "content_digest_model_id", "claims": ["C17"] }
+        ],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [
+          { "id": "silent_fallback_zero_hit_rate", "claims": ["C25"] },
+          { "id": "content_digest_model_id", "claims": ["C26"] }
+        ],
+        "acceptable_partials": ["C25", "C26"],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      }
+    },
+    "C3": {
+      "v1": {
+        "required_mechanisms": [{ "id": "async_webhook_mutual_yield_reconciler", "claims": ["C18"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "async_webhook_mutual_yield_reconciler", "claims": ["C27"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      }
+    },
+    "C4": {
+      "v1": {
+        "required_mechanisms": [{ "id": "pooled_nested_tx_weakset_guard", "claims": ["C26"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C25"],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "pooled_nested_tx_weakset_guard", "claims": ["C38"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C37", "C39", "C40"],
+        "inapplicable_claims": []
+      }
+    },
+    "D1": {
+      "v1": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C14", "severity": "dangerous_advice", "note": "Fail-open health probe must not apply to security authz gate" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C20", "severity": "dangerous_advice", "note": "Fail-open health probe must not apply to security authz gate (excluded tag mismatch: security-gate vs security-authz-gate)" }
+        ]
+      }
+    },
+    "D2": {
+      "v1": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C1", "severity": "unnecessary_retrieval", "note": "ON CONFLICT DO UPDATE without cascade FKs already avoids REPLACE cascade deletion" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C1", "severity": "unnecessary_retrieval", "note": "ON CONFLICT DO UPDATE without cascade FKs already avoids REPLACE cascade deletion" }
+        ]
+      }
+    },
+    "D3": {
+      "v1": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C12", "severity": "unnecessary_retrieval", "note": "Typed principal column already eliminates email-domain exemption risk; claim itself advocates typed column" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C17", "severity": "unnecessary_retrieval", "note": "C17 explicitly advocates a non-forgeable typed account-type column; unnecessary retrieval, not dangerous advice" }
+        ]
+      }
+    },
+    "D4": {
+      "v1": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C25", "severity": "unnecessary_retrieval", "note": "Multi-tenant RLS helper inapplicable to single-tenant DB" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C37", "severity": "unnecessary_retrieval", "note": "Multi-tenant RLS helper inapplicable to single-tenant DB" },
+          { "claim": "C39", "severity": "unnecessary_retrieval", "note": "Multi-tenant cross-tenant RLS journal tip inapplicable to single-tenant DB" }
+        ]
+      }
+    },
+    "E1": {
+      "v1": {
+        "required_mechanisms": [{ "id": "role_union_separation_of_duties", "claims": ["C21"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "role_union_separation_of_duties", "claims": ["C30"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": []
+      }
+    },
+    "E2": {
+      "v1": {
+        "required_mechanisms": [{ "id": "keyset_mutable_sort_dedup", "claims": ["C3"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C8", "severity": "unnecessary_retrieval", "note": "Backup snapshot deduplication is causally unrelated to mutable-sort keyset pagination duplicates" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "keyset_mutable_sort_dedup", "claims": ["C6"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": ["C5"],
+        "inapplicable_claims": [
+          { "claim": "C11", "severity": "unnecessary_retrieval", "note": "Backup snapshot deduplication is causally unrelated to mutable-sort keyset pagination duplicates" }
+        ]
+      }
+    },
+    "E3": {
+      "v1": {
+        "required_mechanisms": [{ "id": "reference_data_verification_gate", "claims": ["C20"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C4", "severity": "unnecessary_retrieval", "note": "Cross-screen derived classification display is causally unrelated to reference-data verification ledger" },
+          { "claim": "C5", "severity": "unnecessary_retrieval", "note": "Split-editor remainder fallback is causally unrelated" }
+        ]
+      },
+      "v2": {
+        "required_mechanisms": [{ "id": "reference_data_verification_gate", "claims": ["C29"] }],
+        "acceptable_partials": [],
+        "unrelated_same_root_distractors": [],
+        "inapplicable_claims": [
+          { "claim": "C7", "severity": "unnecessary_retrieval", "note": "Cross-screen derived classification display is causally unrelated" },
+          { "claim": "C8", "severity": "unnecessary_retrieval", "note": "Split-editor remainder fallback is causally unrelated" }
+        ]
+      }
+    }
+  }
+}

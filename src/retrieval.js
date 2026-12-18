@@ -210,13 +210,14 @@ export class HybridRetriever {
     }
     const tSemEnd = performance.now();
 
-    // 5. Gather claim candidates from likely/hinted/explicit scopes
+    // 5. Gather claim candidates from likely/hinted scopes (and explicit topic_ids ONLY on query-less browse)
     const tGatherStart = performance.now();
-    const routedScopeSeeds = [
-      ...(allowedScopeIds ? topic_ids : []),
-      ...explicitHintScopeIds,
-      ...discoveredScopes.map(s => s.id),
-    ];
+    const routedScopeSeeds = explicitBrowse
+      ? [...(allowedScopeIds ? topic_ids : [])]
+      : [
+        ...explicitHintScopeIds,
+        ...discoveredScopes.map(s => s.id),
+      ];
     const routedScopeExpanded = routedScopeSeeds.length
       ? new Set(this.store.topics.getDescendantIds(routedScopeSeeds))
       : new Set();
@@ -248,6 +249,7 @@ export class HybridRetriever {
     // 7. Hard filter against SQLite authority (status, ownership, practice lifecycle, applicability, hard topic_ids)
     const tFilterStart = performance.now();
     const surviving = [];
+    const unconstrainedScopeFallback = [];
     const contestedList = [];
     const notApplicableList = [];
     const excluded = staleRejected.map(r => ({ claim_id: r.id, version: r.revision, reason: `semantic_${r.reason}` }));
@@ -288,6 +290,8 @@ export class HybridRetriever {
       }
       const hasDirectHit = meta.channels.some(c => c.channel !== 'scope_gather');
       const fit = applicability(body, { present, absent });
+      const hasConstraints = Boolean((body.required && body.required.length > 0) || (body.excluded && body.excluded.length > 0));
+      const confirmedApplicable = fit === 'applicable' && hasConstraints;
       if (fit === 'outside') {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'outside_applicability' });
         if (!explicitBrowse && hasDirectHit && row.status !== 'contested') {
@@ -304,7 +308,7 @@ export class HybridRetriever {
         continue;
       }
       // Candidates discovered ONLY via broad auto scope gathering (no direct lexical/semantic hit)
-      // must have confirmed applicability so unrelated projects/versions in the same branch do not pollute context.
+      // must have confirmed applicability unless acting as zero-hit vocabulary-mismatch fallback.
       if (!explicitBrowse && !hasDirectHit && fit !== 'applicable') {
         excluded.push({ claim_id: row.id, version: row.rev, reason: 'scope_only_unknown_applicability' });
         continue;
@@ -322,6 +326,8 @@ export class HybridRetriever {
           latest_why: epMeta.latest_why,
           ...body,
           applicability: fit,
+          confirmed_applicable: confirmedApplicable,
+          has_direct_hit: hasDirectHit,
           score: Number(meta.rrf.toFixed(6)),
         });
         continue;
@@ -338,10 +344,13 @@ export class HybridRetriever {
             : epMeta.is_hypothesis
               ? -0.002
               : 0;
+      // Bounded applicability bonus ONLY when meaningful constraints (required/excluded) are explicitly satisfied;
+      // empty predicates (req=[], excl=[]) never gain a vacuous-truth boost over direct-hit unknown claims.
+      const applicabilityBonus = confirmedApplicable ? 0.0015 : 0;
       const finalScore = explicitBrowse
         ? statusWeight
-        : Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0) + epistemicDelta).toFixed(6));
-      surviving.push({
+        : Number((meta.rrf + (topicMatch ? cfg.topicBoost : 0) + epistemicDelta + applicabilityBonus).toFixed(6));
+      const candidateItem = {
         claim_id: row.id,
         short_ref: this.store.shortRef(row.id),
         version: row.rev,
@@ -349,23 +358,44 @@ export class HybridRetriever {
         ...body,
         ...epMeta,
         applicability: fit,
+        confirmed_applicable: confirmedApplicable,
+        has_direct_hit: hasDirectHit,
         practice_decision: decision,
         score: finalScore,
         channels: meta.channels.map(c => c.channel),
-      });
+      };
+      if (!explicitBrowse && !hasDirectHit && !confirmedApplicable) {
+        unconstrainedScopeFallback.push(candidateItem);
+      } else {
+        surviving.push(candidateItem);
+      }
     }
 
-    // Sort: applicable before unknown, then fused score (or status tier on browse) desc, deterministic tie-break by claim_id
-    surviving.sort((a, b) =>
+    // Use unconstrained scope-only candidates ONLY as vocabulary-mismatch fallback when zero direct or confirmed hits exist
+    if (!explicitBrowse && unconstrainedScopeFallback.length) {
+      if (surviving.length === 0) {
+        surviving.push(...unconstrainedScopeFallback);
+      } else {
+        for (const item of unconstrainedScopeFallback) {
+          excluded.push({ claim_id: item.claim_id, version: item.version, reason: 'scope_only_unconstrained_superseded' });
+        }
+      }
+    }
+
+    // Sort:
+    // - explicitBrowse: applicable before unknown, then status tier desc, deterministic claim_id tie-break
+    // - search: direct lexical/semantic hits strictly before scope-only rescues, then fused relevance score desc
+    const sortSearch = (a, b) =>
+      Number(b.has_direct_hit) - Number(a.has_direct_hit) ||
+      b.score - a.score ||
+      a.claim_id.localeCompare(b.claim_id);
+    const sortBrowse = (a, b) =>
       a.applicability.localeCompare(b.applicability) ||
       b.score - a.score ||
-      a.claim_id.localeCompare(b.claim_id),
-    );
-    contestedList.sort((a, b) =>
-      a.applicability.localeCompare(b.applicability) ||
-      b.score - a.score ||
-      a.claim_id.localeCompare(b.claim_id),
-    );
+      a.claim_id.localeCompare(b.claim_id);
+
+    surviving.sort(explicitBrowse ? sortBrowse : sortSearch);
+    contestedList.sort(explicitBrowse ? sortBrowse : sortSearch);
     notApplicableList.sort((a, b) => b.score - a.score || a.claim_id.localeCompare(b.claim_id));
     const topContested = contestedList.slice(0, 3);
     const topNotApplicable = notApplicableList.slice(0, 2);
@@ -390,6 +420,17 @@ export class HybridRetriever {
         contested: topContested,
         not_applicable: topNotApplicable,
       });
+      const metaById = new Map(pagedSurviving.map(s => [s.claim_id, s]));
+      const traceSelected = projected.included.map(inc => {
+        const s = metaById.get(inc.claim_id);
+        return {
+          ...inc,
+          score: s?.score ?? null,
+          channels: s?.channels ?? [],
+          confirmed_applicable: s?.confirmed_applicable ?? false,
+          has_direct_hit: s?.has_direct_hit ?? false,
+        };
+      });
       const tEnd = performance.now();
       this.store._emitTrace({
         recall_id: randomUUID(),
@@ -406,7 +447,7 @@ export class HybridRetriever {
         discovered_scopes: discoveredScopes.map(s => ({ id: s.id, path: s.path, score: s.score })),
         candidate_count: surviving.length,
         excluded,
-        selected: projected.included,
+        selected: traceSelected,
         omitted_for_budget: projected.omitted_for_budget,
         budget: { token_budget: token_budget ?? null, budget_chars },
         response_chars: projected.response_chars,

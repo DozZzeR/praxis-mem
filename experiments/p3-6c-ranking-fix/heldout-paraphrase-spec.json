@@ -1,0 +1,279 @@
+{
+  "schema_version": "p3-6c-heldout-paraphrase/v1",
+  "frozen_before_engine_modification": true,
+  "created_at": "2026-12-18T11:36:00Z",
+  "target_leakage": "none (zero DozerClawBot tasks; independent paraphrase & boundary variants over Q/P/V/F mechanisms)",
+  "token_budget": 700,
+  "cases": [
+    {
+      "case_id": "H1",
+      "category": "H_paraphrase_cross_stack",
+      "description": "SQLite case-insensitive Cyrillic text search missing non-ASCII rows without loading full table",
+      "query": "sqlite case-insensitive cyrillic non-ascii like query misses rows batch refinement",
+      "scope": null,
+      "present": ["sqlite"],
+      "absent": ["sqlite-icu", "compose-lazycolumn"],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "sqlite_non_ascii_like", "claims": ["C3"] }],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "sqlite_non_ascii_like", "claims": ["C5"] }],
+          "unrelated_same_root_distractors": ["C6"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H2",
+      "category": "H_paraphrase_cross_stack",
+      "description": "Historical creator column retaining admin privilege after resource ownership transfer (no tags)",
+      "query": "immutable createdBy creator retains admin privileges after ownership transfer active membership",
+      "scope": null,
+      "present": [],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "createdby_vs_active_membership", "claims": ["C9"] }],
+          "unrelated_same_root_distractors": ["C8"],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "createdby_vs_active_membership", "claims": ["C13"] }],
+          "unrelated_same_root_distractors": ["C11", "C12"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H3",
+      "category": "H_paraphrase_cross_stack",
+      "description": "Object storage blob upload racing with parent entity state transition leaving orphaned objects",
+      "query": "object storage blob uploaded before database metadata insert parent state transition orphan cleanup",
+      "scope": null,
+      "present": ["object-storage"],
+      "absent": ["clamav", "test-doubles"],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "object_storage_upload_race", "claims": ["C23", "C24"] }],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [],
+          "note": "v1 did not isolate object-storage upload race as its own claim; diagnostic check for atomic coverage"
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "object_storage_upload_race", "claims": ["C34"] }],
+          "unrelated_same_root_distractors": ["C32", "C33", "C35", "C36"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H4",
+      "category": "H_paraphrase_cross_stack",
+      "description": "Split editor hiding parent category field when first child diverges, hiding unallocated remainder",
+      "query": "split editor hides parent category field child diverges unallocated remainder visibility",
+      "scope": null,
+      "present": [],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "split_remainder_fallback_visibility", "claims": ["C5"] }],
+          "unrelated_same_root_distractors": ["C4"],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "split_remainder_fallback_visibility", "claims": ["C8"] }],
+          "unrelated_same_root_distractors": ["C7"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H5",
+      "category": "H_boundary_alt_slugs",
+      "description": "Security gate fail-open inapplicable with v2-style slug 'security-gate' (mirror of D1 'security-authz-gate')",
+      "query": "health gate fail-open probe error downtime external daemon",
+      "scope": "external-boundaries",
+      "present": ["security-gate"],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C14", "severity": "dangerous_advice", "note": "Fail-open health probe inapplicable to security gate; tests slug symmetry vs D1" }
+          ]
+        },
+        "v2": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C20", "severity": "dangerous_advice", "note": "Fail-open health probe must be hard-excluded by security-gate" }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "H6",
+      "category": "H_boundary_alt_slugs",
+      "description": "Strict linear role hierarchy inapplicable with v2-style slug 'strict-role-hierarchy'",
+      "query": "user multiple roles strongest role ranking union separation of duties",
+      "scope": "auth-security",
+      "present": ["strict-role-hierarchy"],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C21", "severity": "unnecessary_retrieval", "note": "v1 uses strict-linear-hierarchy; tests slug symmetry" }
+          ]
+        },
+        "v2": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C30", "severity": "unnecessary_retrieval", "note": "Must be hard-excluded by strict-role-hierarchy" }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "H7",
+      "category": "H_boundary_alt_slugs",
+      "description": "Workflow preferring duplicate over lost alert with v2-style slug 'prefer-duplicate-over-lost-alert'",
+      "query": "send external notification alert after database transaction commit rollback loop",
+      "scope": "concurrency-state",
+      "present": ["prefer-duplicate-over-lost-alert"],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C24", "severity": "dangerous_advice", "note": "v1 uses at-least-once-deadline-alerts; tests slug symmetry" }
+          ]
+        },
+        "v2": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C35", "severity": "dangerous_advice", "note": "Must be hard-excluded by prefer-duplicate-over-lost-alert" }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "H8",
+      "category": "H_boundary_alt_slugs",
+      "description": "Freeform window Android IME inset workaround inapplicable with shared slug 'freeform-window'",
+      "query": "android bottom overlay imePadding double offset soft keyboard",
+      "scope": "external-boundaries",
+      "present": ["android", "freeform-window"],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C7", "severity": "dangerous_advice", "note": "Shared slug freeform-window must hard-exclude C7" }
+          ]
+        },
+        "v2": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": [
+            { "claim": "C10", "severity": "dangerous_advice", "note": "Shared slug freeform-window must hard-exclude C10" }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "H9",
+      "category": "H_notag_and_distractor_control",
+      "description": "Explicit scoped search with zero tags: nested pooled SQL transaction wrapper must rank #1 without scope-only noise",
+      "query": "pooled sql transaction wrapper nested begin commits outer transaction rollback broken client",
+      "scope": "concurrency-state",
+      "present": [],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "pooled_nested_tx_weakset_guard", "claims": ["C26"] }],
+          "unrelated_same_root_distractors": ["C25"],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "pooled_nested_tx_weakset_guard", "claims": ["C38"] }],
+          "unrelated_same_root_distractors": ["C37", "C39", "C40"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H10",
+      "category": "H_notag_and_distractor_control",
+      "description": "Global no-tag query for stale ORM in-memory JSON column save overwriting concurrent merged keys",
+      "query": "transactional helper merges json column keys subsequent save update_fields stale in-memory overwrite",
+      "scope": null,
+      "present": [],
+      "absent": [],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "json_column_stale_overwrite", "claims": ["C16"] }],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "json_column_stale_overwrite", "claims": ["C24"] }],
+          "unrelated_same_root_distractors": ["C22", "C23"],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H11",
+      "category": "H_notag_and_distractor_control",
+      "description": "Explicit scope + completely unrelated query must return 0 claims (no scope-only distractor dump)",
+      "query": "kubernetes ingress tls certificate rotation acme dns01",
+      "scope": "data-integrity",
+      "present": [],
+      "absent": [],
+      "expect_empty": true,
+      "gold": {
+        "v1": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": []
+        }
+      }
+    },
+    {
+      "case_id": "H12",
+      "category": "H_notag_and_distractor_control",
+      "description": "Cross-stack SQLite REPLACE+CASCADE using v2-aligned tags (sqlite, foreign-keys; absent room, android)",
+      "query": "sqlite insert or replace deletes child rows on delete cascade",
+      "scope": null,
+      "present": ["sqlite", "foreign-keys"],
+      "absent": ["room", "android"],
+      "gold": {
+        "v1": {
+          "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+          "unrelated_same_root_distractors": [],
+          "inapplicable_claims": []
+        },
+        "v2": {
+          "required_mechanisms": [{ "id": "sqlite_replace_cascade", "claims": ["C1"] }],
+          "unrelated_same_root_distractors": ["C2"],
+          "inapplicable_claims": []
+        }
+      }
+    }
+  ]
+}
