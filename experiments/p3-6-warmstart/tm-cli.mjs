@@ -119,7 +119,12 @@ async function main() {
             ok: true,
             output,
           };
-          appendLog({ ...rec, output: typeof output === 'string' ? output.slice(0, 1200) : output });
+          appendLog({
+            ...rec,
+            output,
+            output_chars: typeof output === 'string' ? output.length : null,
+            truncated: false,
+          });
           results.push(rec);
         } catch (err) {
           const rec = {
@@ -169,7 +174,9 @@ async function main() {
         agent_id: ctx.agentId,
         args,
         ok: true,
-        output: typeof output === 'string' ? output.slice(0, 1000) : output,
+        output,
+        output_chars: typeof output === 'string' ? output.length : null,
+        truncated: false,
       });
       console.log(output);
     } catch (err) {
