@@ -280,6 +280,10 @@ export class Store {
     const body = JSON.parse(head.body);
     const episode = typeof args.episode === 'string' ? args.episode
       : this.addEpisode(args.episode.text,args.episode.source,args.episode.derived_from);
+    if (typeof args.episode === 'string') {
+      const epRow = this.db.prepare('SELECT origin FROM episode WHERE id=?').get(episode);
+      if (epRow?.origin === 'owner_review') throw Error('owner_review_not_transferable');
+    }
     const links = this.links(head.id,head.rev);
     if (links.some(e => e.episode === episode && e.polarity === args.polarity)) throw Error('evidence_already_linked');
     const fit = applicability(body,args.context);
@@ -313,6 +317,9 @@ export class Store {
     };
     const nextLinks = args.evidence.map(mapLink);
     if (args.action === 'revise' && args.from_counterexample) {
+      if (args.carry_evidence) {
+        throw Error('carry_evidence_with_counterexample_forbidden');
+      }
       if (!args.evidence.some(e => e.polarity === 'contra')) {
         throw Error('counterexample_revise_requires_contra_evidence');
       }
@@ -323,21 +330,7 @@ export class Store {
       const contraLinks = nextLinks.map(e => ({ episode: e.episode, polarity: e.polarity, why: e.why }));
       this.addVersion(head.id, head.rev + 1, parentBody, 'contested', args.reason, contraLinks);
 
-      let childLinks = [];
-      if (args.carry_evidence) {
-        const nonInheritableOrigins = new Set(['owner_review', 'verified_check']);
-        const seen = new Set();
-        for (const old of previous) {
-          if (nonInheritableOrigins.has(old.origin) || old.polarity !== 'pro') continue;
-          const key = `${old.episode}:${old.polarity}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          childLinks.push(old.context
-            ? { episode: old.episode, polarity: old.polarity, why: old.why, context: old.context, fit: applicability(args.claim, JSON.parse(old.context)) }
-            : { episode: old.episode, polarity: old.polarity, why: old.why });
-        }
-      }
-      const out = this.addVersion(head.id, head.rev + 2, args.claim, 'candidate', args.reason, childLinks);
+      const out = this.addVersion(head.id, head.rev + 2, args.claim, 'candidate', args.reason, []);
       out.contested_parent_version = head.rev + 1;
       if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
       return out;

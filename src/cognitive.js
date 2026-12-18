@@ -331,6 +331,11 @@ export class CognitiveFacade {
       else throw Error(`unknown_scope: "${args.topic}"`);
     }
 
+    const fromCounterexample = Boolean(args.from_counterexample && action === 'revise');
+    if (fromCounterexample && Boolean(args.carry_evidence)) {
+      throw Error('carry_evidence_with_counterexample_forbidden');
+    }
+
     // Record honest new episode for the revision / contestation / retirement
     const epRes = this.store.call('commit_experience', {
       key: `cog-ep-${randomUUID()}`,
@@ -358,7 +363,6 @@ export class CognitiveFacade {
         }
       : curBody;
 
-    const fromCounterexample = Boolean(args.from_counterexample && action === 'revise');
     const polarity = (action === 'contest' || fromCounterexample) ? 'contra' : 'pro';
     const revInput = {
       key: `cog-rev-${randomUUID()}`,

@@ -242,3 +242,212 @@ test('TaskB-8: ACL isolation, CAS/rollback, non-promotion of recall, and measure
   assert.ok(minBytes < 2200, `minimal schema must stay < 2200B, got ${minBytes}`);
   assert.ok(roBytes < 1000, `read-only schema must stay < 1000B, got ${roBytes}`);
 });
+
+test('TaskB-9: carry_evidence=true combined with from_counterexample=true is rejected without partial writes', async t => {
+  const s = makeStore(t);
+  const cog1 = makeCog(s, { episodeSource: 'ep:orig-1' });
+  const cog2 = makeCog(s, { episodeSource: 'ep:counter-2' });
+
+  await cog1.call('remember', { text: 'Always enable WAL mode on SQLite.', kind: 'practice', applies: ['sqlite'] });
+
+  // Via CognitiveFacade: ambiguous combination MUST throw rather than silently copying old pro onto narrowed child
+  await assert.rejects(
+    () => cog2.call('revise', {
+      id: 'C1:v1',
+      text: 'Enable WAL mode on local disk SQLite; keep DELETE mode on read-only/network filesystems.',
+      applies: ['sqlite'],
+      excludes: ['network-fs'],
+      reason: 'NFS counterexample',
+      from_counterexample: true,
+      carry_evidence: true,
+    }),
+    /carry_evidence_with_counterexample_forbidden/,
+  );
+
+  // Claim must remain completely untouched at v1 (zero dangling contested snapshot!)
+  const afterCog = JSON.parse(await cog1.call('inspect', { id: 'C1' }));
+  assert.equal(afterCog.version, 1);
+  assert.equal(afterCog.status, 'candidate');
+  assert.equal(afterCog.history.length, 1);
+
+  // Via direct Store API: same guard must hold
+  const contraEp = s.call('commit_experience', {
+    key: 'tb9-contra-ep',
+    episode: { source: 'ep:counter-2', text: 'NFS lock failed under WAL' },
+  }).episode;
+  assert.throws(
+    () => s.call('propose_revision', {
+      key: 'tb9-rev',
+      claim_id: afterCog.claim_id,
+      expected_revision: 1,
+      action: 'revise',
+      reason: 'NFS counterexample',
+      claim: { kind: 'practice', statement: 'Narrowed rule.', required: ['sqlite'], excluded: ['network-fs'] },
+      evidence: [{ episode: contraEp, polarity: 'contra', why: 'NFS failure' }],
+      from_counterexample: true,
+      carry_evidence: true,
+    }),
+    /carry_evidence_with_counterexample_forbidden/,
+  );
+  assert.equal(s.inspect('C1').version, 1);
+});
+
+test('TaskB-10: add_evidence after atomic contest->revise targets corrected child, never inherits authority, and blocks owner_review smuggling', async t => {
+  const s = makeStore(t);
+  const cog1 = makeCog(s, { episodeSource: 'ep:initial-1' });
+  const cog2 = makeCog(s, { episodeSource: 'ep:counter-2' });
+
+  await cog1.call('remember', { text: 'Always fail-closed on health probes.', kind: 'practice', applies: ['probes'] });
+  const c1Id = JSON.parse(await cog1.call('inspect', { id: 'C1' })).claim_id;
+
+  // Owner approves v1 -> creates v2 (supported, owner_review)
+  const v2 = s.review(c1Id, 1, 'supported', 'Owner approved v1');
+  assert.equal(v2.version, 2);
+  assert.equal(v2.status, 'supported');
+  const ownerEpId = s.inspect(c1Id, 2).evidence.find(e => e.origin === 'owner_review').id;
+
+  // Atomic counterexample revise on v2 -> v3 (contested, old body, contra) + v4 (candidate, narrowed body, links=[])
+  const revOut = await cog2.call('revise', {
+    id: 'C1:v2',
+    text: 'Fail-open on operational availability probes when probe errors mimic outages; keep security gates fail-closed.',
+    applies: ['probes'],
+    excludes: ['security-gate'],
+    reason: 'AMI outage counterexample',
+    from_counterexample: true,
+  });
+  assert.match(revOut, /Revised \[C1:v4, candidate\]/);
+
+  // Fresh add_evidence on v4 attaches ONLY to the corrected child (v5), stays candidate, never inherits v2 owner approval
+  const fresh = s.call('add_evidence', {
+    key: 'tb10-add-fresh',
+    claim_id: c1Id,
+    expected_revision: 4,
+    episode: { source: 'ep:confirm-3', text: 'Confirmed narrowed probe rule in production service' },
+    context: { present: ['probes'], absent: ['security-gate'] },
+    polarity: 'pro',
+    why: 'Corroborated narrowed rule',
+  });
+  assert.equal(fresh.version, 5);
+  assert.equal(fresh.status, 'candidate', 'add_evidence after counterexample-revise must NOT auto-upgrade via historical v2 owner_review');
+
+  const inspV5 = s.inspect(c1Id, 5);
+  assert.equal(inspV5.provenance.current_version.evidence_count, 1);
+  assert.equal(inspV5.provenance.current_version.supporting_roots, 1);
+  assert.equal(inspV5.provenance.current_version.counterexample_roots, 0);
+  assert.equal(inspV5.provenance.current_version.owner_approved, false);
+  assert.equal(inspV5.provenance.current_version.verified_check, false);
+  assert.deepEqual(inspV5.provenance.lineage.historical_owner_approved_versions, [2]);
+  assert.equal(inspV5.provenance.lineage.historical_counterexample_roots, 1);
+  assert.equal(inspV5.provenance.lineage.distinct_episode_roots, 3);
+
+  // Attempting to smuggle v2's historical owner_review episode onto v5 via add_evidence MUST be rejected!
+  assert.throws(
+    () => s.call('add_evidence', {
+      key: 'tb10-smuggle-owner',
+      claim_id: c1Id,
+      expected_revision: 5,
+      episode: ownerEpId,
+      context: { present: ['probes'], absent: ['security-gate'] },
+      polarity: 'pro',
+      why: 'Attempt to smuggle v2 owner_review onto rewritten child',
+    }),
+    /owner_review_not_transferable/,
+  );
+
+  // Explicit fresh verified_check attached to v5 -> v6 marks verified_check ONLY on v6 (not v4/v5) and stays candidate
+  const vcEp = s.recordVerifiedCheck('Integration probe test verified fail-open on AMI error', 'ci:probe-check-42');
+  const v6 = s.call('add_evidence', {
+    key: 'tb10-add-vc',
+    claim_id: c1Id,
+    expected_revision: 5,
+    episode: vcEp,
+    context: { present: ['probes'], absent: ['security-gate'] },
+    polarity: 'pro',
+    why: 'Explicit CI verification of narrowed child',
+  });
+  assert.equal(v6.version, 6);
+  assert.equal(v6.status, 'candidate');
+  assert.equal(s.inspect(c1Id, 6).provenance.current_version.verified_check, true);
+  assert.equal(s.inspect(c1Id, 6).provenance.current_version.owner_approved, false);
+  assert.equal(s.inspect(c1Id, 5).provenance.current_version.verified_check, false);
+  assert.equal(s.inspect(c1Id, 4).provenance.current_version.verified_check, false);
+});
+
+test('TaskB-11: atomic rollback of BOTH v+1 contested and v+2 candidate on mid-transaction failure and CAS conflict', async t => {
+  const s = makeStore(t);
+  const c = s.call('commit_experience', {
+    key: 'tb11-init',
+    episode: { source: 'ep:init', text: 'Initial observation' },
+    claim: { kind: 'heuristic', statement: 'Initial claim.', required: ['a'], excluded: [] },
+    evidence: [{ episode: '$new', polarity: 'pro', why: 'Initial' }],
+  });
+  const contraEp = s.call('commit_experience', {
+    key: 'tb11-contra',
+    episode: { source: 'ep:contra', text: 'Counterexample' },
+  }).episode;
+
+  // Trigger failure AFTER both v+1 (contested) and v+2 (candidate) rows are inserted by passing unknown topic_ids
+  assert.throws(
+    () => s.call('propose_revision', {
+      key: 'tb11-fail-topic',
+      claim_id: c.claim_id,
+      expected_revision: 1,
+      action: 'revise',
+      reason: 'Counterexample with bad topic',
+      claim: { kind: 'heuristic', statement: 'Revised claim.', required: ['a'], excluded: ['b'] },
+      evidence: [{ episode: contraEp, polarity: 'contra', why: 'Counterexample' }],
+      from_counterexample: true,
+      topic_ids: ['nonexistent-topic-id-should-rollback'],
+    }),
+    /unknown_scope|unknown_topic|FOREIGN KEY/i,
+  );
+
+  // BOTH v2 (contested) AND v3 (candidate) MUST have been rolled back cleanly!
+  const afterRollback = s.inspect(c.claim_id);
+  assert.equal(afterRollback.version, 1, 'Failed two-step counterexample revision must leave zero dangling v2 contested snapshot');
+  assert.equal(afterRollback.status, 'candidate');
+  assert.equal(afterRollback.history.length, 1);
+
+  // Direct store CAS conflict on stale expected_revision also fails cleanly
+  assert.throws(
+    () => s.call('propose_revision', {
+      key: 'tb11-stale-cas',
+      claim_id: c.claim_id,
+      expected_revision: 99,
+      action: 'revise',
+      reason: 'Stale',
+      claim: { kind: 'heuristic', statement: 'Stale.', required: ['a'], excluded: [] },
+      evidence: [{ episode: contraEp, polarity: 'contra', why: 'Stale' }],
+      from_counterexample: true,
+    }),
+    /revision_conflict/,
+  );
+  assert.equal(s.inspect(c.claim_id).version, 1);
+});
+
+test('TaskB-12: compact recall delivers whole claims intact under 700-token budget without mid-claim truncation', async t => {
+  const s = makeStore(t);
+  const cog = makeCog(s, { episodeSource: 'ep:budget-check' });
+  const longStmt = idx => `Rule ${idx}: ` + 'Detailed causal mechanism and safe verification boundary for multi-tenant SQLite and Postgres concurrency handling. '.repeat(4);
+
+  for (let i = 1; i <= 5; i++) {
+    await cog.call('remember', {
+      text: longStmt(i).slice(0, 520),
+      kind: 'practice',
+      basis: i === 2 ? 'hypothesis' : 'observation',
+      applies: ['sqlite', 'postgres', `tag-${i}`],
+      excludes: ['single-thread'],
+      premise: 'Applies whenever concurrent workers access shared persistent rows across transactions.',
+    });
+  }
+
+  const out = await cog.call('recall', { query: 'SQLite Postgres concurrency handling', limit: 10 });
+  const lines = out.split('\n');
+  const claimLines = lines.filter(l => l.startsWith('- [C'));
+  assert.ok(claimLines.length >= 2, `Expected at least 2 complete claims in compact recall, got ${claimLines.length}`);
+  for (const cl of claimLines) {
+    assert.match(cl, /\(if: sqlite, postgres, tag-\d+; not: single-thread\)$/, `Every delivered claim must end cleanly with full applicability conditions, got: ${cl}`);
+    assert.match(cl, /(\{unverified\}|hypothesis)/, `Every delivered candidate claim must preserve epistemic status markers, got: ${cl}`);
+  }
+  assert.match(out, /\[\+\d+ omitted by budget; use inspect or increase budget\]/, 'Overflowing claims must be omitted whole with explicit budget notice, never cut mid-claim');
+});
