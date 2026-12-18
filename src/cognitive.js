@@ -94,7 +94,7 @@ const COGNITIVE_TOOLS = {
   },
   revise: {
     name: 'revise',
-    description: 'Revise/contest/retire ID (C1 or C1:v2) with reason, keeping history. Tags: slugs, no spaces.',
+    description: 'Revise/contest/retire ID (C1|C1:v2), keeping history. Tags: slugs, no spaces.',
     inputSchema: {
       type: 'object',
       required: ['id', 'reason'],
@@ -108,6 +108,7 @@ const COGNITIVE_TOOLS = {
         topic: { type: 'string' },
         premise: { type: 'string' },
         carry_evidence: { type: 'boolean' },
+        from_counterexample: { type: 'boolean' },
       },
     },
   },
@@ -357,7 +358,8 @@ export class CognitiveFacade {
         }
       : curBody;
 
-    const polarity = action === 'contest' ? 'contra' : 'pro';
+    const fromCounterexample = Boolean(args.from_counterexample && action === 'revise');
+    const polarity = (action === 'contest' || fromCounterexample) ? 'contra' : 'pro';
     const revInput = {
       key: `cog-rev-${randomUUID()}`,
       claim_id: resolvedId,
@@ -367,6 +369,7 @@ export class CognitiveFacade {
       claim: nextClaim,
       evidence: [{ episode: epRes.episode, polarity, why: reason }],
       carry_evidence: Boolean(args.carry_evidence && action === 'revise'),
+      from_counterexample: fromCounterexample,
     };
     if (topicIds !== undefined) revInput.topic_ids = topicIds;
 

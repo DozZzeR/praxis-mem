@@ -312,6 +312,36 @@ export class Store {
       return {...e, context:old.context, fit:applicability(args.claim,JSON.parse(old.context))};
     };
     const nextLinks = args.evidence.map(mapLink);
+    if (args.action === 'revise' && args.from_counterexample) {
+      if (!args.evidence.some(e => e.polarity === 'contra')) {
+        throw Error('counterexample_revise_requires_contra_evidence');
+      }
+      // Atomic two-step append: counterexample targets the OLD proposition as an immutable
+      // contested snapshot, and the revised child is appended as a clean candidate response
+      // without false contra or automatic positive evidence on the child.
+      const parentBody = JSON.parse(head.body);
+      const contraLinks = nextLinks.map(e => ({ episode: e.episode, polarity: e.polarity, why: e.why }));
+      this.addVersion(head.id, head.rev + 1, parentBody, 'contested', args.reason, contraLinks);
+
+      let childLinks = [];
+      if (args.carry_evidence) {
+        const nonInheritableOrigins = new Set(['owner_review', 'verified_check']);
+        const seen = new Set();
+        for (const old of previous) {
+          if (nonInheritableOrigins.has(old.origin) || old.polarity !== 'pro') continue;
+          const key = `${old.episode}:${old.polarity}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          childLinks.push(old.context
+            ? { episode: old.episode, polarity: old.polarity, why: old.why, context: old.context, fit: applicability(args.claim, JSON.parse(old.context)) }
+            : { episode: old.episode, polarity: old.polarity, why: old.why });
+        }
+      }
+      const out = this.addVersion(head.id, head.rev + 2, args.claim, 'candidate', args.reason, childLinks);
+      out.contested_parent_version = head.rev + 1;
+      if (args.topic_ids !== undefined) out.topics = this.topics.setClaimTopics(head.id, args.topic_ids);
+      return out;
+    }
     let links = nextLinks;
     if (args.carry_evidence && args.action === 'revise') {
       // Lineage does NOT inherit owner approval or version-specific verification checks.
@@ -356,6 +386,94 @@ export class Store {
         [...prior, { episode, polarity: decision === 'supported' ? 'pro' : 'contra', why: reason }]);
     });
   }
+  _computeProvenance(claimId, rev) {
+    const rows = this.db.prepare(`
+      SELECT v.rev, v.status, e.polarity, p.root, p.origin, p.source, c.fit
+      FROM version v
+      JOIN evidence e ON e.id = v.id AND e.rev = v.rev
+      JOIN episode p ON p.id = e.episode
+      LEFT JOIN evidence_context c
+        ON c.id = e.id AND c.rev = e.rev AND c.episode = e.episode AND c.polarity = e.polarity
+      WHERE v.id = ? AND v.rev <= ?
+      ORDER BY v.rev ASC, e.rowid ASC
+    `).all(claimId, rev);
+
+    const isApplicable = r => r.fit === null || r.fit === undefined || r.fit === 'applicable';
+    const isUnknownSource = r => !r.source || String(r.source).trim() === '' || String(r.source).trim().toLowerCase() === 'unknown';
+    const isEmpiricalOrigin = r => r.origin === 'agent_report' || r.origin === 'verified_check';
+    const isSupportingOrigin = r => r.origin === 'agent_report' || r.origin === 'verified_check' || r.origin === 'owner_review';
+
+    const curSupport = new Set();
+    const curContra = new Set();
+    const curHyp = new Set();
+    let curEvidenceCount = 0;
+    let curOwnerApproved = false;
+    let curVerifiedCheck = false;
+
+    const linEmpirical = new Set();
+    const linSupport = new Set();
+    const linContra = new Set();
+    const linHyp = new Set();
+    let unknownOriginCount = 0;
+    const ownerApprovedRevs = new Set();
+    const verifiedRevs = new Set();
+
+    for (const r of rows) {
+      const app = isApplicable(r);
+      const unk = isUnknownSource(r);
+      if (unk) unknownOriginCount++;
+
+      if (r.origin === 'agent_hypothesis') {
+        linHyp.add(r.root);
+        if (r.rev === rev) curHyp.add(r.root);
+      } else {
+        if (!unk && isEmpiricalOrigin(r)) linEmpirical.add(r.root);
+        if (r.polarity === 'pro' && app && isSupportingOrigin(r) && !unk) {
+          linSupport.add(r.root);
+          if (r.rev === rev) curSupport.add(r.root);
+        }
+        if (r.polarity === 'contra' && app && !unk) {
+          linContra.add(r.root);
+          if (r.rev === rev) curContra.add(r.root);
+        }
+        if (r.polarity === 'pro' && app && r.origin === 'owner_review' && r.status === 'supported') {
+          ownerApprovedRevs.add(r.rev);
+          if (r.rev === rev) curOwnerApproved = true;
+        }
+        if (r.polarity === 'pro' && app && r.origin === 'verified_check') {
+          verifiedRevs.add(r.rev);
+          if (r.rev === rev) curVerifiedCheck = true;
+        }
+      }
+      if (r.rev === rev) curEvidenceCount++;
+    }
+
+    let mixedCount = 0;
+    for (const root of linSupport) {
+      if (linContra.has(root)) mixedCount++;
+    }
+
+    return {
+      current_version: {
+        evidence_count: curEvidenceCount,
+        supporting_roots: curSupport.size,
+        counterexample_roots: curContra.size,
+        hypothesis_roots: curHyp.size,
+        owner_approved: curOwnerApproved,
+        verified_check: curVerifiedCheck,
+      },
+      lineage: {
+        distinct_episode_roots: linEmpirical.size,
+        supporting_roots: linSupport.size,
+        historical_counterexample_roots: linContra.size,
+        hypothesis_roots: linHyp.size,
+        mixed_polarity_roots: mixedCount,
+        unknown_origin_episodes: unknownOriginCount,
+        historical_owner_approved_versions: [...ownerApprovedRevs].sort((a, b) => a - b),
+        historical_verified_versions: [...verifiedRevs].sort((a, b) => a - b),
+      },
+    };
+  }
   inspect(rawId, revision) {
     const id = this.resolveClaimId(rawId);
     const head = this.db.prepare('SELECT * FROM current_claim WHERE id=?').get(id);
@@ -373,6 +491,7 @@ export class Store {
       ...body, practice_decision:body.kind === 'practice' ? this.practiceChoice(id,rev) : null,
       topics: this.topics.getClaimTopics(id),
       evidence, support:summarize(evidence), recorded_roots: new Set(evidence.map(e => e.root)).size,
+      provenance: this._computeProvenance(id, rev),
       history: this.db.prepare('SELECT rev,status,reason FROM version WHERE id=? ORDER BY rev').all(id),
       applications: this.db.prepare('SELECT episode,action,result FROM application WHERE id=? AND rev=? ORDER BY rowid').all(id,rev),
     };

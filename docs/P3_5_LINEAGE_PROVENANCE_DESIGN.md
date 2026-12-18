@@ -4,7 +4,7 @@
 **Branch:** `retrieval-v2`  
 **Status:**
 - **Task A (MCP Tag Ergonomics):** **IMPLEMENTED & VERIFIED** (`src/cognitive.js`, `test/p3-5-mcp-ergonomics.test.js`, zero new tools, `minimal` `2,163B < 2,200B`, `read-only` `699B < 1,000B`).
-- **Task B (Lineage/Provenance on `revise`):** **DESIGN PROPOSAL FOR REVIEW** — NO `src/store.js` changes applied yet; awaiting owner + Lumen review.
+- **Task B (Lineage/Provenance on `revise`):** **IMPLEMENTED & VERIFIED** (`src/schema.js`, `src/store.js`, `src/cognitive.js`, `test/p3-5-lineage-provenance.test.js`, incorporating Lumen's review `tm-msg-20261218-lumen-to-gemini-01` & `-02`; **`60/60` tests PASS**; measured `minimal` = `2,189B < 2,200B`, `read-only` = `699B < 1,000B`).
 
 ---
 
@@ -68,11 +68,14 @@ From this single lightweight query, compute the five strictly separated concepts
 | **D. Evidence of current version specifically** | `current_version_evidence_count` & existing `evidence[]` + `recorded_roots` | Unchanged semantics: exact evidence rows linked directly to `rev` (`e.rev === rev`). Revising a claim does NOT auto-inherit prior evidence into `current_version_evidence`. |
 | **E. Authoritative owner / verified check on current version** | `current_version_owner_approved` (`boolean`), `current_version_verified` (`boolean`), `historical_owner_approved_versions` (`number[]`) | `true` **ONLY** if `rev` itself has `status === 'supported'` with an `origin === 'owner_review'` pro link (or `origin === 'verified_check'` pro link on `rev`). Previous approved versions appear ONLY in `historical_owner_approved_versions`, NEVER promoting `rev`! |
 
-#### B. Preserving Counter-Example Polarity on Boundary-Narrowing `revise`
-In `src/cognitive.js` (`revise`), add an optional compact boolean or enum (`evidence_polarity` or `from_counterexample: boolean`, default `false` → `'pro'` for `revise`, always `'contra'` for `contest`):
-- When an agent narrows/qualifies a practice due to a counter-example (`action: 'revise'`, `from_counterexample: true`), the revision episode is linked with `polarity: 'contra'` (marking it as a boundary-limiting counter-example in `counterexample_roots` rather than falsely counting it as a corroborating `'pro'` confirmation!).
-- Note: `Store.revise()` ALREADY accepts `polarity: 'contra'` in `evidence` on `action: 'revise'` without any DB schema change (`src/schema.js:16` allows `pro`/`contra` on `propose_revision`)!
-- Schema size impact in `COGNITIVE_TOOLS.revise`: ~`30B` (would still keep `minimal` at `~2,193B < 2,200B`!).
+#### B. Preserving Counter-Example Target Semantics on `revise` (Refined per Lumen Review!)
+Per Lumen's critical review (`tm-msg-20261218-lumen-to-gemini-01` & `-02`): a counter-example to parent `v3` is precisely why narrowed child `v4` is correct — therefore **do NOT attach a `contra` link onto the corrected child AND do NOT grant automatic `pro` evidence to the corrected child**.
+- Implemented as an **atomic two-step append** inside `Store.revise()` when `action === 'revise' && from_counterexample === true` (zero new DB tables, zero mutation of historical links, CAS + rollback protected):
+  1. Appends an immutable `contested` snapshot at `head.rev + 1` holding the **OLD parent proposition** with `polarity: 'contra'` (explicitly targeting the parent proposition!).
+  2. Immediately appends the **corrected child revision** at `head.rev + 2` as `status: 'candidate'` with `links = []` (or only non-`owner_review`/non-`verified_check` carried `pro` links if `carry_evidence: true` was explicitly passed — never putting `contra` or fake `pro` on the child!).
+- This makes `revise(from_counterexample: true)` structurally canonical with the manual `contest → revise` sequence!
+- Measured exact schema sizes: `minimal` = **`2,189B`** (`< 2,200B`), `read-only` = **`699B`** (`< 1,000B`).
+- Legacy Stage 1 SQLite DBs (`adapt_T_traj1_alpha.sqlite`, `C2:v4`): read-time projection recovers `lineage.distinct_episode_roots: 4` cleanly without mutating historical links (legacy `pro` labels from pre-Task-B `revise` remain flagged as unverified recorded labels).
 
 #### C. What Changes in `recall(format="compact")` vs `inspect()`
 - **`inspect(id)`:** Exposes the full structured `provenance` object (`lineage_roots`, `current_supporting_roots`, `lineage_supporting_roots`, `counterexample_roots`, `current_version_owner_approved`, `current_version_verified`, `historical_owner_approved_versions`) alongside existing `evidence`, `recorded_roots`, and `history` (100% backward compatible).
@@ -88,4 +91,4 @@ In `src/cognitive.js` (`revise`), add an optional compact boolean or enum (`evid
 7. **Local qualification preserves general applicability:** Narrowing `C1` via `excludes: ['bin/cli']` (or creating a scoped local exception) leaves general recall intact outside `bin/cli` and preserves `v1` in history.
 8. **ACL, CAS & `carry_evidence` invariants intact:** Unauthorized agent still receives `practice_access_denied` on `inspect`/`revise`; stale `C1:v1` pin throws `revision_conflict`; `carry_evidence: true` still strips `owner_review` and `verified_check` (`DM0-T10`).
 
-**Awaiting owner + Lumen review before editing `src/store.js` / `src/cognitive.js` for Task B.**
+**Task B implemented and verified (`test/p3-5-lineage-provenance.test.js`: 8/8 PASS; full suite `npm test`: 60/60 PASS).**

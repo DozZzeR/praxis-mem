@@ -56,6 +56,7 @@ export const schemas = {
     topic_ids: z.array(id).max(20).optional(),
     action: z.enum(['revise', 'contest', 'retire']).default('revise'),
     carry_evidence: z.boolean().default(false),
+    from_counterexample: z.boolean().default(false),
   }).strict(),
   recall: z.object({
     agent_id:id.optional(),
