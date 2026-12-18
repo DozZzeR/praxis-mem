@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { assertPracticeAccess } from './identity.js';
 
 const TAG_RE = /^[\p{L}\p{N}_./-]{1,64}$/u;
+const MAX_TAGS = 20;
+const TAG_ARRAY_SCHEMA = {
+  type: 'array',
+  maxItems: MAX_TAGS,
+  items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^\\S+$' },
+};
 
 function cleanTags(arr, field) {
   if (arr === undefined || arr === null) return undefined;
@@ -10,8 +16,15 @@ function cleanTags(arr, field) {
   for (const raw of arr) {
     const s = String(raw || '').trim();
     if (!s) continue;
-    if (!TAG_RE.test(s)) throw Error(`invalid_tag:${s}`);
+    if (!TAG_RE.test(s)) {
+      throw Error(
+        `invalid_tag:${field}="${s}" — tags must be 1-64 chars using only letters, digits, "_", ".", "/", or "-" with NO spaces (e.g. "multi-consumer", "bin/cli"); rewrite the scope condition as short slug tag(s) rather than prose.`,
+      );
+    }
     if (!out.includes(s)) out.push(s);
+  }
+  if (out.length > MAX_TAGS) {
+    throw Error(`too_many_tags:${field} (max ${MAX_TAGS}, got ${out.length})`);
   }
   return out;
 }
@@ -47,30 +60,30 @@ function formatConditions(required = [], excluded = []) {
 const COGNITIVE_TOOLS = {
   recall: {
     name: 'recall',
-    description: 'Recall compact memories by query and/or scope (path, slug, alias, ID). Omit both to list scopes.',
+    description: 'Recall compact memories by query/scope (omit both to list scopes). Tags: slugs, no spaces.',
     inputSchema: {
       type: 'object',
       properties: {
         query: { type: 'string' },
         scope: { type: 'string' },
-        present: { type: 'array', items: { type: 'string' } },
-        absent: { type: 'array', items: { type: 'string' } },
+        present: TAG_ARRAY_SCHEMA,
+        absent: TAG_ARRAY_SCHEMA,
         limit: { type: 'integer' },
       },
     },
   },
   remember: {
     name: 'remember',
-    description: 'Save a lesson, fact, preference, practice, or decision (candidate). basis=hypothesis marks an unverified guess.',
+    description: 'Save candidate lesson/fact/preference/practice/decision (<=800c). Tags: slugs, no spaces (e.g. bin/cli).',
     inputSchema: {
       type: 'object',
       required: ['text'],
       properties: {
-        text: { type: 'string' },
+        text: { type: 'string', maxLength: 800 },
         kind: { type: 'string', enum: ['fact', 'heuristic', 'preference', 'practice', 'decision'] },
         basis: { type: 'string', enum: ['observation', 'hypothesis'] },
-        applies: { type: 'array', items: { type: 'string' } },
-        excludes: { type: 'array', items: { type: 'string' } },
+        applies: TAG_ARRAY_SCHEMA,
+        excludes: TAG_ARRAY_SCHEMA,
         topic: { type: 'string' },
         why: { type: 'string' },
         authority: { type: 'string' },
@@ -81,17 +94,17 @@ const COGNITIVE_TOOLS = {
   },
   revise: {
     name: 'revise',
-    description: 'Revise, contest, or retire a memory by ID (C1 or C1:v2) with reason, preserving history.',
+    description: 'Revise/contest/retire ID (C1 or C1:v2) with reason, keeping history. Tags: slugs, no spaces.',
     inputSchema: {
       type: 'object',
       required: ['id', 'reason'],
       properties: {
         id: { type: 'string' },
-        reason: { type: 'string' },
-        text: { type: 'string' },
+        reason: { type: 'string', maxLength: 800 },
+        text: { type: 'string', maxLength: 800 },
         action: { type: 'string', enum: ['revise', 'contest', 'retire'] },
-        applies: { type: 'array', items: { type: 'string' } },
-        excludes: { type: 'array', items: { type: 'string' } },
+        applies: TAG_ARRAY_SCHEMA,
+        excludes: TAG_ARRAY_SCHEMA,
         topic: { type: 'string' },
         premise: { type: 'string' },
         carry_evidence: { type: 'boolean' },
@@ -100,7 +113,7 @@ const COGNITIVE_TOOLS = {
   },
   inspect: {
     name: 'inspect',
-    description: 'Inspect exact version, evidence, and history of a memory ID (C1 or C1:v1).',
+    description: 'Inspect exact version, evidence, and history of ID (C1 or C1:v1).',
     inputSchema: {
       type: 'object',
       required: ['id'],
@@ -225,7 +238,7 @@ export class CognitiveFacade {
   remember(args = {}) {
     const text = String(args.text || '').trim();
     if (!text) throw Error('missing_text');
-    if (text.length > 800) throw Error('text_too_long');
+    if (text.length > 800) throw Error(`text_too_long: max 800 chars (got ${text.length})`);
     const kind = args.kind || 'heuristic';
     if (!['fact', 'heuristic', 'preference', 'practice', 'decision'].includes(kind)) {
       throw Error(`invalid_kind:${kind}`);
@@ -285,7 +298,7 @@ export class CognitiveFacade {
     const { claimRef, pinnedVersion } = parseMemoryRef(args.id);
     const reason = String(args.reason || '').trim();
     if (!reason) throw Error('missing_reason');
-    if (reason.length > 800) throw Error('reason_too_long');
+    if (reason.length > 800) throw Error(`reason_too_long: max 800 chars (got ${reason.length})`);
 
     assertPracticeAccess(this.store, claimRef, this.ctx);
 
@@ -301,7 +314,7 @@ export class CognitiveFacade {
     const action = args.action || (replacementText ? 'revise' : 'contest');
     if (!['revise', 'contest', 'retire'].includes(action)) throw Error(`invalid_action:${action}`);
     if (action === 'revise' && !replacementText) throw Error('revise_requires_text');
-    if (replacementText.length > 800) throw Error('text_too_long');
+    if (replacementText.length > 800) throw Error(`text_too_long: max 800 chars (got ${replacementText.length})`);
 
     const required = args.applies !== undefined ? cleanTags(args.applies, 'applies') : curBody.required;
     const excluded = args.excludes !== undefined ? cleanTags(args.excludes, 'excludes') : curBody.excluded;
